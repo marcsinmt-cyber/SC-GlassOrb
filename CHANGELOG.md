@@ -13,5 +13,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Research notes on the Star Citizen Telemetry API and StarDeck.
 - Idea list and bug list.
 - Mockup generator for the UI concept.
+- Scope proposal for version 0.1.0 (`docs/releases/v0.1.0-scope.md`), waiting for approval.
 
 No version has been released yet.
