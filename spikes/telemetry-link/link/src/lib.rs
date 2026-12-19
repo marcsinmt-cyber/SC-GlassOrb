@@ -121,8 +121,11 @@ pub struct Snapshot {
     pub frames: u64,
     /// Frames per second over the last two seconds.
     pub rate: Option<f64>,
-    /// Frames missing by the sequence numbers of the game.
+    /// Frames missing by the sequence numbers of the game: not sent, or skipped because several
+    /// arrived at once and the SDK hands on only the newest.
     pub gaps: u64,
+    /// The sequence number of the last frame counted.
+    pub sequence: Option<u64>,
     pub connected_ms: Option<u64>,
     /// How often an established connection was lost.
     pub drops: u32,
@@ -524,6 +527,7 @@ impl TelemetryLink {
             frames: shared.frames,
             rate: shared.rate(now),
             gaps: shared.gaps,
+            sequence: shared.last_sequence,
             connected_ms: shared
                 .connected_since
                 .map(|since| now.duration_since(since).as_millis() as u64),

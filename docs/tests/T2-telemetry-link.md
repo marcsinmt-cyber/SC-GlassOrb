@@ -44,17 +44,18 @@ Run with `cargo test -p glassorb-link-spike` against the SDK mock server.
 
 | # | Test | Shows |
 |---|---|---|
-| A1 | `connects_reads_frames_and_lists_actions` | Connect with passphrase, frames arrive without gaps, values come out of the SDK field catalog, the action list arrives |
-| A2 | `a_wrong_passphrase_is_reported_and_not_retried` | Wrong passphrase is shown and not sent again |
-| A3 | `an_empty_passphrase_is_refused_before_anything_is_sent` | No passphrase, no connection attempt |
-| A4 | `one_player_input_sends_exactly_one_action` | **Licence guard:** one input, exactly one `TriggerGameAction`, as a tap |
-| A5 | `telemetry_alone_never_sends_an_action` | **Licence guard:** 200 frames with major warnings, no input: zero requests |
-| A6 | `a_refused_action_is_reported_and_not_repeated` | `RATE_LIMITED` is shown, no retry |
-| A7 | `nothing_is_sent_without_a_connection_or_for_an_unlisted_action` | Only actions from the game's own list are sent |
-| A8 | `reconnects_after_the_stream_drops` | The stream breaks, the link comes back by itself |
-| A9 | `a_recording_leaves_out_the_player_name_and_balance` | The recording has no player name and no balance, and the SDK reads it back |
-| A10 | `the_simulator_answers_like_the_game` | Simulator mode of the tool: connect, read, send, report without passphrase |
-| A11–A13 | unit tests in `link/src/lib.rs` | A change in the data after an action is noted with its delay; no change is said once; missing frame numbers are counted |
+| A1 | `connects_reads_frames_and_lists_actions` | Connect with passphrase, frames arrive, values come out of the SDK field catalog, the action list arrives |
+| A2 | `a_burst_ends_on_the_newest_frame_and_counts_skipped_ones_as_missing` | Frames that arrive at once: the panel ends on the newest, the skipped ones are counted as missing |
+| A3 | `a_wrong_passphrase_is_reported_and_not_retried` | Wrong passphrase is shown and not sent again |
+| A4 | `an_empty_passphrase_is_refused_before_anything_is_sent` | No passphrase, no connection attempt |
+| A5 | `one_player_input_sends_exactly_one_action` | **Licence guard:** one input, exactly one `TriggerGameAction`, as a tap |
+| A6 | `telemetry_alone_never_sends_an_action` | **Licence guard:** 200 frames with major warnings, no input: zero requests |
+| A7 | `a_refused_action_is_reported_and_not_repeated` | `RATE_LIMITED` is shown, no retry |
+| A8 | `nothing_is_sent_without_a_connection_or_for_an_unlisted_action` | Only actions from the game's own list are sent |
+| A9 | `reconnects_after_the_stream_drops` | The stream breaks, the link comes back by itself |
+| A10 | `a_recording_leaves_out_the_player_name_and_balance` | The recording has no player name and no balance, and the SDK reads it back |
+| A11 | `the_simulator_answers_like_the_game` | Simulator mode of the tool: connect, read, send, report without passphrase |
+| A12–A14 | unit tests in `link/src/lib.rs` | A change in the data after an action is noted with its delay; no change is said once; missing frame numbers are counted exactly |
 
 ## 4. How Martin runs parts B and C
 
@@ -77,7 +78,7 @@ Game settings first, under **Options › Comms, FOIP, VR & Head Tracking**: *Gam
 | # | Step | Passes if |
 |---|---|---|
 | C1 | In the tool: select **Star Citizen**, **Paste**, **Connect** (the game may still be in the main menu) | Status *Connected* within a few seconds; "Game" shows the state of the game |
-| C2 | Load into the universe and sit in the pilot seat of a ship, an RSI ship if possible | Rate 18–22 Hz; missing frames stay below 1 % of the frames received |
+| C2 | Load into the universe and sit in the pilot seat of a ship, an RSI ship if possible | Rate 18–22 Hz |
 | C3 | Compare "Live data" with the cockpit: ship, manufacturer, speed, fuel, landing gear, lights, master mode, location | The values match what the game shows |
 | C4 | Look at "Actions offered by the game" | The list is filled (about 190 expected) |
 | C5 | Choose the key **Pause** (or another one from the list) in the tool. Click into the game. In the pilot seat, with `v_lights` selected, press the key once | The ship's lights switch in the game; last result `OK`; the log shows "active window: Star Citizen" and "data changed: … Lights …" |
@@ -94,7 +95,7 @@ Then upload the report and the recording to the project thread, plus anything od
 
 **Passed:** B1–B4, C1–C7, C9–C11 and C13 are met.
 
-**Also noted, without pass or fail:** the answer time and the reaction time in the data, the result of C8, the exact text of "Manufacturer" for an RSI ship (the app switches its style on it), the size of a frame in the recording, the game version.
+**Also noted, without pass or fail:** the number of missing frames, the answer time and the reaction time in the data, the result of C8, the exact text of "Manufacturer" for an RSI ship (the app switches its style on it), the size of a frame in the recording, the game version.
 
 ### What the files contain
 
@@ -118,12 +119,13 @@ The result is recorded in this file and in the technical concept.
 
 ### Part A – 2026-12-19, passed
 
-13 of 13 tests pass on Linux in the cloud build environment (10 integration tests against the SDK mock server, 3 unit tests), SDK tag `sc-5.0.4`. The run on Windows is the first step of the workflow `spike-telemetry-link.yml`.
+14 of 14 tests pass on Linux in the cloud build environment (11 integration tests against the SDK mock server, 3 unit tests), SDK tag `sc-5.0.4`. The run on Windows is the first step of the workflow `spike-telemetry-link.yml`.
 
 Findings so far:
 
 - The four SDK crates build as git dependencies with `protoc` on the `PATH`; reading and sending against the mock server work as documented.
 - The whole Tauri app type-checks for the target `x86_64-pc-windows-msvc`.
+- **The SDK hands on only the newest frame.** Its connection task publishes frames on a "latest value" channel. When several frames arrive at once, the ones in between are never seen by the hub. The first Windows run showed it: a test that expected every frame number failed with 10 numbers missing shortly after the start, with the mock server sending every 10 ms (Windows timers are coarser than that, so frames left in groups). The same happens on Linux when the mock server sends fast enough. For a cockpit display this is the right behaviour, the panel always shows the newest state. Consequences: "Missing frames" counts such skipped frames too and is not a fault by itself; a recording can lack single frames; one-frame events (the `events` list) can be missed in the frames; for death and respawn the SDK keeps its own counter (`receivers.life`), which the hub should use. If the hub ever needs every frame, it has to read the stream itself with `sc-telemetry-proto`.
 - A frame of the invented flight is about 330 bytes in the recording, so 30 minutes at 20 Hz stay near 12 MB. Real frames carry more fields; the real size comes from part C.
 - The SDK's connection task tells a refused passphrase apart from a missing game and stops retrying after a refusal, as the game's throttle requires. The hub can rely on that.
 - The mock server cannot change its frames in answer to an action. The reaction of the data to an action can therefore only be tested against the game (C5, C9).

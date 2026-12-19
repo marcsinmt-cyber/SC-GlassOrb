@@ -5,7 +5,9 @@
 
 use std::time::Duration;
 
-use glassorb_link_spike::{simulator, without_player_data, PlayerInput, Snapshot, Source, TelemetryLink};
+use glassorb_link_spike::{
+    simulator, view, without_player_data, PlayerInput, Snapshot, Source, TelemetryLink,
+};
 use sc_telemetry_mock::{capture, sample_frames, MockServer};
 use sc_telemetry_proto::v1::{
     vehicle_annunciator::AnnunciatorState, TelemetryStreamResponse, TriggerGameActionStatus,
@@ -42,9 +44,11 @@ async fn wait_for(link: &TelemetryLink, what: &str, ready: impl Fn(&Snapshot) ->
         }
         assert!(
             tokio::time::Instant::now() < deadline,
-            "never saw: {what}. Last state: {} {} · log: {:?}",
+            "never saw: {what}. Last state: {} {} · {} frames, {} missing · log: {:?}",
             snapshot.status,
             snapshot.detail,
+            snapshot.frames,
+            snapshot.gaps,
             snapshot.log
         );
         tokio::time::sleep(Duration::from_millis(10)).await;
@@ -81,11 +85,41 @@ async fn connects_reads_frames_and_lists_actions() {
     assert_ne!(value(&snapshot, "speed"), "—", "the speed is read through the field catalog");
     assert_eq!(snapshot.lamps.len(), 10);
 
-    let later = wait_for(&link, "a measured frame rate", |s| s.rate.is_some() && s.frames > 20).await;
-    assert_eq!(later.gaps, 0, "the mock sends every sequence number");
+    wait_for(&link, "a measured frame rate", |s| s.rate.is_some() && s.frames > 20).await;
 
     link.disconnect().await;
     assert_eq!(link.snapshot().status, "idle");
+}
+
+/// The SDK hands on only the newest frame. When frames arrive in a burst, the panel must end
+/// up on the newest one, and the skipped ones must be counted as missing, not lost track of.
+#[tokio::test]
+async fn a_burst_ends_on_the_newest_frame_and_counts_skipped_ones_as_missing() {
+    const SENT: u64 = 100;
+    let mut frames = simulator::flight();
+    frames.truncate(SENT as usize);
+    let newest = view::values(frames.last());
+    let mock = MockServer::builder()
+        .frames(frames)
+        // Far faster than the game, so that bursts happen on every system.
+        .interval(Duration::from_micros(200))
+        .passphrase(PASSPHRASE)
+        .hang()
+        .start()
+        .await;
+    let link = TelemetryLink::new();
+    link.connect(game(&mock, PASSPHRASE)).await.expect("connect starts");
+
+    let snapshot = wait_for(&link, "the newest frame counted", |s| s.sequence == Some(SENT)).await;
+    assert_eq!(snapshot.values, newest, "the panel shows the newest frame");
+    assert!(snapshot.frames >= 1);
+    assert!(
+        snapshot.frames + snapshot.gaps <= SENT,
+        "{} received + {} missing is more than the {SENT} sent",
+        snapshot.frames,
+        snapshot.gaps
+    );
+    link.disconnect().await;
 }
 
 #[tokio::test]
@@ -236,9 +270,9 @@ async fn reconnects_after_the_stream_drops() {
     let link = TelemetryLink::new();
     link.connect(game(&mock, PASSPHRASE)).await.expect("connect starts");
 
-    wait_for(&link, "a lost connection", |s| s.drops >= 1).await;
+    let dropped = wait_for(&link, "a lost connection", |s| s.drops >= 1).await;
     mock.wait_for_stream_opens(2, WAIT).await;
-    wait_for(&link, "frames after the reconnect", |s| s.status == "connected" && s.frames > 20).await;
+    wait_for(&link, "frames after the reconnect", |s| s.frames > dropped.frames).await;
     link.disconnect().await;
 }
 
