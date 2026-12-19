@@ -18,7 +18,7 @@ use std::sync::OnceLock;
 use std::time::Instant;
 
 use serde::Serialize;
-use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
+use tauri::{AppHandle, PhysicalPosition, PhysicalSize, WebviewWindow};
 
 /// Size of the first target display (12.3 inch, 24:9).
 const PANEL_WIDTH: u32 = 1920;
@@ -30,6 +30,8 @@ const MODE_HARDENED: u8 = 3;
 
 /// Current window mode, read by the Windows hooks.
 static MODE: AtomicU8 = AtomicU8::new(MODE_NORMAL);
+/// Mode the window was created in (set by the start option, see `start_mode_from_args`).
+static START_MODE: AtomicU8 = AtomicU8::new(MODE_NORMAL);
 /// Index of the display the panel sits on.
 static DISPLAY: AtomicUsize = AtomicUsize::new(0);
 /// Activation requests seen by the window procedure (diagnostics).
@@ -65,6 +67,8 @@ struct DisplayInfo {
 #[serde(rename_all = "camelCase")]
 struct PanelState {
     mode: u8,
+    /// Mode the window was created in. 2 or 3 means it was non-activating from the start.
+    start_mode: u8,
     display: DisplayInfo,
     build: &'static str,
 }
@@ -163,6 +167,7 @@ fn initial_display(window: &WebviewWindow) -> usize {
 fn get_state(window: WebviewWindow) -> Result<PanelState, String> {
     Ok(PanelState {
         mode: MODE.load(Ordering::SeqCst),
+        start_mode: START_MODE.load(Ordering::SeqCst),
         display: place_on_display(&window, DISPLAY.load(Ordering::SeqCst))?,
         build: option_env!("GLASSORB_BUILD").unwrap_or("local build"),
     })
@@ -298,6 +303,21 @@ fn close_app(app: AppHandle) {
     app.exit(0);
 }
 
+/// Start options: `--no-focus` creates the window in mode 2, `--hardened` in mode 3.
+/// The window is then non-activating from the first moment, as it would be in the
+/// real app, instead of being switched while it runs.
+fn start_mode_from_args() -> u8 {
+    let mut mode = MODE_NORMAL;
+    for arg in std::env::args().skip(1) {
+        match arg.as_str() {
+            "--no-focus" => mode = 2,
+            "--hardened" => mode = MODE_HARDENED,
+            _ => {}
+        }
+    }
+    mode
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -312,9 +332,28 @@ fn main() {
             close_app
         ])
         .setup(|app| {
-            let window = app
-                .get_webview_window("panel")
-                .ok_or("panel window missing")?;
+            let start_mode = start_mode_from_args();
+            MODE.store(start_mode, Ordering::SeqCst);
+            START_MODE.store(start_mode, Ordering::SeqCst);
+            let focusable = start_mode == MODE_NORMAL;
+
+            // The window is created here, not from the config file, so that it can be
+            // non-activating from the start.
+            let window = tauri::WebviewWindowBuilder::new(
+                app,
+                "panel",
+                tauri::WebviewUrl::App("index.html".into()),
+            )
+            .title("GlassOrb Touch Test")
+            .inner_size(1280.0, 480.0)
+            .decorations(false)
+            .resizable(false)
+            .maximizable(false)
+            .shadow(false)
+            .drag_and_drop(false)
+            .focusable(focusable)
+            .focused(focusable)
+            .build()?;
             let index = initial_display(&window);
             // A failure here is not fatal: the panel then stays where Windows put it.
             let _ = place_on_display(&window, index);
@@ -322,6 +361,9 @@ fn main() {
             #[cfg(windows)]
             {
                 win::install_activation_guard(&window);
+                if start_mode == MODE_HARDENED {
+                    win::ensure_no_activate();
+                }
                 win::start_focus_monitor(app.handle().clone());
             }
             Ok(())

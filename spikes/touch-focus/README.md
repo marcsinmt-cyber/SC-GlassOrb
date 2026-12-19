@@ -27,6 +27,17 @@ Needs Windows 10 or 11 (64-bit) with WebView2, which is part of both.
 | 2 No-focus | Tauri's `set_focusable(false)`, which sets `WS_EX_NOACTIVATE`. |
 | 3 Hardened | Mode 2 (and sets `WS_EX_NOACTIVATE` itself if Tauri did not), plus `WM_MOUSEACTIVATE` → `MA_NOACTIVATE` and `WM_POINTERACTIVATE` → `PA_NOACTIVATE` in the window procedure of the panel and its in-process child windows, plus `SetForegroundWindow` back to the previous window if the panel becomes the active window anyway. |
 
+### Start options
+
+Started by a double click on the EXE, the panel opens as an ordinary window (mode 1) and modes 2 and 3 are switched on while it runs. The real app would never switch: its panel would be non-activating from the first moment. Two small files next to the EXE start the panel that way:
+
+| File | Starts the panel |
+|---|---|
+| `start-no-focus.cmd` | in mode 2, window created non-activating (`--no-focus`) |
+| `start-hardened.cmd` | in mode 3, window created non-activating (`--hardened`) |
+
+The header then shows "started as 2 No-focus" (or 3). Background: in the tests of 2026-12-19 the very first click after a switch from mode 1 to mode 2 made the panel the active window once; the start options show whether that also happens without a switch.
+
 The game has to be the active window when a tap is made, otherwise the tap proves nothing. After a switch to mode 2 or 3 the panel hands the focus back to the window that was active before. While the panel itself is the active window it says so in amber; click into the game then.
 
 ## Reading the panel

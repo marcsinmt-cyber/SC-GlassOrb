@@ -15,6 +15,8 @@ const LOG_LINES_KEPT = 1000;
 
 const state = {
   mode: 1,
+  // Mode the window was created in; 2 or 3 means non-activating from the start.
+  startMode: 1,
   build: "–",
   display: null,
   // Counters per window mode, so one photo at the end shows the whole result.
@@ -39,7 +41,12 @@ function newCounters() {
 
 function previewInvoke(cmd) {
   if (cmd === "get_state") {
-    return { mode: 1, display: { index: 0, count: 1, width: 1920, height: 720, scale: 1 }, build: "browser preview" };
+    return {
+      mode: 1,
+      startMode: 1,
+      display: { index: 0, count: 1, width: 1920, height: 720, scale: 1 },
+      build: "browser preview",
+    };
   }
   const active = { title: "Preview window", class: "Preview", own: false, real: true };
   if (cmd === "get_diagnostics") return { mouseActivateSeen: 0, pointerActivateSeen: 0, noActivate: null, active };
@@ -261,6 +268,11 @@ function buildReport() {
   lines.push("GlassOrb Touch Test – report");
   lines.push(`Saved: ${new Date().toString()}`);
   lines.push(`Build: ${state.build}`);
+  lines.push(
+    state.startMode === 1
+      ? "Started as: 1 Normal (modes 2 and 3 were switched on while running)"
+      : `Started as: ${MODE_NAMES[state.startMode]} (window non-activating from the start)`,
+  );
   if (state.display) {
     const d = state.display;
     lines.push(`Display: ${d.index + 1} of ${d.count}, ${d.width}x${d.height}, scale ${Math.round(d.scale * 100)} %`);
@@ -334,8 +346,11 @@ async function refreshDiagnostics() {
 (async () => {
   const initial = await invoke("get_state");
   state.mode = initial.mode;
+  state.startMode = initial.startMode ?? 1;
   state.build = initial.build;
-  $("#build").textContent = initial.build;
+  $("#build").textContent =
+    state.startMode === 1 ? initial.build : `${initial.build} · started as ${MODE_NAMES[state.startMode]}`;
+  addLog(`started as ${MODE_NAMES[state.startMode]}`, { quiet: true });
   showDisplay(initial.display);
   render();
   await invoke("report_foreground");

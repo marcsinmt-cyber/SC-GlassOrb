@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Run A with the game: two passes, not conclusive, and not possible in flight with a mouse (section 6). Open: run A part 1 (Notepad instead of the game) and run B after the touchscreen has arrived |
+| **Status** | Run A part 1 (mouse, Notepad in place of the game): **passed**, with one exception to re-check (section 6). Run A with the game is not possible in flight with a mouse. Open: run B with the touchscreen |
 | **Date** | 2026-12-19 |
 | **Concept reference** | [Technical concept](../concept/technical-concept.md), sections 3.4, 10 and 11 (step 3) |
 | **Kind** | Spike (throw-away test tool). No version number, no installer, no entry in `CHANGELOG.md`. |
@@ -157,3 +157,36 @@ Changes to the test tool after this pass:
 - The task switcher and similar short-lived shell windows, and windows without a title, are not accepted as "another window". Taps made in that state count as not valid, and the panel says so in amber.
 - The focus is only handed back to real windows.
 - The panel shows whether the non-activating window style is really set (read back from Windows). Mode 3 sets it itself if Tauri's option did not.
+
+### Run A part 1 (Notepad in place of the game) – 2026-12-19, passed
+
+Setup: build `80bfcab`, mouse clicks, panel on the second monitor (1920×1200, scale 150 %), Notepad and the Claude desktop app as the active windows. No Alt+Tab. Source: Martin's report file and screenshot. Every "kept" tap names the window that Windows reported as active at that moment.
+
+| Mode | Taps | Kept | Taken | Not valid | Focus events | Handed back |
+|---|---|---|---|---|---|---|
+| 1 Normal | 13 | 0 | 7 | 6 | 13 | – |
+| 2 No-focus | 56 | 55 | 1 | 0 | 1 | – |
+| 3 Hardened | 57 | 57 | 0 | 0 | 0 | 0 |
+
+Non-activating style read back from Windows: off in mode 1, on in modes 2 and 3. Activation requests seen: mouse 0, touch 0. Holds of up to 5.4 s arrived in modes 2 and 3.
+
+What it shows:
+
+- Control: in mode 1 every valid tap (7 of 7) took the focus.
+- Mode 2, Tauri's built-in option alone: 55 of 56 taps left the focus with the other program.
+- Mode 3: 57 of 57. The hand-back never had to act, and the activation guard saw no request (the requests go to WebView2's own windows, see first pass). So mode 3 passed by the same mechanism as mode 2; the extra code was not needed for mouse clicks.
+- Tauri's `set_focusable(false)` really sets `WS_EX_NOACTIVATE`.
+
+The one exception:
+
+- The first tap after the switch from mode 1 to mode 2 (22:36:58.637) made Windows report the panel as the active window once. No event shows the focus going back, but at the next tap, 0.7 s later, Notepad was the active window again. The first pass of run A showed the same single event in mode 2.
+- Working assumption (Claude, not verified): this comes from switching the style while the window is running and has been active before. Mode 3 was entered from mode 2, without such a switch, and shows no event. The real app would create its panel non-activating and never switch.
+- To verify, the tool got start options that create the window non-activating from the first moment (`start-no-focus.cmd`, `start-hardened.cmd`).
+
+Not covered by this run: whether the typed letters kept coming in Notepad was not watched (the verdict rests on the active window reported by Windows); touch input, which Windows routes differently from mouse clicks; the behaviour of Star Citizen itself. These belong to run B.
+
+### Interim conclusion for the app (2026-12-19)
+
+- For mouse clicks, a Tauri 2 window with `focusable: false` keeps the focus in the other program. No extra Windows code was needed.
+- The panel window should be created non-activating from the start, not switched at run time.
+- The decision for the concept (section 3.4) is made after run B with the touchscreen.
