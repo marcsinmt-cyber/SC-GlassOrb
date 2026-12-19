@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Run A part 1 (mouse, Notepad in place of the game): **passed**, with one exception to re-check (section 6). Run A with the game is not possible in flight with a mouse. Open: run B with the touchscreen |
+| **Status** | Run A part 1 (mouse, Notepad in place of the game): **passed**, also with the window created non-activating from the start (section 6). Run A with the game is not possible in flight with a mouse. Open: run B with the touchscreen |
 | **Date** | 2026-12-19 |
 | **Concept reference** | [Technical concept](../concept/technical-concept.md), sections 3.4, 10 and 11 (step 3) |
 | **Kind** | Spike (throw-away test tool). No version number, no installer, no entry in `CHANGELOG.md`. |
@@ -66,6 +66,14 @@ Run A has two parts, because the game may keep the mouse pointer inside its own 
 2. **With Star Citizen:** the same with the game instead of Notepad (checklist C1–C3, C6), if the mouse pointer can be moved to the second monitor while the game stays the active window. If the game holds the pointer, this part is skipped and left to run B; a touch does not need the mouse pointer.
 
 **Finding of 2026-12-19:** part 2 is not possible in flight. Star Citizen locks the mouse pointer; the only ways out are Alt+Tab or the console, and both take the focus from the game before the first click (section 6). Part 2 is dropped; the in-flight test is run B.
+
+### Notes for run B (touchscreen)
+
+- Start the panel with `start-no-focus.cmd`, so that the window is non-activating from the first moment.
+- Make the first tap on TAP before touching any other button, and do not press "Reset counters", so that the very first contact is in the report.
+- Do not use Alt+Tab. Start the panel first, then click into the game with the mouse, then only touch.
+- "Last input" must show `touch`. If it shows `mouse`, Windows treats the screen as a mouse and the result does not count as a touch test.
+- Repeat with `start-hardened.cmd` only if mode 2 loses the focus.
 
 ## 4. Checklist and pass criteria
 
@@ -184,6 +192,18 @@ The one exception:
 - To verify, the tool got start options that create the window non-activating from the first moment (`start-no-focus.cmd`, `start-hardened.cmd`).
 
 Not covered by this run: whether the typed letters kept coming in Notepad was not watched (the verdict rests on the active window reported by Windows); touch input, which Windows routes differently from mouse clicks; the behaviour of Star Citizen itself. These belong to run B.
+
+### Run A part 1, start variant – 2026-12-19, passed
+
+Setup: build `cc13e48`, started with `start-no-focus.cmd` (window created non-activating, never switched), mouse clicks, Notepad as the active window. Source: Martin's report file.
+
+| Mode | Taps | Kept | Taken | Not valid | Focus events |
+|---|---|---|---|---|---|
+| 2 No-focus | 10 | 10 | 0 | 0 | 0 |
+
+Non-activating style read back from Windows: on. All ten taps name Notepad as the active window.
+
+Limit of this run: the report starts after "Reset counters" was pressed, so the very first click on the panel after its start is not in the log. What is shown is that the first tap with Notepad active, and the nine after it, left the focus there. The single event seen after a run-time switch did not occur. Whether the very first click after creation behaves the same is checked in run B (first tap before any other button). Whether the letters kept coming in Notepad was not reported.
 
 ### Interim conclusion for the app (2026-12-19)
 
