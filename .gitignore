@@ -5,6 +5,7 @@ target/
 # Tauri
 apps/desktop/gen/schemas/
 src-tauri/gen/schemas/
+**/src-tauri/gen/schemas/
 
 # Node / Vite / Svelte
 node_modules/
