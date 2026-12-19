@@ -1,0 +1,79 @@
+# Technical test 1 – Touch window that does not take focus from the game
+
+| | |
+|---|---|
+| **Status** | Proposed – waiting for Martin's approval of the setup |
+| **Date** | 2026-12-19 |
+| **Concept reference** | [Technical concept](../concept/technical-concept.md), sections 3.4, 10 and 11 (step 3) |
+| **Kind** | Spike (throw-away test tool). No version number, no installer, no entry in `CHANGELOG.md`. |
+
+## 1. Question
+
+A tap on a second screen is a mouse click for Windows. A normal window that is tapped becomes the active window, and the game loses keyboard, mouse and joystick focus.
+
+**Can a Tauri 2 window on the 1920×720 touchscreen take taps while Star Citizen stays the active window?**
+
+The whole first version depends on the answer, because the first target display hangs on the gaming PC itself.
+
+## 2. What is built
+
+A small test app, `GlassOrb Touch Test`, in `spikes/touch-focus/`. It uses the stack chosen in the concept (Rust + Tauri 2 + WebView2) so that the result carries over to the real app. It does **not** connect to the game, does not use the network and sends no actions.
+
+### Test panel (one borderless window, 1920×720)
+
+| Area | Content |
+|---|---|
+| Window mode | Switch between the three modes below |
+| Tap test | Large button with a tap counter, reset button |
+| Hold test | Button that shows "held" while a finger is down and the measured hold time afterwards |
+| Two-finger test | Two buttons that light up while pressed, to see whether two touches at once arrive |
+| Focus monitor | Title of the window that is active right now, checked ten times per second; counter "focus changes"; time and target of the last change |
+| Window | "Next display" (moves the panel to the next monitor), "Close" |
+
+### Window modes that are compared
+
+| Mode | What it does | Expected |
+|---|---|---|
+| 1 Normal | Ordinary window | Takes focus on every tap. This is the control: it proves that the focus monitor detects the problem. |
+| 2 No-focus | Tauri's built-in option `focusable: false` (Windows style `WS_EX_NOACTIVATE`) | Should keep focus in the game. Open point: the WebView2 control inside the window may still take focus. |
+| 3 Hardened | Mode 2, plus the window refuses activation by mouse or touch (`WM_MOUSEACTIVATE` → `MA_NOACTIVATE`), plus focus is handed back at once if it is taken anyway | Should keep focus even where mode 2 does not. |
+
+Comparing the modes tells us not only whether it works but also which mechanism the real app needs.
+
+## 3. How Martin runs it
+
+1. Download the ZIP from the build page on GitHub (link is posted in the project thread) and unpack it.
+2. Start `glassorb-touch-test.exe`. It is unsigned, so Windows SmartScreen asks once: "More info" → "Run anyway". No installation. WebView2 is part of Windows 10 and 11.
+3. Move the panel to the touchscreen with "Next display".
+4. Start Star Citizen, sit in a ship (Arena Commander free flight is enough).
+5. Run the checklist in section 4 once per window mode, about 20 minutes in total.
+6. Report the result per row (yes / no) and anything odd. A photo of the panel after each mode is enough, because the counters are on it.
+
+Without the touchscreen a first run with mouse clicks on a second monitor is possible. It only tests the focus part; the touch part needs the real screen.
+
+## 4. Checklist and pass criteria
+
+Run with the game in the display mode normally used (borderless or fullscreen); repeat in the other one if both are used.
+
+| # | Step | Passes if |
+|---|---|---|
+| C1 | Fly straight, hold a key (e.g. throttle forward) and tap the tap button 20 times | Tap counter shows 20 |
+| C2 | Same run | "Focus changes" stays 0 and the active window stays Star Citizen |
+| C3 | Same run | The held key keeps working the whole time; mouse look works right after the taps without clicking into the game first |
+| C4 | Hold the hold button for about 3 seconds, three times | "Held" appears while the finger is down; the measured time is about 3 s each time |
+| C5 | Press both two-finger buttons at once | Both light up (nice to have, not needed to pass) |
+| C6 | Watch the game while tapping | The game does not minimise, stutter or show the mouse cursor |
+
+**Passed:** C1–C4 and C6 are met in mode 2 or mode 3. Mode 1 is expected to fail C2 and C3.
+
+**Also noted, without pass or fail:** where the mouse pointer ends up after a tap, felt delay between tap and reaction, behaviour with the joystick or HOTAS.
+
+## 5. What follows from the result
+
+| Result | Consequence |
+|---|---|
+| Mode 2 passes | The panel window of the real app uses Tauri's built-in option. Simplest case. |
+| Only mode 3 passes | The real app gets the extra Windows code from this spike. |
+| No mode passes | Look at the details (which criterion fails) and decide with Martin: deeper Windows work, or the fallback from the concept (drive this screen from a small separate device over the network path). |
+
+The result is recorded in this file and in the technical concept.
