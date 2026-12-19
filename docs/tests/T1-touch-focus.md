@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed – waiting for Martin's approval of the setup |
+| **Status** | Test tool built (PR #1), waiting for run A (mouse pre-test) and run B (touchscreen) |
 | **Date** | 2026-12-19 |
 | **Concept reference** | [Technical concept](../concept/technical-concept.md), sections 3.4, 10 and 11 (step 3) |
 | **Kind** | Spike (throw-away test tool). No version number, no installer, no entry in `CHANGELOG.md`. |
@@ -59,6 +59,11 @@ Martin's touchscreen is not delivered yet (2026-12-19), so the test is split:
 | B – full test | 1920×720 touchscreen | Everything, including touch input: C1–C6 |
 
 Run A already shows whether the window mechanism works. Run B confirms it for touch, which Windows routes through a separate activation message (`WM_POINTERACTIVATE`).
+
+Run A has two parts, because the game may keep the mouse pointer inside its own window during flight:
+
+1. **Without the game:** open Notepad on the main monitor and click into it. For each window mode: select the mode, click into Notepad again, hold a letter key so that it repeats, and click TAP ten times with the mouse. In modes 2 and 3 the letters keep coming and "Panel took focus" stays 0; in mode 1 the letters stop at the first click.
+2. **With Star Citizen:** the same with the game instead of Notepad (checklist C1–C3, C6), if the mouse pointer can be moved to the second monitor while the game stays the active window. If the game holds the pointer, this part is skipped and left to run B; a touch does not need the mouse pointer.
 
 ## 4. Checklist and pass criteria
 
