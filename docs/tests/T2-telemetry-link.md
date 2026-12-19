@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Part A (automated, SDK mock server): **passed** in the cloud build environment; the Windows run is part of the EXE build. Parts B and C (EXE on Martin's PC, simulator and game): open |
+| **Status** | Part A (automated, SDK mock server): **passed** on Linux and on Windows; the win64 EXE builds. Parts B and C (EXE on Martin's PC, simulator and game): open |
 | **Date** | 2026-12-19 |
 | **Concept reference** | [Technical concept](../concept/technical-concept.md), sections 8 (tests), 10 (risks) and 11 (step 3: "SDK connection with mock in CI") |
 | **Kind** | Spike (throw-away test tool). No version number, no installer, no entry in `CHANGELOG.md`. |
@@ -119,7 +119,7 @@ The result is recorded in this file and in the technical concept.
 
 ### Part A – 2026-12-19, passed
 
-14 of 14 tests pass on Linux in the cloud build environment (11 integration tests against the SDK mock server, 3 unit tests), SDK tag `sc-5.0.4`. The run on Windows is the first step of the workflow `spike-telemetry-link.yml`.
+14 of 14 tests pass on Linux in the cloud build environment and on Windows in GitHub Actions (`windows-latest`, build `b04a94e`): 11 integration tests against the SDK mock server, 3 unit tests, SDK tag `sc-5.0.4`. The same workflow run built the win64 EXE (release build about 8 minutes, ZIP about 2.8 MB). This answers question 1: the SDK crates build for win64 inside a Tauri 2 app in GitHub Actions, with `protoc` installed by `arduino/setup-protoc`.
 
 Findings so far:
 
