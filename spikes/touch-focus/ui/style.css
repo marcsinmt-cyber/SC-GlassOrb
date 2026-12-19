@@ -82,8 +82,11 @@ table { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-variant-
 th { text-align: left; font-weight: 600; font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); padding: 0.15rem 0.3rem; border-bottom: 1px solid var(--line); }
 td { padding: 0.22rem 0.3rem; border-bottom: 1px solid #2a2548; }
 tr.current td:first-child { color: var(--amber); font-weight: 600; }
-td.took.bad { color: var(--amber); font-weight: 700; }
-td.took.good { color: var(--green); font-weight: 700; }
+td.kept.good { color: var(--green); font-weight: 700; }
+td.taken.bad { color: var(--amber); font-weight: 700; }
+td.invalid.some { color: var(--dim); }
+.warn { color: var(--amber); font-size: 0.72rem; font-weight: 600; }
+.warn[hidden] { display: none; }
 .log { list-style: none; font-size: 0.68rem; color: var(--dim); flex: 1; min-height: 0; overflow: hidden; font-variant-numeric: tabular-nums; }
 .log li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .log li.own { color: var(--amber); }

@@ -7,19 +7,33 @@ const listen = tauri ? tauri.event.listen : async () => {};
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 
+const MODE_NAMES = { 1: "1 Normal", 2: "2 No-focus", 3: "3 Hardened" };
+// Wait this long after a tap before judging it, so that a late focus change is still seen.
+const JUDGE_DELAY_MS = 150;
+const LOG_LINES_SHOWN = 8;
+const LOG_LINES_KEPT = 1000;
+
 const state = {
   mode: 1,
+  build: "–",
+  display: null,
   // Counters per window mode, so one photo at the end shows the whole result.
   perMode: { 1: newCounters(), 2: newCounters(), 3: newCounters() },
+  activeTitle: "–",
+  panelActive: false,
   holdStart: 0,
   holdTimer: 0,
   fingers: [false, false],
   bothSeen: false,
+  inputTypes: new Set(),
   log: [],
+  diagnostics: { mouseActivateSeen: 0, pointerActivateSeen: 0 },
 };
 
 function newCounters() {
-  return { taps: 0, took: 0, back: 0 };
+  // taps: all taps · kept / taken / invalid: verdict per tap · events: every time the
+  // panel became the active window, whatever caused it · back: focus handed back.
+  return { taps: 0, kept: 0, taken: 0, invalid: 0, events: 0, back: 0 };
 }
 
 function previewInvoke(cmd) {
@@ -27,6 +41,7 @@ function previewInvoke(cmd) {
     return { mode: 1, display: { index: 0, count: 1, width: 1920, height: 720, scale: 1 }, build: "browser preview" };
   }
   if (cmd === "get_diagnostics") return { mouseActivateSeen: 0, pointerActivateSeen: 0 };
+  if (cmd === "classify_tap") return "kept";
   return null;
 }
 
@@ -40,15 +55,24 @@ function render() {
     const counters = state.perMode[mode];
     row.classList.toggle("current", mode === state.mode);
     row.querySelector(".taps").textContent = counters.taps;
-    const took = row.querySelector(".took");
-    took.textContent = counters.took;
-    took.classList.toggle("bad", counters.took > 0);
-    took.classList.toggle("good", counters.took === 0 && counters.taps > 0);
+    const kept = row.querySelector(".kept");
+    kept.textContent = counters.kept;
+    kept.classList.toggle("good", counters.kept > 0 && counters.taken === 0);
+    const taken = row.querySelector(".taken");
+    taken.textContent = counters.taken;
+    taken.classList.toggle("bad", counters.taken > 0);
+    const invalid = row.querySelector(".invalid");
+    invalid.textContent = counters.invalid;
+    invalid.classList.toggle("some", counters.invalid > 0);
     if (mode === 3) row.querySelector(".back").textContent = counters.back;
   }
+  $("#active-title").textContent = state.panelActive ? "this panel" : state.activeTitle;
+  $(".active").classList.toggle("own", state.panelActive);
+  $("#active-warn").hidden = !state.panelActive;
   $("#both").textContent = state.bothSeen ? "yes" : "not yet";
   $("#log").innerHTML = "";
-  for (const entry of state.log) {
+  const visible = state.log.filter((entry) => !entry.quiet);
+  for (const entry of visible.slice(-LOG_LINES_SHOWN).reverse()) {
     const item = document.createElement("li");
     item.textContent = entry.text;
     item.classList.toggle("own", entry.own);
@@ -58,12 +82,21 @@ function render() {
 
 function showDisplay(display) {
   if (!display) return;
+  state.display = display;
   $("#display").textContent =
     `Display ${display.index + 1} of ${display.count} · ${display.width}×${display.height} · scale ${Math.round(display.scale * 100)} %`;
 }
 
 function clock() {
-  return new Date().toLocaleTimeString("en-GB", { hour12: false });
+  const now = new Date();
+  const time = now.toLocaleTimeString("en-GB", { hour12: false });
+  return `${time}.${String(now.getMilliseconds()).padStart(3, "0")}`;
+}
+
+// `quiet` entries go into the saved report only, not onto the panel.
+function addLog(text, { own = false, quiet = false, mode = state.mode } = {}) {
+  state.log.push({ text: `${clock()}  [${mode}] ${text}`, own, quiet });
+  if (state.log.length > LOG_LINES_KEPT) state.log.shift();
 }
 
 // ---------- input helpers ----------
@@ -71,38 +104,62 @@ function clock() {
 // Calls onDown / onUp for mouse, touch and pen alike. A release outside the
 // button still ends the press, because the pointer is captured.
 function press(element, onDown, onUp) {
-  const active = new Set();
+  const active = new Map();
   element.addEventListener("pointerdown", (event) => {
     event.preventDefault();
     element.setPointerCapture(event.pointerId);
-    active.add(event.pointerId);
+    active.set(event.pointerId, performance.now());
     element.classList.add("pressed");
-    $("#input-type").textContent = event.pointerType || "unknown";
+    const type = event.pointerType || "unknown";
+    state.inputTypes.add(type);
+    $("#input-type").textContent = type;
     if (onDown) onDown(event);
   });
   const end = (event, cancelled) => {
-    if (!active.delete(event.pointerId)) return;
+    if (!active.has(event.pointerId)) return;
+    const downAt = active.get(event.pointerId);
+    active.delete(event.pointerId);
     if (active.size === 0) element.classList.remove("pressed");
     const box = element.getBoundingClientRect();
     const inside =
       event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
-    if (onUp) onUp(event, inside && !cancelled);
+    if (onUp) onUp(event, inside && !cancelled, downAt);
   };
   element.addEventListener("pointerup", (event) => end(event, false));
   element.addEventListener("pointercancel", (event) => end(event, true));
 }
 
 function tapAction(element, action) {
-  press(element, null, (_event, completed) => {
-    if (completed) action();
+  press(element, null, (event, completed, downAt) => {
+    if (completed) action(event, downAt);
   });
 }
 
 // ---------- wiring ----------
 
-tapAction($("#tap"), () => {
-  state.perMode[state.mode].taps += 1;
+tapAction($("#tap"), (event, downAt) => {
+  const mode = state.mode;
+  const counters = state.perMode[mode];
+  counters.taps += 1;
+  const number = counters.taps;
+  const type = event.pointerType || "unknown";
   render();
+  // Judge the tap a moment later, so that a late focus change is still seen.
+  setTimeout(async () => {
+    const pressMs = Math.round(performance.now() - downAt);
+    let verdict = "kept";
+    try {
+      verdict = await invoke("classify_tap", { pressMs });
+    } catch (error) {
+      addLog(`tap ${number}: could not be judged (${error})`, { own: true, mode });
+    }
+    if (verdict === "taken") counters.taken += 1;
+    else if (verdict === "already_active") counters.invalid += 1;
+    else counters.kept += 1;
+    const words = { kept: "focus kept", taken: "FOCUS TAKEN", already_active: "not valid, panel was already active" };
+    addLog(`tap ${number} (${type}): ${words[verdict] ?? verdict}`, { quiet: true, mode });
+    render();
+  }, JUDGE_DELAY_MS);
 });
 
 press(
@@ -115,10 +172,12 @@ press(
       $("#hold-time").textContent = `${((performance.now() - state.holdStart) / 1000).toFixed(1)} s`;
     }, 50);
   },
-  () => {
+  (event) => {
     clearInterval(state.holdTimer);
+    const seconds = ((performance.now() - state.holdStart) / 1000).toFixed(1);
     $("#hold").querySelector(".label").textContent = "HOLD";
-    $("#hold-time").textContent = `${((performance.now() - state.holdStart) / 1000).toFixed(1)} s`;
+    $("#hold-time").textContent = `${seconds} s`;
+    addLog(`hold (${event.pointerType || "unknown"}): ${seconds} s`, { quiet: true });
   },
 );
 
@@ -128,7 +187,10 @@ $$(".finger").forEach((pad) => {
     pad,
     () => {
       state.fingers[index] = true;
-      if (state.fingers[0] && state.fingers[1]) state.bothSeen = true;
+      if (state.fingers[0] && state.fingers[1] && !state.bothSeen) {
+        state.bothSeen = true;
+        addLog("two fingers at once: yes", { quiet: true });
+      }
       render();
     },
     () => {
@@ -139,10 +201,12 @@ $$(".finger").forEach((pad) => {
 
 $$(".mode").forEach((button) => {
   tapAction(button, async () => {
+    const wanted = Number(button.dataset.mode);
     try {
-      state.mode = await invoke("set_mode", { mode: Number(button.dataset.mode) }) ?? Number(button.dataset.mode);
+      state.mode = (await invoke("set_mode", { mode: wanted })) ?? wanted;
+      addLog(`mode set to ${MODE_NAMES[state.mode]}`, { quiet: true });
     } catch (error) {
-      addLog(`mode change failed: ${error}`, true);
+      addLog(`mode change failed: ${error}`, { own: true });
     }
     render();
   });
@@ -153,34 +217,75 @@ tapAction($("#btn-close"), () => invoke("close_app"));
 tapAction($("#btn-reset"), async () => {
   state.perMode = { 1: newCounters(), 2: newCounters(), 3: newCounters() };
   state.bothSeen = false;
+  state.inputTypes.clear();
   state.log = [];
   $("#hold-time").textContent = "0.0 s";
   await invoke("reset_diagnostics");
   render();
 });
 
-function addLog(text, own) {
-  state.log.unshift({ text: `${clock()}  ${text}`, own });
-  state.log.length = Math.min(state.log.length, 6);
+tapAction($("#btn-report"), async () => {
+  try {
+    const path = await invoke("save_report", { text: buildReport() });
+    addLog(`report saved: ${path ?? "(preview only)"}`);
+  } catch (error) {
+    addLog(`report could not be saved: ${error}`, { own: true });
+  }
+  render();
+});
+
+function buildReport() {
+  const lines = [];
+  lines.push("GlassOrb Touch Test – report");
+  lines.push(`Saved: ${new Date().toString()}`);
+  lines.push(`Build: ${state.build}`);
+  if (state.display) {
+    const d = state.display;
+    lines.push(`Display: ${d.index + 1} of ${d.count}, ${d.width}x${d.height}, scale ${Math.round(d.scale * 100)} %`);
+  }
+  lines.push(`Input types seen: ${[...state.inputTypes].join(", ") || "none"}`);
+  lines.push(`Two fingers at once: ${state.bothSeen ? "yes" : "not seen"}`);
+  lines.push(
+    `Activation requests seen: mouse ${state.diagnostics.mouseActivateSeen}, touch ${state.diagnostics.pointerActivateSeen}`,
+  );
+  lines.push("");
+  lines.push("Mode          Taps  Kept  Taken  NotValid  FocusEvents  HandedBack");
+  for (const mode of [1, 2, 3]) {
+    const c = state.perMode[mode];
+    const cells = [c.taps, c.kept, c.taken, c.invalid, c.events, mode === 3 ? c.back : "-"];
+    const widths = [4, 4, 5, 8, 11, 10];
+    lines.push(`${MODE_NAMES[mode].padEnd(12)}  ${cells.map((cell, i) => String(cell).padStart(widths[i])).join("  ")}`);
+  }
+  lines.push("");
+  lines.push("Kept = the other window stayed active during the tap.");
+  lines.push("Taken = the panel became the active window during the tap.");
+  lines.push("NotValid = the panel was already the active window, the tap proves nothing.");
+  lines.push("FocusEvents = every time the panel became the active window, whatever caused it.");
+  lines.push("");
+  lines.push("Log (time, [window mode], event):");
+  for (const entry of state.log) lines.push(entry.text);
+  return lines.join("\r\n") + "\r\n";
 }
 
 let firstReport = true;
 listen("foreground", (event) => {
-  const { title, own, handedBack, mode } = event.payload;
-  $("#active-title").textContent = own ? "this panel" : title;
-  $(".active").classList.toggle("own", own);
+  const { title, own, handedBack, mode, duringSwitch } = event.payload;
+  state.activeTitle = title;
+  state.panelActive = own;
   if (firstReport) {
     // The state at start is shown but not counted.
     firstReport = false;
+    addLog(own ? "start: panel is the active window" : `start: active window is ${title}`, { quiet: true, mode });
     render();
     return;
   }
   if (own) {
-    state.perMode[mode].took += 1;
+    const note = duringSwitch ? " (mode switch)" : "";
+    if (!duringSwitch) state.perMode[mode].events += 1;
     if (handedBack) state.perMode[mode].back += 1;
-    addLog(handedBack ? "panel took focus → handed back" : "panel took focus", true);
+    addLog(`panel took focus${note}${handedBack ? " → handed back" : ""}`, { own: true, mode });
   } else {
-    addLog(`→ ${title}`, false);
+    addLog(`→ ${title}`, { mode });
   }
   render();
 });
@@ -192,6 +297,7 @@ window.addEventListener("dragstart", (event) => event.preventDefault());
 async function refreshDiagnostics() {
   const diagnostics = await invoke("get_diagnostics");
   if (!diagnostics) return;
+  state.diagnostics = diagnostics;
   $("#diag-mouse").textContent = diagnostics.mouseActivateSeen;
   $("#diag-pointer").textContent = diagnostics.pointerActivateSeen;
 }
@@ -199,6 +305,7 @@ async function refreshDiagnostics() {
 (async () => {
   const initial = await invoke("get_state");
   state.mode = initial.mode;
+  state.build = initial.build;
   $("#build").textContent = initial.build;
   showDisplay(initial.display);
   render();

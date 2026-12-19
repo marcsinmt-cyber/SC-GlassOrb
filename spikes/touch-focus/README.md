@@ -8,7 +8,7 @@ This is not a version of SC GlassOrb. It has no version number and no installer.
 
 - Shows one borderless panel (1920×720, or smaller if the display is smaller) with test buttons and a focus monitor.
 - Watches which window is the active one. For this it reads the **title of the active window**; the titles are shown on the panel only and are not stored or sent anywhere.
-- Does **not** connect to the game, does not use the network, sends no game actions and writes no files of its own. WebView2 keeps its usual cache folder under `%LOCALAPPDATA%\org.scglassorb.spike.touchfocus`; it can be deleted after the test.
+- Does **not** connect to the game, does not use the network, and sends no game actions. It writes one file, and only when **Save report** is pressed: `glassorb-touch-test-report.txt` next to the EXE, with the counters and the log (the log contains the titles of the windows that were active). WebView2 keeps its usual cache folder under `%LOCALAPPDATA%\org.scglassorb.spike.touchfocus`; it can be deleted after the test.
 
 ## Run
 
@@ -27,18 +27,22 @@ Needs Windows 10 or 11 (64-bit) with WebView2, which is part of both.
 | 2 No-focus | Tauri's `set_focusable(false)`, which sets `WS_EX_NOACTIVATE`. |
 | 3 Hardened | Mode 2, plus `WM_MOUSEACTIVATE` → `MA_NOACTIVATE` and `WM_POINTERACTIVATE` → `PA_NOACTIVATE` in the window procedure of the panel and its in-process child windows, plus `SetForegroundWindow` back to the previous window if the panel becomes the active window anyway. |
 
-After switching the mode, click into the game once so that the game is the active window when the test starts.
+The game has to be the active window when a tap is made, otherwise the tap proves nothing. After a switch to mode 2 or 3 the panel hands the focus back to the window that was active before. While the panel itself is the active window it says so in amber; click into the game then.
 
 ## Reading the panel
 
 | Field | Meaning |
 |---|---|
-| Active window | Title of the window that has the focus right now. "this panel" means the panel took it. |
+| Active window | Title of the window that has the focus right now. "this panel" means the panel has it, and taps do not count until the game is active again. |
 | Taps | Taps counted on the TAP button in that mode. |
-| Panel took focus | How often the panel became the active window in that mode. Should stay 0 in modes 2 and 3. |
+| Focus kept | Taps during which the other window stayed the active window. This is the wanted result. |
+| Focus taken | Taps during which the panel became the active window. Should stay 0 in modes 2 and 3. |
+| Not valid | Taps made while the panel was already the active window. They prove nothing and are left out. |
 | Handed back | Mode 3 only: how often the focus was given back to the previous window. |
 | Last input | `mouse`, `touch` or `pen`, as the browser engine reports it. |
 | Activation requests seen | How many activation requests reached the window procedure (diagnostics for the developer). |
+
+Each tap is judged 150 ms after the release, so that a late focus change is still seen. **Save report** writes all counters and the full log with milliseconds to a text file.
 
 ## Build
 

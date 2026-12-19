@@ -13,7 +13,9 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::sync::atomic::{AtomicU32, AtomicU8, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicU8, AtomicUsize, Ordering};
+use std::sync::OnceLock;
+use std::time::Instant;
 
 use serde::Serialize;
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
@@ -33,6 +35,23 @@ static DISPLAY: AtomicUsize = AtomicUsize::new(0);
 /// Activation requests seen by the window procedure (diagnostics).
 static MOUSE_ACTIVATE_SEEN: AtomicU32 = AtomicU32::new(0);
 static POINTER_ACTIVATE_SEEN: AtomicU32 = AtomicU32::new(0);
+/// True while the panel is the active window.
+static PANEL_ACTIVE: AtomicBool = AtomicBool::new(false);
+/// When the panel last became the active window, in ms since start (0 = never).
+static LAST_TAKEN_MS: AtomicU64 = AtomicU64::new(0);
+/// When the window mode was last switched, in ms since start (0 = never).
+static LAST_SWITCH_MS: AtomicU64 = AtomicU64::new(0);
+
+/// A focus change this close after a mode switch is attributed to the switch, not to a tap.
+const SWITCH_WINDOW_MS: u64 = 500;
+/// Slack around a tap when matching it with a focus change.
+const TAP_MARGIN_MS: u64 = 250;
+
+/// Milliseconds since the app started; never 0, so 0 can mean "never".
+fn now_ms() -> u64 {
+    static START: OnceLock<Instant> = OnceLock::new();
+    START.get_or_init(Instant::now).elapsed().as_millis() as u64 + 1
+}
 
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -130,6 +149,7 @@ fn set_mode(window: WebviewWindow, mode: u8) -> Result<u8, String> {
     if !(MODE_NORMAL..=MODE_HARDENED).contains(&mode) {
         return Err(format!("unknown window mode {mode}"));
     }
+    LAST_SWITCH_MS.store(now_ms(), Ordering::SeqCst);
     // Modes 2 and 3 both use Tauri's built-in option; mode 3 adds the Windows hooks.
     window
         .set_focusable(mode == MODE_NORMAL)
@@ -142,8 +162,53 @@ fn set_mode(window: WebviewWindow, mode: u8) -> Result<u8, String> {
         window
             .run_on_main_thread(move || win::install_activation_guard(&target))
             .map_err(|e| e.to_string())?;
+        // The click on the mode button may have made the panel the active window.
+        // Give the focus back, so that the test starts with the other window active.
+        if mode != MODE_NORMAL {
+            win::return_focus_if_panel_active();
+        }
     }
+    LAST_SWITCH_MS.store(now_ms(), Ordering::SeqCst);
     Ok(mode)
+}
+
+/// Judges one finished tap: did the other window keep the focus?
+///
+/// `press_ms` is the time from finger down until this call. Returns
+/// `"kept"`, `"taken"` (the panel became the active window during the tap) or
+/// `"already_active"` (the panel was the active window before the tap, so the
+/// tap proves nothing).
+#[tauri::command]
+fn classify_tap(press_ms: u64) -> &'static str {
+    let tap_start = now_ms().saturating_sub(press_ms + TAP_MARGIN_MS);
+    let taken_at = LAST_TAKEN_MS.load(Ordering::SeqCst);
+    if taken_at != 0 && taken_at >= tap_start {
+        "taken"
+    } else if PANEL_ACTIVE.load(Ordering::SeqCst) {
+        "already_active"
+    } else {
+        "kept"
+    }
+}
+
+/// Writes the report text next to the EXE (or to the temp folder) and returns the path.
+#[tauri::command]
+fn save_report(text: String) -> Result<String, String> {
+    const NAME: &str = "glassorb-touch-test-report.txt";
+    let beside_exe = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(|dir| dir.join(NAME)));
+    let candidates = beside_exe
+        .into_iter()
+        .chain(std::iter::once(std::env::temp_dir().join(NAME)));
+    let mut last_error = String::from("no folder to write to");
+    for path in candidates {
+        match std::fs::write(&path, &text) {
+            Ok(()) => return Ok(path.display().to_string()),
+            Err(error) => last_error = format!("{}: {error}", path.display()),
+        }
+    }
+    Err(last_error)
 }
 
 #[tauri::command]
@@ -182,6 +247,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             get_state,
             set_mode,
+            classify_tap,
+            save_report,
             next_display,
             get_diagnostics,
             reset_diagnostics,
@@ -226,7 +293,10 @@ mod win {
         MSG, WINEVENT_OUTOFCONTEXT, WM_MOUSEACTIVATE,
     };
 
-    use super::{MODE, MODE_HARDENED, MOUSE_ACTIVATE_SEEN, POINTER_ACTIVATE_SEEN};
+    use super::{
+        now_ms, LAST_SWITCH_MS, LAST_TAKEN_MS, MODE, MODE_HARDENED, MOUSE_ACTIVATE_SEEN,
+        PANEL_ACTIVE, POINTER_ACTIVATE_SEEN, SWITCH_WINDOW_MS,
+    };
 
     /// Sent to an inactive window when a touch or pen contact goes down on it.
     const WM_POINTERACTIVATE: u32 = 0x024B;
@@ -250,6 +320,8 @@ mod win {
         handed_back: bool,
         /// Window mode at the moment of the change.
         mode: u8,
+        /// True if the change happened right after a mode switch.
+        during_switch: bool,
     }
 
     /// Starts a thread that is told by Windows about every change of the active window.
@@ -279,6 +351,19 @@ mod win {
         unsafe { report(GetForegroundWindow()) }
     }
 
+    /// Hands the focus to the last other window if the panel is the active window.
+    pub fn return_focus_if_panel_active() {
+        unsafe {
+            let foreground = GetForegroundWindow();
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(foreground, Some(&mut pid));
+            let previous = LAST_EXTERNAL.load(Ordering::SeqCst);
+            if pid == std::process::id() && previous != 0 {
+                let _ = SetForegroundWindow(HWND(previous as _));
+            }
+        }
+    }
+
     unsafe extern "system" fn on_foreground_change(
         _hook: HWINEVENTHOOK,
         _event: u32,
@@ -299,9 +384,16 @@ mod win {
         GetWindowThreadProcessId(hwnd, Some(&mut pid));
         let own = pid == std::process::id();
         let mode = MODE.load(Ordering::SeqCst);
+        let now = now_ms();
+        let switched_at = LAST_SWITCH_MS.load(Ordering::SeqCst);
+        let during_switch = switched_at != 0 && now.saturating_sub(switched_at) <= SWITCH_WINDOW_MS;
 
+        PANEL_ACTIVE.store(own, Ordering::SeqCst);
         let mut handed_back = false;
         if own {
+            if !during_switch {
+                LAST_TAKEN_MS.store(now, Ordering::SeqCst);
+            }
             if mode == MODE_HARDENED {
                 let previous = LAST_EXTERNAL.load(Ordering::SeqCst);
                 if previous != 0 {
@@ -327,6 +419,7 @@ mod win {
                     own,
                     handed_back,
                     mode,
+                    during_switch,
                 },
             );
         }

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Test tool built (PR #1), waiting for run A (mouse pre-test) and run B (touchscreen) |
+| **Status** | Run A, first pass done: not conclusive (section 6). Test tool extended, second pass of run A pending; run B after the touchscreen has arrived |
 | **Date** | 2026-12-19 |
 | **Concept reference** | [Technical concept](../concept/technical-concept.md), sections 3.4, 10 and 11 (step 3) |
 | **Kind** | Spike (throw-away test tool). No version number, no installer, no entry in `CHANGELOG.md`. |
@@ -27,8 +27,8 @@ A small test app, `GlassOrb Touch Test`, in `spikes/touch-focus/`. It uses the s
 | Tap test | Large button with a tap counter, reset button |
 | Hold test | Button that shows "held" while a finger is down and the measured hold time afterwards |
 | Two-finger test | Two buttons that light up while pressed, to see whether two touches at once arrive |
-| Focus monitor | Title of the window that is active right now (Windows reports every change, nothing is missed); a table per window mode with the taps counted, how often the panel took the focus and how often it was handed back; the last six focus changes with their time |
-| Window | "Next display" (moves the panel to the next monitor), "Reset counters", "Close" |
+| Focus monitor | Title of the window that is active right now (Windows reports every change, nothing is missed); a table per window mode that judges every tap: focus kept, focus taken, or not valid because the panel was already the active window; how often the focus was handed back; the last focus changes with their time |
+| Window | "Next display" (moves the panel to the next monitor), "Save report" (counters and full log as a text file next to the EXE), "Reset counters", "Close" |
 
 ### Window modes that are compared
 
@@ -47,7 +47,7 @@ Comparing the modes tells us not only whether it works but also which mechanism 
 3. Move the panel to the touchscreen with "Next display".
 4. Start Star Citizen, sit in a ship (Arena Commander free flight is enough).
 5. Run the checklist in section 4 once per window mode, about 20 minutes in total.
-6. Report the result per row (yes / no) and anything odd. One photo or screenshot of the panel at the end is enough, because the counters of all three modes are on it.
+6. Press "Save report" and send the file `glassorb-touch-test-report.txt` (it lies next to the EXE), plus anything odd that was noticed. A photo of the panel also works, because the counters of all three modes are on it.
 
 ### Two runs
 
@@ -62,7 +62,7 @@ Run A already shows whether the window mechanism works. Run B confirms it for to
 
 Run A has two parts, because the game may keep the mouse pointer inside its own window during flight:
 
-1. **Without the game:** open Notepad on the main monitor and click into it. For each window mode: select the mode, click into Notepad again, hold a letter key so that it repeats, and click TAP ten times with the mouse. In modes 2 and 3 the letters keep coming and "Panel took focus" stays 0; in mode 1 the letters stop at the first click.
+1. **Without the game:** open Notepad on the main monitor and click into it. For each window mode: select the mode, click into Notepad again, hold a letter key so that it repeats, and click TAP ten times with the mouse. In modes 2 and 3 the letters keep coming and every tap counts as "Focus kept"; in mode 1 the letters stop at the first click.
 2. **With Star Citizen:** the same with the game instead of Notepad (checklist C1–C3, C6), if the mouse pointer can be moved to the second monitor while the game stays the active window. If the game holds the pointer, this part is skipped and left to run B; a touch does not need the mouse pointer.
 
 ## 4. Checklist and pass criteria
@@ -72,7 +72,7 @@ Run with the game in the display mode normally used (borderless or fullscreen); 
 | # | Step | Passes if |
 |---|---|---|
 | C1 | Fly straight, hold a key (e.g. throttle forward) and tap the tap button 20 times | Tap counter shows 20 |
-| C2 | Same run | "Panel took focus" stays 0 for this mode and the active window stays Star Citizen |
+| C2 | Same run | "Focus kept" shows 20, "Focus taken" and "Not valid" stay 0 for this mode, and the active window stays Star Citizen |
 | C3 | Same run | The held key keeps working the whole time; mouse look works right after the taps without clicking into the game first |
 | C4 | Hold the hold button for about 3 seconds, three times | "Held" appears while the finger is down; the measured time is about 3 s each time |
 | C5 | Press both two-finger buttons at once | Both light up (nice to have, not needed to pass) |
@@ -91,3 +91,37 @@ Run with the game in the display mode normally used (borderless or fullscreen); 
 | No mode passes | Look at the details (which criterion fails) and decide with Martin: deeper Windows work, or the fallback from the concept (drive this screen from a small separate device over the network path). |
 
 The result is recorded in this file and in the technical concept.
+
+## 6. Results
+
+### Run A, first pass – 2026-12-19, not conclusive
+
+Setup: build `2cd5d35`, mouse clicks, panel on the second monitor (1920×1200, scale 150 %), Star Citizen running on the main monitor. Source: Martin's screenshot of the panel.
+
+| Mode | Taps | Panel took focus | Handed back |
+|---|---|---|---|
+| 1 Normal | 25 | 16 | – |
+| 2 No-focus | 25 | 1 | – |
+| 3 Hardened | 25 | 0 | 0 |
+
+Activation requests seen: mouse 0, touch 0.
+
+What it shows:
+
+- The control works. The normal window took the focus from the game, and the focus monitor saw it.
+- Star Citizen lets the mouse pointer leave to the second monitor, so the mouse pre-test is possible with the game.
+- `WM_MOUSEACTIVATE` never reached the window procedure of the panel (0 requests seen in all modes, although mode 1 was activated by clicks 16 times). The clicks land on WebView2's own child windows, which live in another process and answer the message themselves. The "refuse activation" part of mode 3 therefore cannot act; only the hand-back part can.
+- The hand-back part did not act either (0). So during this pass modes 2 and 3 did the same thing, and the difference 1 : 0 does not come from the hardening.
+
+Why it is not conclusive:
+
+- In mode 2 the panel took the focus once. The log shows the panel becoming the active window at 22:03:01 and staying it for 71 seconds, with no return to the game in between. Taps made in that time prove nothing, because a window that is already active cannot take the focus again. Mode 2 was the selected mode at the end, so these were most likely the mode 2 taps: the first tap took the focus and the other 24 were not a test.
+- The first version of the panel counted focus changes per mode but did not judge single taps, so it cannot tell how many of the 25 taps per mode were made while the game was the active window.
+
+Changes to the test tool for the second pass:
+
+- Every tap is judged on its own: focus kept, focus taken, or not valid (panel already active).
+- The panel warns in amber while it is the active window.
+- After a switch to mode 2 or 3 the panel hands the focus back to the window that was active before.
+- Focus changes right after a mode switch are marked and not counted.
+- "Save report" writes all counters and the full log with milliseconds to a text file.
