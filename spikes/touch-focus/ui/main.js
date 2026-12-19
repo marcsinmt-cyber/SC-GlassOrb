@@ -19,8 +19,9 @@ const state = {
   display: null,
   // Counters per window mode, so one photo at the end shows the whole result.
   perMode: { 1: newCounters(), 2: newCounters(), 3: newCounters() },
-  activeTitle: "–",
-  panelActive: false,
+  // The active window as Windows reports it right now (polled, not derived from events).
+  active: { title: "–", class: "", own: false, real: true },
+  noActivate: null,
   holdStart: 0,
   holdTimer: 0,
   fingers: [false, false],
@@ -40,8 +41,9 @@ function previewInvoke(cmd) {
   if (cmd === "get_state") {
     return { mode: 1, display: { index: 0, count: 1, width: 1920, height: 720, scale: 1 }, build: "browser preview" };
   }
-  if (cmd === "get_diagnostics") return { mouseActivateSeen: 0, pointerActivateSeen: 0 };
-  if (cmd === "classify_tap") return "kept";
+  const active = { title: "Preview window", class: "Preview", own: false, real: true };
+  if (cmd === "get_diagnostics") return { mouseActivateSeen: 0, pointerActivateSeen: 0, noActivate: null, active };
+  if (cmd === "classify_tap") return { verdict: "kept", active };
   return null;
 }
 
@@ -66,9 +68,14 @@ function render() {
     invalid.classList.toggle("some", counters.invalid > 0);
     if (mode === 3) row.querySelector(".back").textContent = counters.back;
   }
-  $("#active-title").textContent = state.panelActive ? "this panel" : state.activeTitle;
-  $(".active").classList.toggle("own", state.panelActive);
-  $("#active-warn").hidden = !state.panelActive;
+  const active = state.active;
+  $("#active-title").textContent = active.own ? "this panel" : active.title;
+  $(".active").classList.toggle("own", active.own || !active.real);
+  $("#active-warn").hidden = active.real && !active.own;
+  $("#active-warn").textContent = active.own
+    ? "Taps do not count now. Click into the game first."
+    : "No real window is active (task switcher or similar). Taps do not count now.";
+  $("#style-state").textContent = state.noActivate === null ? "–" : state.noActivate ? "on" : "off";
   $("#both").textContent = state.bothSeen ? "yes" : "not yet";
   $("#log").innerHTML = "";
   const visible = state.log.filter((entry) => !entry.quiet);
@@ -85,6 +92,10 @@ function showDisplay(display) {
   state.display = display;
   $("#display").textContent =
     `Display ${display.index + 1} of ${display.count} · ${display.width}×${display.height} · scale ${Math.round(display.scale * 100)} %`;
+}
+
+function describe(window) {
+  return `${window.title} {${window.class}}`;
 }
 
 function clock() {
@@ -147,16 +158,25 @@ tapAction($("#tap"), (event, downAt) => {
   // Judge the tap a moment later, so that a late focus change is still seen.
   setTimeout(async () => {
     const pressMs = Math.round(performance.now() - downAt);
-    let verdict = "kept";
+    let result;
     try {
-      verdict = await invoke("classify_tap", { pressMs });
+      result = await invoke("classify_tap", { pressMs });
     } catch (error) {
       addLog(`tap ${number}: could not be judged (${error})`, { own: true, mode });
+      counters.invalid += 1;
+      render();
+      return;
     }
+    const { verdict, active } = result;
     if (verdict === "taken") counters.taken += 1;
-    else if (verdict === "already_active") counters.invalid += 1;
-    else counters.kept += 1;
-    const words = { kept: "focus kept", taken: "FOCUS TAKEN", already_active: "not valid, panel was already active" };
+    else if (verdict === "kept") counters.kept += 1;
+    else counters.invalid += 1;
+    const words = {
+      kept: `focus kept, active window: ${describe(active)}`,
+      taken: "FOCUS TAKEN",
+      already_active: "not valid, panel was already active",
+      no_real_window: `not valid, no real window was active: ${describe(active)}`,
+    };
     addLog(`tap ${number} (${type}): ${words[verdict] ?? verdict}`, { quiet: true, mode });
     render();
   }, JUDGE_DELAY_MS);
@@ -204,7 +224,9 @@ $$(".mode").forEach((button) => {
     const wanted = Number(button.dataset.mode);
     try {
       state.mode = (await invoke("set_mode", { mode: wanted })) ?? wanted;
-      addLog(`mode set to ${MODE_NAMES[state.mode]}`, { quiet: true });
+      await refreshDiagnostics();
+      const style = state.noActivate === null ? "unknown" : state.noActivate ? "on" : "off";
+      addLog(`mode set to ${MODE_NAMES[state.mode]}, non-activating style: ${style}`, { quiet: true });
     } catch (error) {
       addLog(`mode change failed: ${error}`, { own: true });
     }
@@ -248,6 +270,7 @@ function buildReport() {
   lines.push(
     `Activation requests seen: mouse ${state.diagnostics.mouseActivateSeen}, touch ${state.diagnostics.pointerActivateSeen}`,
   );
+  lines.push(`Non-activating style now: ${state.noActivate === null ? "unknown" : state.noActivate ? "on" : "off"}`);
   lines.push("");
   lines.push("Mode          Taps  Kept  Taken  NotValid  FocusEvents  HandedBack");
   for (const mode of [1, 2, 3]) {
@@ -257,9 +280,10 @@ function buildReport() {
     lines.push(`${MODE_NAMES[mode].padEnd(12)}  ${cells.map((cell, i) => String(cell).padStart(widths[i])).join("  ")}`);
   }
   lines.push("");
-  lines.push("Kept = the other window stayed active during the tap.");
+  lines.push("Kept = another real window was active and stayed active during the tap.");
   lines.push("Taken = the panel became the active window during the tap.");
-  lines.push("NotValid = the panel was already the active window, the tap proves nothing.");
+  lines.push("NotValid = the panel was already the active window, or no real window was active");
+  lines.push("           (for example right after Alt+Tab); the tap proves nothing.");
   lines.push("FocusEvents = every time the panel became the active window, whatever caused it.");
   lines.push("");
   lines.push("Log (time, [window mode], event):");
@@ -270,12 +294,14 @@ function buildReport() {
 let firstReport = true;
 listen("foreground", (event) => {
   const { title, own, handedBack, mode, duringSwitch } = event.payload;
-  state.activeTitle = title;
-  state.panelActive = own;
+  const windowClass = event.payload.class;
   if (firstReport) {
     // The state at start is shown but not counted.
     firstReport = false;
-    addLog(own ? "start: panel is the active window" : `start: active window is ${title}`, { quiet: true, mode });
+    addLog(own ? "start: panel is the active window" : `start: active window is ${title} {${windowClass}}`, {
+      quiet: true,
+      mode,
+    });
     render();
     return;
   }
@@ -285,7 +311,7 @@ listen("foreground", (event) => {
     if (handedBack) state.perMode[mode].back += 1;
     addLog(`panel took focus${note}${handedBack ? " → handed back" : ""}`, { own: true, mode });
   } else {
-    addLog(`→ ${title}`, { mode });
+    addLog(`→ ${title} {${windowClass}}`, { mode });
   }
   render();
 });
@@ -298,8 +324,11 @@ async function refreshDiagnostics() {
   const diagnostics = await invoke("get_diagnostics");
   if (!diagnostics) return;
   state.diagnostics = diagnostics;
+  state.noActivate = diagnostics.noActivate ?? null;
+  if (diagnostics.active) state.active = diagnostics.active;
   $("#diag-mouse").textContent = diagnostics.mouseActivateSeen;
   $("#diag-pointer").textContent = diagnostics.pointerActivateSeen;
+  render();
 }
 
 (async () => {
@@ -310,5 +339,6 @@ async function refreshDiagnostics() {
   showDisplay(initial.display);
   render();
   await invoke("report_foreground");
-  setInterval(refreshDiagnostics, 500);
+  await refreshDiagnostics();
+  setInterval(refreshDiagnostics, 250);
 })();

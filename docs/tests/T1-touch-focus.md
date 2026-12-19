@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Run A, first pass done: not conclusive (section 6). Test tool extended, second pass of run A pending; run B after the touchscreen has arrived |
+| **Status** | Run A with the game: two passes, not conclusive, and not possible in flight with a mouse (section 6). Open: run A part 1 (Notepad instead of the game) and run B after the touchscreen has arrived |
 | **Date** | 2026-12-19 |
 | **Concept reference** | [Technical concept](../concept/technical-concept.md), sections 3.4, 10 and 11 (step 3) |
 | **Kind** | Spike (throw-away test tool). No version number, no installer, no entry in `CHANGELOG.md`. |
@@ -65,6 +65,8 @@ Run A has two parts, because the game may keep the mouse pointer inside its own 
 1. **Without the game:** open Notepad on the main monitor and click into it. For each window mode: select the mode, click into Notepad again, hold a letter key so that it repeats, and click TAP ten times with the mouse. In modes 2 and 3 the letters keep coming and every tap counts as "Focus kept"; in mode 1 the letters stop at the first click.
 2. **With Star Citizen:** the same with the game instead of Notepad (checklist C1–C3, C6), if the mouse pointer can be moved to the second monitor while the game stays the active window. If the game holds the pointer, this part is skipped and left to run B; a touch does not need the mouse pointer.
 
+**Finding of 2026-12-19:** part 2 is not possible in flight. Star Citizen locks the mouse pointer; the only ways out are Alt+Tab or the console, and both take the focus from the game before the first click (section 6). Part 2 is dropped; the in-flight test is run B.
+
 ## 4. Checklist and pass criteria
 
 Run with the game in the display mode normally used (borderless or fullscreen); repeat in the other one if both are used.
@@ -125,3 +127,33 @@ Changes to the test tool for the second pass:
 - After a switch to mode 2 or 3 the panel hands the focus back to the window that was active before.
 - Focus changes right after a mode switch are marked and not counted.
 - "Save report" writes all counters and the full log with milliseconds to a text file.
+
+### Run A, second pass – 2026-12-19, not conclusive
+
+Setup: build `9ac4559`, mouse clicks, same displays, Star Citizen in flight. Source: Martin's report file and screenshot.
+
+| Mode | Taps | Kept | Taken | Not valid | Focus events | Handed back |
+|---|---|---|---|---|---|---|
+| 1 Normal | 93 | 77 | 3 | 13 | 7 | – |
+| 2 No-focus | 101 | 101 | 0 | 0 | 6 | – |
+| 3 Hardened | 104 | 68 | 7 | 29 | 8 | 8 |
+
+These numbers must not be read as a pass for mode 2:
+
+- In flight the game locks the mouse pointer. Martin can only leave with Alt+Tab or the console (his statement). The log shows the Windows task switcher ("Programmumschaltung") before every block of taps. Alt+Tab itself takes the focus from the game, so in modes 2 and 3 the game was not the active window for a single tap.
+- The tool judged these taps wrongly. After Alt+Tab, Windows reports the panel as active and then, one millisecond later, the task switcher window again. The tool took the last event as the truth and believed another window was active, while in fact the panel was. Proof: mode 1, an ordinary window, shows 77 taps as "kept", which is impossible.
+- Valid taps, with the game active right before: three, all in mode 1 (taps 1, 15, 16), all "taken" as expected.
+- Mode 3 shows clicks that made the panel the active window although the non-activating style should have been set (for example 22:17:23.618). They happened while the task switcher window was the nominal active window, so they are a warning sign, not a result.
+- Martin reports that the held key kept working during the mode 2 taps. This is no proof either: a ship keeps its speed in space, and games often keep a key "pressed" when they lose the focus while it is held.
+
+Consequences:
+
+- A tap in flight cannot be imitated with a mouse. The in-flight test is only possible with the touchscreen (run B).
+- What can be tested before that is the window mechanism itself with another program in place of the game (run A part 1, Notepad).
+
+Changes to the test tool after this pass:
+
+- A tap is judged by the window that Windows reports as active at that moment, not by the last focus event. The report names that window for every tap.
+- The task switcher and similar short-lived shell windows, and windows without a title, are not accepted as "another window". Taps made in that state count as not valid, and the panel says so in amber.
+- The focus is only handed back to real windows.
+- The panel shows whether the non-activating window style is really set (read back from Windows). Mode 3 sets it itself if Tauri's option did not.

@@ -14,7 +14,7 @@ This is not a version of SC GlassOrb. It has no version number and no installer.
 
 1. Start `glassorb-touch-test.exe`. The file is unsigned, so Windows SmartScreen asks once: **More info → Run anyway**.
 2. Use **Next display** until the panel sits on the touchscreen (or the second monitor).
-3. Start Star Citizen and follow the checklist in the test plan.
+3. Start Star Citizen and follow the checklist in the test plan. Do not use Alt+Tab to get to the panel: it takes the focus from the game before the first tap. With a mouse this means the test cannot be done in flight, because the game locks the pointer; use Notepad in place of the game, or a touchscreen.
 4. **Close** ends the tool. In modes 2 and 3 the panel may have no taskbar button, this is expected.
 
 Needs Windows 10 or 11 (64-bit) with WebView2, which is part of both.
@@ -25,7 +25,7 @@ Needs Windows 10 or 11 (64-bit) with WebView2, which is part of both.
 |---|---|
 | 1 Normal | Ordinary window. Control: it takes the focus on a tap. |
 | 2 No-focus | Tauri's `set_focusable(false)`, which sets `WS_EX_NOACTIVATE`. |
-| 3 Hardened | Mode 2, plus `WM_MOUSEACTIVATE` → `MA_NOACTIVATE` and `WM_POINTERACTIVATE` → `PA_NOACTIVATE` in the window procedure of the panel and its in-process child windows, plus `SetForegroundWindow` back to the previous window if the panel becomes the active window anyway. |
+| 3 Hardened | Mode 2 (and sets `WS_EX_NOACTIVATE` itself if Tauri did not), plus `WM_MOUSEACTIVATE` → `MA_NOACTIVATE` and `WM_POINTERACTIVATE` → `PA_NOACTIVATE` in the window procedure of the panel and its in-process child windows, plus `SetForegroundWindow` back to the previous window if the panel becomes the active window anyway. |
 
 The game has to be the active window when a tap is made, otherwise the tap proves nothing. After a switch to mode 2 or 3 the panel hands the focus back to the window that was active before. While the panel itself is the active window it says so in amber; click into the game then.
 
@@ -33,13 +33,14 @@ The game has to be the active window when a tap is made, otherwise the tap prove
 
 | Field | Meaning |
 |---|---|
-| Active window | Title of the window that has the focus right now. "this panel" means the panel has it, and taps do not count until the game is active again. |
+| Active window | Title of the window that has the focus right now, asked from Windows four times per second. "this panel" means the panel has it; the task switcher (Alt+Tab) is not a real window. In both cases the field turns amber and taps do not count until the game is active again. |
 | Taps | Taps counted on the TAP button in that mode. |
-| Focus kept | Taps during which the other window stayed the active window. This is the wanted result. |
+| Focus kept | Taps during which another real window was active and stayed active. This is the wanted result. The report names that window for every tap. |
 | Focus taken | Taps during which the panel became the active window. Should stay 0 in modes 2 and 3. |
-| Not valid | Taps made while the panel was already the active window. They prove nothing and are left out. |
+| Not valid | Taps made while the panel was already the active window, or while no real window was active (for example right after Alt+Tab). They prove nothing and are left out. |
 | Handed back | Mode 3 only: how often the focus was given back to the previous window. |
 | Last input | `mouse`, `touch` or `pen`, as the browser engine reports it. |
+| Non-activating style | Whether the panel window really carries `WS_EX_NOACTIVATE`, read back from Windows. Expected: off in mode 1, on in modes 2 and 3. |
 | Activation requests seen | How many activation requests reached the window procedure (diagnostics for the developer). |
 
 Each tap is judged 150 ms after the release, so that a late focus change is still seen. **Save report** writes all counters and the full log with milliseconds to a text file.
