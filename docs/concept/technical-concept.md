@@ -310,7 +310,7 @@ The graphical concept itself (mockups, style per manufacturer) is Phase 2.
 1. Record Martin's decisions here and set the status to "approved".
 2. **Phase 2:** graphical UI concept with mockups (layouts for 24:9, iPad, Android; first manufacturer style).
 3. Three small technical tests before feature work: SDK connection with mock in CI; non-activating touch window next to the running game; tablet over the home network (delay, wake behaviour).
-4. Scope proposal for the first version `0.1.0`, for Martin's approval.
+4. Scope proposal for the first version `0.1.0`, for Martin's approval. Done on 2026-12-19: see [scope of version 0.1.0](../releases/v0.1.0-scope.md).
 
 ### First target device (Martin, 2026-12-19)
 
