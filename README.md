@@ -1,1 +1,60 @@
-# SC-GlassOrb
+# SC GlassOrb
+
+A free, unofficial touch cockpit for Star Citizen. SC GlassOrb shows live ship and player data and offers cockpit controls on a touchscreen next to the gaming PC, and later on iPad and Android tablets. It uses the Telemetry API that Cloud Imperium Games released with Star Citizen 5.0.
+
+> **Status:** concept phase. This repository holds the concept documents and the backlog. No app code exists yet and no version has been released.
+
+## What it will do
+
+- Show flight instruments, ship states, shields, quantum travel, vitals and game events, read from the game about 20 times per second.
+- Offer touch controls (toggles and momentary buttons) for the discrete actions the game exposes.
+- Raise configurable alerts in critical situations and suggest an action that the player confirms with one tap.
+- Follow the look of the ship manufacturers with own artwork, starting with an RSI-evoking style.
+
+## How it is built
+
+| Part | Choice |
+|---|---|
+| Hub app on the gaming PC | Rust + Tauri 2, Windows (win64) |
+| Touch UI | Svelte 5 + TypeScript + Vite, served by the hub to every device |
+| Game link | Official Star Citizen SDK crates (gRPC, local only) |
+| Tablets | QR pairing with a device token; HTTPS as a later option |
+| Installer | NSIS, unsigned at first |
+
+First target display: a 12.3-inch 1920×720 touch monitor (24:9).
+
+The full reasoning is in the [technical concept](docs/concept/technical-concept.md) and the [UI concept](docs/concept/ui-concept.md).
+
+## Repository layout
+
+```
+docs/concept/      technical concept and UI concept
+docs/research/     research notes on the Telemetry API and StarDeck
+docs/backlog/      IDEAS.md (idea list) and BUGS.md (bug list)
+design/            mockup generator for the UI concept
+CHANGELOG.md       all changes per version
+WHATS_NEW.md       short overview of the latest version
+```
+
+The app code will follow the layout proposed in the technical concept (`crates/`, `apps/desktop`, `ui/`, `themes/`).
+
+## Versions
+
+Versions follow [Semantic Versioning](https://semver.org/) as `0.x.y` until the first public release. Every version gets an entry in [CHANGELOG.md](CHANGELOG.md) and a short overview in [WHATS_NEW.md](WHATS_NEW.md). A version is created only after the project owner has approved it.
+
+## Rules this project follows
+
+SC GlassOrb is built under the Star Citizen Developer Terms and Licence. In short:
+
+- The app is free: no fees, no ads.
+- The player starts every action. The app never sends a game action because of telemetry, a timer or a loop.
+- No game artwork, logos or extracted assets. All artwork is our own, "in the style of".
+- No secrets and no capture files in this repository. Capture files contain player data.
+
+## Disclaimer
+
+This is an unofficial fan project. It is not affiliated with, endorsed by or sponsored by Cloud Imperium Games or Roberts Space Industries. Star Citizen®, Roberts Space Industries® and Cloud Imperium® are registered trademarks of Cloud Imperium Rights LLC.
+
+## Licence
+
+Not decided yet. Until then all rights are reserved, see [LICENSE](LICENSE).

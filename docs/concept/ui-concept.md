@@ -1,0 +1,138 @@
+# UI Concept – Touch Cockpit
+
+| | |
+|---|---|
+| **App name** | **SC GlassOrb** (Martin, 2026-12-19; name and spelling confirmed by him) |
+| **Phase** | 2 – Graphical UI concept |
+| **Status** | **Draft 0.8** – App name: **SC GlassOrb** (shown as SC GLASSORB in the header). U1 decided: layout A. U2 decided: RSI-evoking style first. U3 decided: lavender and amber (tuned to Martin's in-game screenshots). U4 decided: the alert takes no permanent space. U5 decided: quantum panel in NAV, defence panel in SCM. All layout A pages and the icon set are drawn in the chosen style: Flight (SCM with alert, NAV without), Quantum, Landing, Mining, Scan, Salvage, On foot, states board, icon set. Setup pages drawn as a first draft (section 8). |
+| **Date** | 2026-12-19 |
+| **Mockups** | Design canvas "Touch cockpit UI directions": https://claude.ai/artifact/R58WnXWVS8ZsSsCdC5cbdu |
+| **Basis** | [technical-concept.md](technical-concept.md) v1.0, [research/telemetry-api-stardeck.md](../research/telemetry-api-stardeck.md) |
+
+No app code is written in this phase. All mockup values are sample data.
+
+## 1. Target display and size rules
+
+First target: 12.3-inch touch monitor, 1920×720 (24:9), next to the gaming PC.
+
+- Physical size about 293 × 110 mm, about 167 pixels per inch.
+- A 10 mm finger target is 66 px. **Minimum touch target: 64 px in both directions**, preferred 80 px or more for flight controls.
+- **Minimum text size: 16 px** (about 2.4 mm). Primary values 36–128 px.
+- No sliders or sticks: the API offers only indicators, toggles and momentary buttons.
+
+## 2. Design principles (proposed)
+
+1. **Honest state.** A control shows the state reported by telemetry, not the state the app assumes after a tap. No data is shown as `—`, stale and offline are clearly marked.
+2. **Dark cockpit.** Annunciator lamps stay dark while nominal, turn amber for minor and red for major. Colour is never the only signal: lamps also change fill, values also change text.
+3. **Three kinds of control, three looks.** Toggle (label, state, indicator bar), momentary (label, "TAP"), hold-to-confirm for dangerous actions (red outline, "HOLD 2 s").
+4. **Alert with one-tap action** (decision D3). A warning names the condition and offers one suggested action. Nothing is sent until the player taps. The text "Suggested action" is always visible.
+5. **Pages by situation.** Flight, quantum, landing, mining, salvage, scan, on foot. Automatic page switching can be turned off.
+6. **Own branding.** Own app name and mark, "unofficial" notice always visible, manufacturer names as plain text only, no CIG or manufacturer logos or artwork.
+
+## 3. Layout directions (decision U1)
+
+| | A · Three-zone cockpit | B · Triple MFD | C · Control deck |
+|---|---|---|---|
+| Idea | Fixed zones: controls left, instruments centre, systems right, lamp and alert strip at the bottom, page tabs at the top | Three equal panels side by side; each panel switches its own page with soft keys (FLT, CTRL, SYS, QT, SCAN, COMM) | Tile grid of 18 controls per group, group rail on the left, slim readout ribbon at the top |
+| Strength | Most readable at a glance, largest instruments | One panel is a reusable building block: three on the 24:9 bar, two on a tablet, one on a small screen. Familiar to Star Citizen players | Largest buttons, most actions per page |
+| Weakness | Tablets and each situation page need their own arrangement | Each panel is smaller; changing a page needs a tap | Instruments reduced to a ribbon |
+| Alert | Banner in the bottom strip | Banner in the top bar | The matching tile is highlighted as "suggested" |
+
+**Decision U1 (Martin, 2026-12-19): layout A, "for now".** The recommendation had been B; consequence of A: each situation page and each tablet shape gets its own arrangement of the three zones.
+
+## 4. Style directions (decision U2: which one is worked out first)
+
+Own artwork that evokes a manufacturer mood. Colours and shapes are a first interpretation and will be tuned against in-game references.
+
+| | 1 · Cold blue (evokes RSI) | 2 · Field green (evokes Anvil) | 3 · Industrial yellow (evokes Argo) |
+|---|---|---|---|
+| Colours | Deep blue-black, cyan accent | Olive-black, lime accent, amber warnings | Charcoal, signal yellow accent, orange warnings |
+| Shapes | Thin lines, small radii, outlined active state | Square corners, label tabs | Rounded heavy frames, filled active state, hazard stripe |
+| Typeface (free licence) | Saira | Chakra Petch | Barlow Condensed |
+| Open point | – | – | Yellow "on" state sits close to orange warnings; needs a clearer split |
+
+**Decision U2 (Martin, 2026-12-19): style 1, cold blue, is worked out first** as the base theme; the others follow as theme packages.
+
+## 5. Layout A in detail (draft)
+
+Fixed frame on every page: top bar (app mark, ship, page tabs, connection, setup), three zones, bottom strip with the 10 annunciator lamps. The alert has no reserved area (decision U4 below).
+
+| Page | Left zone (controls) | Centre zone | Right zone |
+|---|---|---|---|
+| Flight | Gear, VTOL, lights, coupled, G-safe, ESP, speed limiter, gravity compensation, proximity assist | Speed, master mode, G, vertical speed, heading, altitude, radar altitude, atmosphere, boost, fuel | Shields, power, quantum summary |
+| Quantum | NAV/SCM mode, quantum nav mode, starmap, gear, VTOL, coupled, G-safe, lights | Destination, distance, ETA, spool, calibration, fuel, engage button (shows "waiting for calibration" until ready) | Shields, power, flight summary |
+| Mining | Mining mode, laser type, modules 1–3, jettison cargo (hold), scan mode, ping, lights | Flight instruments (the API has no mining data such as laser power or rock values) | Shields, power, scan controls |
+| Landing | Gear, VTOL, lights, ATC request, loading area request, docking request, prox assist, doors, door lock | Radar altitude and vertical speed large, speed, touchdown state, heading, altitude, atmosphere, fuel | Shields, power, location (place, jurisdiction, armistice zone) |
+| Scan | Scan mode, scan, radar ping (hold), scan focus down/up, hail target, light amplification, lights, coupled | Flight instruments (the API has no scan results or radar contacts) | Shields, power, quantum summary |
+| On foot | mobiGlas, helmet, flashlight, starmap, inventory, visor wipe, three emotes | Vitals: health, heart rate, body and outside temperature, oxygen, hunger, thirst, gravity, pressure, radiation, intoxication | Location, balance and CrimeStat, tracked contract. Lamps are shown as "off" because there is no vehicle data. |
+| Salvage | Salvage mode, gimbal free / locked, reset gimbal, focus left / all / right, fracture, disintegrate, modifier | Flight instruments (the API has no salvage telemetry) | Shields, power, beam spacing closer / wider and spacing axis |
+
+Alert variants: suggested action with one-tap button plus DISMISS, alert only (DISMISS only), no alert.
+
+**Decision U4 (Martin, 2026-12-19, by notes and arrows on the canvas): the alert is visible only when needed.** In his words: "Action Button only visible when needed and be above some not important part of the ui" and, at the lamp strip, "Make this smaller so the action and dismiss button fit here when they are needed, or do a dynamic resize". Drawn as a dynamic resize of the bottom strip:
+
+- No alert: the 10 lamps span the full width (about 182 px each). No "no active alerts" placeholder.
+- Alert active: the lamps shrink into two groups of five at the left and right edge (84 px each, same grouping as the in-game MFDs), and the alert appears between them (about 968 px): warning sign, condition, "Suggested action" line, action button (at least 220 px wide, 64 px high) and DISMISS (64 px high). It covers nothing; all lamps stay readable.
+- Boards: "Flight page · alert shown" and "Flight page · no alert"; Mining shows the alert-only variant. Martin's marked-up Flight board is kept beside them.
+- Open detail: the transition (lamps slide outwards, about 150 ms) and what happens with two alerts at once (proposal: the most severe one shows, a counter such as "1 of 2" allows stepping through).
+
+**Decision U5 (Martin, 2026-12-19, by note on the canvas): the quantum panel depends on the master mode.** In his words: "for the quantum window i have an idea - only show it when master mode is in NAV, in SCM Mode defence actions with Flares and Noise". Drawn for the lower right panel of the Flight and Scan pages:
+
+- NAV: QUANTUM panel (destination, distance, ETA, ENGAGE). Board "Flight page · NAV · no alert".
+- SCM: DEFENCE panel with the decoy count and the noise count (read-only) and three actions Martin approved on 2026-12-19: GIMBALS (lock / free), PIP (lead / lag) and STAGGER (staggered fire on / off). The missile warning stays on the MISL lamp. Board "Flight page · SCM · alert shown".
+- Limit found in the official action list (checked 2026-12-19): there is **no action to launch decoys or noise**; combat actions are excluded by CIG. The telemetry does report both countermeasure counts. The counts are therefore read-only for now (idea I-018). To verify in the SDK field catalog: whether the telemetry reports the staggered-fire state; if not, that tile shows TAP instead of ON / OFF.
+
+The states board defines the looks for: toggle off / on / sent / blocked / too fast / not available; momentary, accepted, primary, suggested, hold, hold in progress; value live / caution / no data / stale; connection live / stale / offline / passphrase rejected / display only; lamp nominal / off / minor / major.
+
+Checked against the official action list (`cig-oss/sc-stardeck-plugin`, `actions.toml`, read 2026-12-19): every control in the mockups maps to a listed action. "Cruise" is a telemetry flag without an action, so it can only be an indicator.
+
+## 6. Icons (requested by Martin, 2026-12-19)
+
+Every control carries an own icon in addition to its text label; the text always stays. Icons are own drawings on a 24 px grid with a 2 px stroke and round ends, drawn as vector shapes so they scale and take the theme colour. No game artwork and no StarDeck icons are used.
+
+- 58 icons in the set (33 first, 11 added with the Salvage page, 3 added with the SCM defence panel: gimbal lock, PIP lead / lag, staggered fire; 11 added with the Landing, Scan and On foot pages: loading area, docking request, door lock, hail target, light amp, mobiGlas, helmet, flashlight, visor wipe, inventory, emote). First 33 (board "Icon set · draft" on the canvas): landing gear, VTOL, lights, coupled, G-safe, ESP, speed limiter, limit up/down, gravity comp, prox assist, power, engines, shields, weapons, NAV mode, SCM mode, quantum drive, quantum nav, starmap, ATC request, flight ready, mining mode, laser type, mining module, jettison cargo, scan, radar ping, scan focus up/down, transform, doors, eject.
+- Placement: top right of a button (32 px, 44 px on large tiles); on small buttons next to the state text (24 px).
+- The icon takes the colour of the state: dim when off, accent when on, red for hold-to-confirm, amber when blocked.
+- Not yet with icons: page tabs, annunciator lamps (text codes as in a real cockpit) and instrument labels.
+
+## 7. Reference screenshots and tuned RSI style (2026-12-19)
+
+Martin supplied 21 in-game screenshots (3440×1440, RSI Constellation cockpit; project files `ScreenShot-2026-12-19_18-*.jpg`). They are reference only and are not used as artwork.
+
+What they show:
+
+- **Colours:** black screen, pale lavender for text, outlines and surfaces, amber for lit lamps and active flags, red-orange for "off" switches and hot values. No cyan or blue.
+- **Shapes:** buttons and lamps with cut corners and a thin bright outline, label tags as filled rectangles with dark text, thin separator lines, a bottom bar with the page title between previous/next arrows.
+- **Lamps:** two columns of five at the outer edge of the two MFDs (PWR WPN THR SHLD COOL and QTM RADR PROX HIT MISL), each followed by three state flags (CPLD ESP LOCK and VTOL GEAR GSAF). Nominal lamps are outlined and bright, lit lamps are filled amber.
+- **Pages of the in-game MFD:** Power management, Diagnostics, Weapon config, Shields, Target status, Configuration (Flight / Gunnery / HUD), Communications, Scanning.
+- **HUD:** white-lavender text, heading tape, speed, H-fuel and Q-fuel in percent, radar altitude, vertical speed, atmosphere, G, afterburner.
+
+Tuned variant (theme key `t1b` in the generator): near-black ground, lavender accent, amber warnings, red-orange critical, cut-corner buttons and lamps, label tags, typeface Oxanium (free licence, not the game's typeface). Own drawings only: own icons, own shield diagram, no ship hologram, no copied widgets.
+
+Kept from our own rules instead of the game: amber and red are reserved for warnings, so "on" is shown in bright lavender, not amber.
+
+**Decision U3 (Martin, 2026-12-19, by card): lavender and amber.** The tuned variant is the RSI style; cold blue is dropped. All layout A pages and the icon set are redrawn in it. The first cold-blue boards stay on the canvas as decision history only.
+
+## 8. Setup pages (draft, 2026-12-19)
+
+Martin gave the go for this part and accepted the design of the flight pages ("das Design können wir für diesen Part lassen"). Setup uses the same frame: top bar with SETUP active, a rail of four sections on the left, the lamp row at the bottom, so alerts stay visible while in setup. Every control is at least 64 px high. Values are set with steppers and pickers, so no keyboard is needed except for the rule name and the passphrase. All texts and values are sample data; feedback from Martin is pending.
+
+| Board | Content |
+|---|---|
+| Setup · Alert rules and rule editor | Left: rule list with on/off, name, condition in words, severity and the suggested action or "alert only". Right: editor for the selected rule: name; up to three conditions that must all be true (field, comparison, value); "true for at least" (against flicker); severity minor / major; extra signals sound, vibrate, switch page; one suggested action or none; "show again after" (pause after dismiss); pages on which the rule is active. Buttons: TEST (shows the alert in the lamp row, sends nothing), DUPLICATE, DELETE with a 2 s hold, SAVE. |
+| Setup · Connection and paired devices | Game connection: address, game setting "Local only", stream rate, build / SDK match, passphrase (kept in the Windows Credential Manager, shown as dots), "send actions to the game" on or display only, reconnect, connection test. Device server for tablets: on / off, network, QR code and pairing code with time limit. Paired devices: name, state, permission (controls or display only), revoke with a 2 s hold. |
+| Setup · Display and auto page | Theme (auto by ship manufacturer, or fixed), screen, UI scale (idea I-013), sound volume, lamp names API or in-game (idea I-016), night mode (idea I-014), touch without taking focus, always on top. Auto page: on / off, pause after a manual page change, and one line per situation (on foot, pilot seat, route set, gear down, mining, salvage, scan, major alert). |
+| Setup · About | App name, version, build date, unofficial notice (final wording from the Developer Terms), SDK pin, support and privacy contact, licences, releases page. "What's new" of the installed version with a link to the full changelog. Data and diagnostics: data stays local, capture for bug reports (contains player data), log folder, export / import / reset of settings. |
+
+Rules built into these pages: a rule can only show, sound, vibrate, switch the page and offer one action button (licence §4, decision D3); auto page only changes what is shown; the passphrase never appears in clear text.
+
+Open on these pages: which telemetry fields and comparisons the condition picker offers (from the SDK field catalog), the default rule set, sounds and voice phrases per rule (ideas I-019 to I-021), and whether a rule may carry an OR.
+
+## 9. Open points for the next step
+
+- App name (licence §3): **SC GlassOrb**, set by Martin on 2026-12-19, spelling confirmed. All boards show SC GLASSORB with the line "unofficial fan tool". Open: an own app mark, and whether the prefix "SC" is acceptable under the Developer Terms (no CIG names in the app name; "SC" abbreviates the game's name). To be asked together with the other questions to CIG.
+- Setup pages (section 8) and the Salvage page: Martin answered "sehr gut", no change requests.
+- Sounds and voice warnings (ideas I-019 to I-021): Martin wants distinct tones per event and spoken warnings with a suggestion ("pull up", "missile lock"). The rule editor already has the hook ("also signal with: sound"); which sound or phrase a rule plays is not drawn yet. To be brainstormed once a base version exists (Martin).
+- Tablet layouts (iPad 4:3, Android 16:10) for layout A.
+- Ship model in the shield overview (idea I-023): Martin wants the actual ship in top view, greybox quality. Reference chart in `Ship Designs/`. For later, not drawn.
+- Units of some vitals (pressure, radiation, hunger, thirst) are assumed in the mockup and must be checked against the SDK field catalog.

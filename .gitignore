@@ -1,0 +1,50 @@
+# Rust / Cargo
+target/
+**/*.rs.bk
+
+# Tauri
+apps/desktop/gen/schemas/
+src-tauri/gen/schemas/
+
+# Node / Vite / Svelte
+node_modules/
+dist/
+build/
+.svelte-kit/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+# Installers and bundles
+*.exe
+*.msi
+*.nsis.zip
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.key
+
+# Capture and replay files contain player data, keep them out of the repository
+tests/captures/*
+!tests/captures/.gitkeep
+*.capture
+*.sctcap
+
+# Editors and operating systems
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Python (mockup generator)
+__pycache__/
+*.pyc
