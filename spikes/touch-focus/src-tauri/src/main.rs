@@ -265,8 +265,8 @@ mod win {
                 0,
                 WINEVENT_OUTOFCONTEXT,
             );
-            report(GetForegroundWindow());
-            // The hook is delivered through this thread's message queue.
+            // The hook is delivered through this thread's message queue. The state at
+            // start is sent when the page asks for it (`report_foreground`).
             let mut msg = MSG::default();
             while GetMessageW(&mut msg, None, 0, 0).as_bool() {
                 let _ = TranslateMessage(&msg);

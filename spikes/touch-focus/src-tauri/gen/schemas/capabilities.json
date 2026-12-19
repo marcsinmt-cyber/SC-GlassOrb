@@ -1,1 +1,0 @@
-{"default":{"identifier":"default","description":"The test panel may listen to events from the Rust side.","local":true,"windows":["panel"],"permissions":["core:default"]}}
