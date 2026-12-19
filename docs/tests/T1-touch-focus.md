@@ -27,8 +27,8 @@ A small test app, `GlassOrb Touch Test`, in `spikes/touch-focus/`. It uses the s
 | Tap test | Large button with a tap counter, reset button |
 | Hold test | Button that shows "held" while a finger is down and the measured hold time afterwards |
 | Two-finger test | Two buttons that light up while pressed, to see whether two touches at once arrive |
-| Focus monitor | Title of the window that is active right now, checked ten times per second; counter "focus changes"; time and target of the last change |
-| Window | "Next display" (moves the panel to the next monitor), "Close" |
+| Focus monitor | Title of the window that is active right now (Windows reports every change, nothing is missed); a table per window mode with the taps counted, how often the panel took the focus and how often it was handed back; the last six focus changes with their time |
+| Window | "Next display" (moves the panel to the next monitor), "Reset counters", "Close" |
 
 ### Window modes that are compared
 
@@ -47,9 +47,18 @@ Comparing the modes tells us not only whether it works but also which mechanism 
 3. Move the panel to the touchscreen with "Next display".
 4. Start Star Citizen, sit in a ship (Arena Commander free flight is enough).
 5. Run the checklist in section 4 once per window mode, about 20 minutes in total.
-6. Report the result per row (yes / no) and anything odd. A photo of the panel after each mode is enough, because the counters are on it.
+6. Report the result per row (yes / no) and anything odd. One photo or screenshot of the panel at the end is enough, because the counters of all three modes are on it.
 
-Without the touchscreen a first run with mouse clicks on a second monitor is possible. It only tests the focus part; the touch part needs the real screen.
+### Two runs
+
+Martin's touchscreen is not delivered yet (2026-12-19), so the test is split:
+
+| Run | Screen | Covers |
+|---|---|---|
+| A – pre-test | Second monitor, mouse clicks instead of taps | Focus behaviour: C1–C3 and C6. A mouse click on another screen takes the focus in the same way as a tap. |
+| B – full test | 1920×720 touchscreen | Everything, including touch input: C1–C6 |
+
+Run A already shows whether the window mechanism works. Run B confirms it for touch, which Windows routes through a separate activation message (`WM_POINTERACTIVATE`).
 
 ## 4. Checklist and pass criteria
 
@@ -58,7 +67,7 @@ Run with the game in the display mode normally used (borderless or fullscreen); 
 | # | Step | Passes if |
 |---|---|---|
 | C1 | Fly straight, hold a key (e.g. throttle forward) and tap the tap button 20 times | Tap counter shows 20 |
-| C2 | Same run | "Focus changes" stays 0 and the active window stays Star Citizen |
+| C2 | Same run | "Panel took focus" stays 0 for this mode and the active window stays Star Citizen |
 | C3 | Same run | The held key keeps working the whole time; mouse look works right after the taps without clicking into the game first |
 | C4 | Hold the hold button for about 3 seconds, three times | "Held" appears while the finger is down; the measured time is about 3 s each time |
 | C5 | Press both two-finger buttons at once | Both light up (nice to have, not needed to pass) |

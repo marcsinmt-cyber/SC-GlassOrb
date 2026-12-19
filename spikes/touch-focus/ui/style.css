@@ -1,0 +1,89 @@
+/* Own artwork in an RSI-evoking style: dark glass, lavender lines, amber for warnings. */
+:root {
+  --bg: #0d0b18;
+  --panel: #17142a;
+  --line: #5a4fa0;
+  --lav: #b0a0ff;
+  --text: #e8e4ff;
+  --dim: #9088b8;
+  --amber: #ffb030;
+  --green: #5fe0a0;
+  --red: #ff6060;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html {
+  /* 20 px at 720 px height, scales with Windows display scaling. */
+  font-size: calc(100vh / 36);
+  height: 100%;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  overflow: hidden;
+}
+body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", "Bahnschrift", system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.4rem 0.8rem;
+  border-bottom: 1px solid var(--line);
+  height: 3.2rem;
+}
+.brand { font-weight: 600; letter-spacing: 0.12em; color: var(--lav); display: flex; align-items: center; gap: 0.5rem; }
+.brand small { font-weight: 400; letter-spacing: 0.04em; color: var(--dim); font-size: 0.7rem; }
+.orb { width: 1.1rem; height: 1.1rem; border: 0.18rem solid var(--lav); border-radius: 50%; box-shadow: inset 0 0 0 0.16rem var(--bg), inset 0 0 0 1rem var(--amber); }
+.head-right { display: flex; align-items: center; gap: 0.5rem; }
+.dim { color: var(--dim); font-size: 0.8rem; }
+
+main { flex: 1; display: grid; grid-template-columns: 1.05fr 1fr 1fr 1.9fr; gap: 0.6rem; padding: 0.6rem 0.8rem; min-height: 0; }
+.col { background: var(--panel); border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.6rem; display: flex; flex-direction: column; gap: 0.45rem; min-height: 0; overflow: hidden; }
+h2 { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+.hint { font-size: 0.72rem; color: var(--dim); }
+.hint b { color: var(--text); }
+
+.btn {
+  font: inherit;
+  color: var(--text);
+  background: #221d3d;
+  border: 1px solid var(--lav);
+  border-radius: 0.4rem;
+  cursor: pointer;
+  touch-action: none;
+}
+.btn.small { padding: 0.35rem 0.8rem; font-size: 0.8rem; min-height: 2.2rem; }
+.btn.danger { border-color: var(--red); color: var(--red); }
+.btn.pressed, .btn:active { background: var(--lav); color: var(--bg); }
+
+.mode { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 0 0.7rem; text-align: left; }
+.mode b { font-size: 1rem; }
+.mode span { font-size: 0.68rem; color: var(--dim); }
+.mode.on { background: #3a2f10; border-color: var(--amber); box-shadow: inset 0.3rem 0 0 var(--amber); }
+.mode.on b { color: var(--amber); }
+
+.pad { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; min-height: 3.5rem; }
+.pad .label { font-size: 0.9rem; letter-spacing: 0.16em; color: var(--lav); pointer-events: none; }
+.pad .value { font-size: 2rem; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; }
+.pad.big .value { font-size: 4.5rem; }
+.pad.pressed .label { color: var(--bg); }
+.pair { flex: 1; display: flex; gap: 0.45rem; }
+
+.active { font-size: 0.72rem; color: var(--dim); display: flex; flex-direction: column; }
+.active b { font-size: 1.05rem; color: var(--green); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.active.own b { color: var(--amber); }
+table { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 600; font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); padding: 0.15rem 0.3rem; border-bottom: 1px solid var(--line); }
+td { padding: 0.22rem 0.3rem; border-bottom: 1px solid #2a2548; }
+tr.current td:first-child { color: var(--amber); font-weight: 600; }
+td.took.bad { color: var(--amber); font-weight: 700; }
+td.took.good { color: var(--green); font-weight: 700; }
+.log { list-style: none; font-size: 0.68rem; color: var(--dim); flex: 1; min-height: 0; overflow: hidden; font-variant-numeric: tabular-nums; }
+.log li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log li.own { color: var(--amber); }

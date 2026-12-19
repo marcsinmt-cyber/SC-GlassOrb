@@ -1,0 +1,55 @@
+name: Spike - touch focus test (win64)
+
+# Builds the throw-away test tool for technical test 1 as a portable EXE.
+# This is not a release: no version, no installer, no signing.
+
+on:
+  push:
+    paths:
+      - "spikes/touch-focus/**"
+      - ".github/workflows/spike-touch-focus.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spike-touch-focus-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build portable EXE
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: spikes/touch-focus/src-tauri
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: spikes/touch-focus/src-tauri
+
+      - name: Build
+        shell: pwsh
+        run: |
+          $env:GLASSORB_BUILD = "${{ github.sha }}".Substring(0, 7)
+          cargo build --release --locked
+
+      - name: Collect files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Copy-Item target/release/glassorb-touch-test.exe out/
+          Copy-Item ../README.md out/README.md
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: glassorb-touch-test-win64
+          path: spikes/touch-focus/src-tauri/out/
+          if-no-files-found: error
+          retention-days: 30
