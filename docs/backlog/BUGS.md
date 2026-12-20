@@ -1,13 +1,13 @@
 # Bug list
 
-Known errors in the app. The first development build exists since 2026-12-20; nothing has been reported yet.
+Known errors in the app. The first development build exists since 2026-12-20.
 
 **Status values:** `open` · `in progress` · `fixed (version)` · `cannot reproduce` · `won't fix`
 **Severity:** `critical` (unusable or licence risk) · `major` · `minor` · `cosmetic`
 
 | ID | Date | Found in version | Game version | Severity | Description | Steps to reproduce | Status | Fixed in |
 |---|---|---|---|---|---|---|---|---|
-| – | – | – | – | – | No entries yet | – | – | – |
+| B-001 | 2026-12-20 | dev build 25a2daa (pull request 9) | 5.0 (SDK `sc-5.0.4`) | major | DOOR LOCK on the Landing page does not work in the game; everything else on the Quantum and Landing pages does, DOORS included. The tile sends `v_toggle_all_doorlocks` (the toggle the SDK field catalog names for `doors.lock_state`) and shows LOCKED / UNLOCKED from that field. Ship: RSI Constellation Mk V. Martin's answer on what the tile showed: "3 or 4", so either the tile flashed (the game took the input) and nothing changed in the game, or the doors locked and the tile did not follow. Possible causes: the game takes but ignores the toggle (the action list also has `v_lock_all_doors` and `v_unlock_all_doors`), or `lock_state` does not follow the doors. To check later, on Martin's wish (2026-12-20): not urgent. | Landing page, pilot seat, RSI Constellation Mk V, tap DOOR LOCK | open | – |
 
 ## How to report
 

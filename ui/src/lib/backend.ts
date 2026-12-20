@@ -23,10 +23,12 @@ export const IDLE: LinkState = {
   panel: {
     ship: null,
     crew: { role: null, locomotion: null, location: null },
+    place: { path: [], jurisdiction: null, armistice: null },
     controls: {
       gear: null, vtol: null, lights: null, coupled: null, gSafe: null, esp: null, speedLimiter: null,
       gravityComp: null, proxAssist: null, power: null, engines: null, shields: null, weapons: null,
-      gimbals: null, pip: null, stagger: null,
+      gimbals: null, pip: null, stagger: null, navMode: null, scmMode: null, quantumNav: null,
+      starmap: null, atcRequest: null, loadingArea: null, dockingRequest: null, doors: null, doorLock: null,
     },
     flight: {
       speed: null, masterMode: null, modeReady: false, gForce: null, verticalSpeed: null, heading: null,

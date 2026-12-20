@@ -321,6 +321,13 @@ Build from `main` after pull request 7 (tap actions on the Flight page), on Mart
 - SPEED LIMITER switches on and off correctly with a tap, and it limits the maximum speed that is set with Ctrl + mouse wheel. In the recorded flight the game reported this setting as not enabled (`Availability.enabled` false, drawn dashed). So a tap on such a tile is worth sending, and the gateway keeps sending it. Whether the tile was dashed in this run, and what `enabled` really means for the speed limiter, was not looked at.
 - Focus: no loss noticed, but this run cannot judge it. With the mouse Martin has to switch to the panel with Alt+Tab before he can click, because the game holds the mouse. Whether a tap leaves the focus in the game stays open for the touchscreen (technical test 1, run B).
 
+### Quantum and Landing pages in the game (Martin, 2026-12-20)
+
+Build of pull request 9 (Quantum and Landing pages, page tabs), on Martin's gaming PC with the live game.
+
+- Everything works except DOOR LOCK: the tabs, the new controls (NAV MODE, SCM MODE, QUANTUM NAV, STARMAP, ATC, loading area, docking request, DOORS) and the displays of both pages.
+- DOOR LOCK does not work (RSI Constellation Mk V): either the game took the tap and nothing changed, or the doors locked and the tile did not follow. Recorded as bug B-001 in `docs/backlog/BUGS.md`, to be looked at later.
+
 ---
 
 ## 9. Versions, releases and patch days

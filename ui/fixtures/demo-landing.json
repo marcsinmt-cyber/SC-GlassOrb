@@ -1,0 +1,282 @@
+{
+ "state": {
+  "conn": {
+   "state": "live",
+   "source": "demo",
+   "rateHz": 19.2,
+   "silentSecs": null,
+   "detail": ""
+  },
+  "panel": {
+   "ship": {
+    "name": "GlassOrb Demo Ship",
+    "manufacturer": "Simulator"
+   },
+   "crew": {
+    "role": "PILOT",
+    "locomotion": "SEATED",
+    "location": "Demo Field"
+   },
+   "place": {
+    "path": [
+     "Simulator System",
+     "Demo Planet",
+     "Demo Field"
+    ],
+    "jurisdiction": "Demo Authority",
+    "armistice": true
+   },
+   "controls": {
+    "gear": {
+     "text": "DOWN",
+     "on": true,
+     "switchable": true
+    },
+    "vtol": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "lights": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "coupled": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "gSafe": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "esp": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "speedLimiter": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "gravityComp": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "proxAssist": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "power": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "engines": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "shields": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "weapons": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "gimbals": {
+     "text": "FREE",
+     "on": false,
+     "switchable": true
+    },
+    "pip": {
+     "text": "LEAD",
+     "on": false,
+     "switchable": true
+    },
+    "stagger": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "navMode": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "scmMode": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "quantumNav": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "starmap": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    },
+    "atcRequest": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    },
+    "loadingArea": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    },
+    "dockingRequest": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    },
+    "doors": {
+     "text": "CLOSED",
+     "on": false,
+     "switchable": true
+    },
+    "doorLock": {
+     "text": "LOCKED",
+     "on": true,
+     "switchable": true
+    }
+   },
+   "flight": {
+    "speed": 35.384613,
+    "masterMode": "SCM",
+    "modeReady": true,
+    "gForce": 1.3513244,
+    "verticalSpeed": -115.0,
+    "heading": 255.0,
+    "altitude": 832.3077,
+    "radarAltitude": 700.3077,
+    "atmosphere": 1.2307692,
+    "boost": {
+     "reserves": 1.0,
+     "engaged": false,
+     "critical": false
+    },
+    "hydrogen": 0.8244445,
+    "quantumFuel": 0.68,
+    "landed": false
+   },
+   "shields": {
+    "powered": true,
+    "level": 1.0,
+    "faces": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "quantum": {
+    "state": "IDLE",
+    "spool": 0.0,
+    "calibration": 0.0,
+    "destination": null,
+    "etaSeconds": null,
+    "distanceM": null
+   },
+   "defence": {
+    "decoy": 22,
+    "noise": 18
+   },
+   "lamps": [
+    {
+     "code": "PWR",
+     "level": "nominal",
+     "flashing": false
+    },
+    {
+     "code": "WPN",
+     "level": "nominal",
+     "flashing": false
+    },
+    {
+     "code": "THR",
+     "level": "nominal",
+     "flashing": false
+    },
+    {
+     "code": "SHLD",
+     "level": "nominal",
+     "flashing": false
+    },
+    {
+     "code": "COOL",
+     "level": "nominal",
+     "flashing": false
+    },
+    {
+     "code": "QDRV",
+     "level": "off",
+     "flashing": false
+    },
+    {
+     "code": "RADR",
+     "level": "nominal",
+     "flashing": false
+    },
+    {
+     "code": "PROX",
+     "level": "minor",
+     "flashing": false
+    },
+    {
+     "code": "HIT",
+     "level": "nominal",
+     "flashing": false
+    },
+    {
+     "code": "MISL",
+     "level": "nominal",
+     "flashing": false
+    }
+   ]
+  },
+  "actions": {
+   "status": "on",
+   "tappable": [
+    "gear",
+    "vtol",
+    "lights",
+    "coupled",
+    "gSafe",
+    "esp",
+    "speedLimiter",
+    "gravityComp",
+    "proxAssist",
+    "power",
+    "engines",
+    "shields",
+    "weapons",
+    "gimbals",
+    "pip",
+    "stagger",
+    "quantumEngage",
+    "navMode",
+    "scmMode",
+    "quantumNav",
+    "starmap",
+    "atcRequest",
+    "loadingArea",
+    "dockingRequest",
+    "doors",
+    "doorLock"
+   ]
+  }
+ }
+}

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { DASH, distance, duration, fixed, minutes, percent, quantumStatus, signed, whole } from './format';
+import {
+  DASH, degrees, distance, duration, engageHint, fixed, minutes, percent, placePath, quantumStatus, signed, whole,
+} from './format';
 
 describe('numbers', () => {
   it('shows a dash for no data, never zero', () => {
@@ -53,13 +55,47 @@ describe('duration', () => {
 describe('quantum status', () => {
   const q = (state: string | null, spool: number, calibration: number) => quantumStatus({ state, spool, calibration });
   it('is ready only when spooled and calibrated', () => {
-    expect(q('IDLE', 1, 1)).toEqual({ text: 'CALIBRATED', tone: 'ok', ready: true });
+    expect(q('IDLE', 1, 1)).toEqual({ text: 'CALIBRATED', tone: 'ok', ready: true, phase: 'ready' });
     expect(q('IDLE', 1, 0.31).text).toBe('CALIBRATING 31 %');
     expect(q('IDLE', 0.5, 1).ready).toBe(false);
     expect(q('IDLE', 1, 0).text).toBe('NO TARGET');
     expect(q('TRAVELING', 1, 1).ready).toBe(false);
     expect(q('COOLDOWN', 1, 0).tone).toBe('warn');
     expect(q(null, 0, 0).text).toBe(DASH);
+  });
+});
+
+describe('engage hint', () => {
+  const hint = (state: string | null, spool: number, calibration: number) => engageHint({ state, spool, calibration });
+  it('says what ENGAGE waits for', () => {
+    expect(hint('IDLE', 1, 0.62)).toBe('Waiting for calibration · 62 %');
+    // Recording: calibration starts while the drive still spools.
+    expect(hint('IDLE', 0.4, 0.3)).toBe('Waiting for calibration · 30 %');
+    expect(hint('IDLE', 0.4, 0)).toBe('Waiting for spool · 40 %');
+    expect(hint('IDLE', 1, 0)).toBe('Waiting for calibration · no target');
+    expect(hint('IDLE', 1, 1)).toBe('Calibrated · ready to engage');
+    expect(hint('TRAVELING', 1, 1)).toBe('In quantum travel');
+    expect(hint(null, 0, 0)).toBe(DASH);
+  });
+});
+
+describe('heading in degrees', () => {
+  it('wraps at 360 and shows a dash for no data', () => {
+    expect(degrees(247.4).text).toBe('247°');
+    expect(degrees(359.7).text).toBe('0°');
+    expect(degrees(null).text).toBe(DASH);
+  });
+});
+
+describe('place path', () => {
+  it('keeps the innermost name when the path is long', () => {
+    expect(placePath([])).toBe(DASH);
+    expect(placePath(['Stanton System', 'Stanton', 'microTech'])).toBe('Stanton System › Stanton › microTech');
+    expect(placePath(['Stanton System', 'Stanton', 'Mining Base #AL5-XPD'])).toBe('… › Stanton › Mining Base #AL5-XPD');
+    expect(placePath(['A very long system name', 'An even longer name of a station somewhere'], 20)).toBe(
+      '… › An even longer name of a station somewhere',
+    );
+    expect(placePath(['Stanton System'])).toBe('Stanton System');
   });
 });
 

@@ -20,7 +20,9 @@ export interface Control {
 
 export type ControlKey =
   | 'gear' | 'vtol' | 'lights' | 'coupled' | 'gSafe' | 'esp' | 'speedLimiter' | 'gravityComp'
-  | 'proxAssist' | 'power' | 'engines' | 'shields' | 'weapons' | 'gimbals' | 'pip' | 'stagger';
+  | 'proxAssist' | 'power' | 'engines' | 'shields' | 'weapons' | 'gimbals' | 'pip' | 'stagger'
+  | 'navMode' | 'scmMode' | 'quantumNav' | 'starmap' | 'atcRequest' | 'loadingArea' | 'dockingRequest'
+  | 'doors' | 'doorLock';
 
 export interface Flight {
   speed: number | null;
@@ -55,9 +57,19 @@ export interface Lamp {
   flashing: boolean;
 }
 
+/** Where the player is (Landing page). */
+export interface Place {
+  /** Outermost first, for example ["Stanton System", "Stanton", "microTech"]. Empty: unknown. */
+  path: string[];
+  jurisdiction: string | null;
+  /** null: the game sends no location. */
+  armistice: boolean | null;
+}
+
 export interface PanelState {
   ship: { name: string; manufacturer: string } | null;
   crew: { role: string | null; locomotion: string | null; location: string | null };
+  place: Place;
   controls: Record<ControlKey, Control | null>;
   flight: Flight;
   shields: { powered: boolean; level: number | null; faces: number[] };

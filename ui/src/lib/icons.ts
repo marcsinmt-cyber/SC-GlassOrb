@@ -19,6 +19,15 @@ export const ICONS = {
   gimbals: '<circle cx="12" cy="9" r="4"/><path d="M12 2v3M12 13v4M8 21l4-4 4 4M5 21h14"/>',
   pip: '<circle cx="9" cy="15" r="5"/><circle cx="18" cy="6" r="1.6" fill="currentColor" stroke="none"/><path d="M13 11l3-3"/>',
   stagger: '<path d="M3 7h9M12 12h9M3 17h9"/>',
+  navMode: '<path d="M12 3l7 17-7-4-7 4z"/>',
+  scmMode: '<path d="M5 12l7-7 7 7M5 19l7-7 7 7"/>',
+  quantumNav: '<circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 17c5-1 4-9 10-10"/>',
+  starmap: '<path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>',
+  atcRequest: '<path d="M9 21V11h6v10M7 11h10l-1.5-5h-7zM12 6V3"/>',
+  loadingArea: '<rect x="4" y="4" width="16" height="16"/><path d="M9 8v8M15 8v8M9 12h6"/>',
+  dockingRequest: '<path d="M3 8h6v8H3M21 8h-6v8h6M9 12h6"/>',
+  doors: '<rect x="5" y="3" width="14" height="18"/><path d="M12 3v18M9 12h.01M15 12h.01"/>',
+  doorLock: '<rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
 } as const;
 
 export type IconName = keyof typeof ICONS;

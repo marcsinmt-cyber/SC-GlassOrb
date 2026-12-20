@@ -50,11 +50,20 @@ pub enum ControlId {
     Pip,
     Stagger,
     QuantumEngage,
+    NavMode,
+    ScmMode,
+    QuantumNav,
+    Starmap,
+    AtcRequest,
+    LoadingArea,
+    DockingRequest,
+    Doors,
+    DoorLock,
 }
 
 impl ControlId {
-    /// Every control, in the order of the panel.
-    pub const ALL: [ControlId; 17] = [
+    /// Every control: the Flight page, then what the Quantum and Landing pages add.
+    pub const ALL: [ControlId; 26] = [
         ControlId::Gear,
         ControlId::Vtol,
         ControlId::Lights,
@@ -72,13 +81,26 @@ impl ControlId {
         ControlId::Pip,
         ControlId::Stagger,
         ControlId::QuantumEngage,
+        ControlId::NavMode,
+        ControlId::ScmMode,
+        ControlId::QuantumNav,
+        ControlId::Starmap,
+        ControlId::AtcRequest,
+        ControlId::LoadingArea,
+        ControlId::DockingRequest,
+        ControlId::Doors,
+        ControlId::DoorLock,
     ];
 
     /// The game action a tap sends, with its category in the game's action list.
     ///
     /// The toggle actions are the ones the SDK field catalog (`fields.toml`, tag `sc-5.0.4`) names
-    /// for the data field the tile shows. The quantum action is from the game's own action list
-    /// (technical test 2). All of them were in that list.
+    /// for the data field the tile shows (doors and door lock too). The others are from the
+    /// official action list (`sc-stardeck-plugin`, `actions.toml`): quantum engage, the master
+    /// modes, quantum navigation mode, starmap and the three requests. The master modes are set,
+    /// not toggled, so a tap on the mode the ship is already in changes nothing.
+    /// `v_set_quantum_mode` is the seat's "quantum mode" key; whether a second tap leaves the mode
+    /// is to be checked in the game.
     pub fn action(self) -> (&'static str, &'static str) {
         match self {
             ControlId::Gear => ("v_toggle_landing_system", "spaceship_movement"),
@@ -98,6 +120,15 @@ impl ControlId {
             ControlId::Pip => ("v_weapon_pip_toggle_lead_lag", "spaceship_weapons"),
             ControlId::Stagger => ("v_weapon_staggered_fire_toggle", "spaceship_weapons"),
             ControlId::QuantumEngage => ("v_toggle_qdrive_engagement", "spaceship_quantum"),
+            ControlId::NavMode => ("v_master_mode_set_nav", "spaceship_movement"),
+            ControlId::ScmMode => ("v_master_mode_set_scm", "spaceship_movement"),
+            ControlId::QuantumNav => ("v_set_quantum_mode", "seat_general"),
+            ControlId::Starmap => ("v_starmap", "player"),
+            ControlId::AtcRequest => ("v_atc_request", "spaceship_movement"),
+            ControlId::LoadingArea => ("v_atc_loading_area_request", "spaceship_movement"),
+            ControlId::DockingRequest => ("v_toggle_docking_request", "spaceship_docking"),
+            ControlId::Doors => ("v_toggle_all_doors", "seat_general"),
+            ControlId::DoorLock => ("v_toggle_all_doorlocks", "seat_general"),
         }
     }
 
@@ -123,6 +154,15 @@ impl ControlId {
             ControlId::Pip => c.pip.is_some(),
             ControlId::Stagger => c.stagger.is_some(),
             ControlId::QuantumEngage => panel.quantum.state.is_some(),
+            ControlId::NavMode => c.nav_mode.is_some(),
+            ControlId::ScmMode => c.scm_mode.is_some(),
+            ControlId::QuantumNav => c.quantum_nav.is_some(),
+            ControlId::Starmap => c.starmap.is_some(),
+            ControlId::AtcRequest => c.atc_request.is_some(),
+            ControlId::LoadingArea => c.loading_area.is_some(),
+            ControlId::DockingRequest => c.docking_request.is_some(),
+            ControlId::Doors => c.doors.is_some(),
+            ControlId::DoorLock => c.door_lock.is_some(),
         }
     }
 }

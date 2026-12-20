@@ -258,9 +258,12 @@ async fn every_tappable_control_sends_its_own_action() {
     let mock = game(steady_flight()).start().await;
     let link = connect_ready(&mock).await;
     let tappable = link.state().actions.tappable;
-    // In NAV mode with the demo ship: the nine flight controls, the four power controls and
-    // quantum engage at least.
-    assert!(tappable.len() >= 14, "tappable: {tappable:?}");
+    // At 12 s into the demo flight: the nine flight controls, the four power controls, quantum
+    // engage and the nine controls of the Quantum and Landing pages.
+    assert!(tappable.len() >= 23, "tappable: {tappable:?}");
+    for control in [ControlId::NavMode, ControlId::QuantumNav, ControlId::Starmap, ControlId::AtcRequest, ControlId::Doors, ControlId::DoorLock] {
+        assert!(tappable.contains(&control), "{control:?}");
+    }
 
     let mut expected = Vec::new();
     for control in tappable {
@@ -288,6 +291,9 @@ fn control_names_serialise_as_the_ui_writes_them() {
     assert!(names.contains(&"gSafe".to_owned()));
     assert!(names.contains(&"speedLimiter".to_owned()));
     assert!(names.contains(&"quantumEngage".to_owned()));
+    for name in ["navMode", "scmMode", "quantumNav", "starmap", "atcRequest", "loadingArea", "dockingRequest", "doors", "doorLock"] {
+        assert!(names.contains(&name.to_owned()), "{name}");
+    }
     let back: ControlId = serde_json::from_str("\"proxAssist\"").unwrap();
     assert_eq!(back, ControlId::ProxAssist);
 }
