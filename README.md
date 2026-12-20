@@ -2,7 +2,7 @@
 
 A free, unofficial touch cockpit for Star Citizen. SC GlassOrb shows live ship and player data and offers cockpit controls on a touchscreen next to the gaming PC, and later on iPad and Android tablets. It uses the Telemetry API that Cloud Imperium Games released with Star Citizen 5.0.
 
-> **Status:** concept phase. This repository holds the concept documents and the backlog. No app code exists yet and no version has been released.
+> **Status:** in development for version 0.1.0. The app skeleton exists: a panel window that never takes the focus, a settings window, a simulator mode and the Flight page with live data (display only, no tap actions yet). No version has been released. How to run a development build: [apps/desktop/README.md](apps/desktop/README.md).
 
 ## What it will do
 
@@ -28,6 +28,11 @@ The full reasoning is in the [technical concept](docs/concept/technical-concept.
 ## Repository layout
 
 ```
+crates/hub-core/  telemetry link, simulator and panel state (Rust, tested without a window)
+apps/desktop/     the Windows app (Tauri 2): panel window, settings window, tray icon
+ui/               the web UI (Svelte 5 + TypeScript + Vite)
+spikes/           throw-away tools of the technical tests
+docs/tests/       plans and results of the technical tests
 docs/concept/      technical concept and UI concept
 docs/research/     research notes on the Telemetry API and StarDeck
 docs/backlog/      IDEAS.md (idea list) and BUGS.md (bug list)
@@ -37,7 +42,7 @@ CHANGELOG.md       all changes per version
 WHATS_NEW.md       short overview of the latest version
 ```
 
-The app code will follow the layout proposed in the technical concept (`crates/`, `apps/desktop`, `ui/`, `themes/`).
+The app code follows the layout proposed in the technical concept. Every push that touches the app runs the workflow "App - development build (win64)", which tests it and builds a portable EXE without a version number.
 
 ## Versions
 

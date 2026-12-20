@@ -1,6 +1,6 @@
 # Bug list
 
-Known errors in the app. No app code exists yet (Phase 1), so the list is empty.
+Known errors in the app. The first development build exists since 2026-12-20; nothing has been reported yet.
 
 **Status values:** `open` · `in progress` · `fixed (version)` · `cannot reproduce` · `won't fix`
 **Severity:** `critical` (unusable or licence risk) · `major` · `minor` · `cosmetic`

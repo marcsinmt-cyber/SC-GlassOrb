@@ -292,6 +292,18 @@ Reading telemetry and sending actions with the SDK crates inside a Tauri 2 app w
 - Outside the pilot seat there is no ship data at all; every page needs a "no ship" state.
 - The first real recording (18 minutes, RSI Constellation, quantum travel, landing, combat) is in the project files under `captures/` and replays through the mock server.
 
+### What the recorded flight showed (app skeleton, 2026-12-20)
+
+Read from the 20,979 frames of that recording while building the Flight page. `crates/hub-core/src/panel.rs` applies these rules and `tests/core.rs` guards them.
+
+- `Availability.enabled` does not mean "installed". It changes in flight: "coupled" is not enabled during quantum travel and mode changes, the speed limiter was never enabled. The panel reads ON/OFF from `active` and shows a control as "not switchable now" (dashed) when `enabled` is false.
+- `radar_altitude` is the largest float value when there is no ground below; `altitude` is absent away from a planet. Both then show a dash.
+- `heading` is 0 or stays at its last value away from a planet. This is an inference from the recording and still to verify in the game. The panel shows a heading only while an altitude is present.
+- In NAV mode the shields read 0 with the generators off. The panel shows "OFF", not an empty shield.
+- The quantum `destination` is present only while aligning or travelling, `eta_seconds` and `remaining_distance_m` only while travelling.
+- "Stale" is raised after 5 s without a frame, so the pause after a quantum jump does not raise it.
+- Simulator: a recording that repeats ends its stream and the SDK reconnects within about 1 s; the panel keeps the last frame meanwhile.
+
 ---
 
 ## 9. Versions, releases and patch days

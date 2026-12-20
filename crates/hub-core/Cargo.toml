@@ -12,8 +12,5 @@ sc-telemetry-client.workspace = true
 sc-telemetry-mock.workspace = true
 sc-telemetry-proto.workspace = true
 serde.workspace = true
-tokio.workspace = true
-
-[dev-dependencies]
-# For the example `dump_state` and the tests.
 serde_json.workspace = true
+tokio.workspace = true

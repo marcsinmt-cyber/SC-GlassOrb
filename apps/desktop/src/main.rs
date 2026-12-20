@@ -10,16 +10,16 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-mod settings;
+mod passphrase;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use glassorb_hub_core::link::{read_recording, replay_info};
+use glassorb_hub_core::settings::{Settings, SourceKind};
 use glassorb_hub_core::{Link, LinkState, ReplayInfo, Source};
 use serde::Serialize;
-use settings::{passphrase, Settings, SourceKind};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{

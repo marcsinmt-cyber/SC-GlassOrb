@@ -14,5 +14,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Idea list and bug list.
 - Mockup generator for the UI concept.
 - Scope of version 0.1.0 agreed (`docs/releases/v0.1.0-scope.md`): Flight, Quantum and Landing pages with controls.
+- App skeleton (development build, no version): Windows app with a borderless 1920 × 720 panel window that never takes the keyboard focus, an ordinary settings window and a tray icon.
+- Flight page in layout A and RSI style with live data: ship header, flight control states, speed, heading, altitude, G-force, throttle, shields, quantum panel in NAV, defence panel in SCM, ten lamps and the connection state. Display only: taps do not send actions yet.
+- Data sources: the game on this computer (passphrase kept in the Windows Credential Manager), a built-in demo flight with invented values, and replay of a recorded flight (`.sctcap`).
+- States for "no ship", "not connected", "data stale" (after 5 seconds without a frame) and "passphrase rejected".
+- GitHub Actions workflow that tests the app and builds a portable development EXE.
 
 No version has been released yet.
