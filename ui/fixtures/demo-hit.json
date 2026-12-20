@@ -1,0 +1,197 @@
+{
+ "state": {
+  "conn": {
+   "state": "live",
+   "source": "demo",
+   "rateHz": 19.2,
+   "silentSecs": null,
+   "detail": ""
+  },
+  "panel": {
+   "ship": {
+    "name": "GlassOrb Demo Ship",
+    "manufacturer": "Simulator"
+   },
+   "crew": {
+    "role": "PILOT",
+    "locomotion": "SEATED",
+    "location": "Demo Field"
+   },
+   "controls": {
+    "gear": {
+     "text": "UP",
+     "on": false,
+     "switchable": true
+    },
+    "vtol": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "lights": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "coupled": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "gSafe": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "esp": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "speedLimiter": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "gravityComp": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "proxAssist": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "power": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "engines": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "shields": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "weapons": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "gimbals": {
+     "text": "FREE",
+     "on": false,
+     "switchable": true
+    },
+    "pip": {
+     "text": "LEAD",
+     "on": false,
+     "switchable": true
+    },
+    "stagger": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    }
+   },
+   "flight": {
+    "speed": 154.61539,
+    "masterMode": "SCM",
+    "modeReady": true,
+    "gForce": 1.5708575,
+    "verticalSpeed": -115.0,
+    "heading": 216.25,
+    "altitude": 6197.6924,
+    "radarAltitude": 6065.6924,
+    "atmosphere": 0.69423074,
+    "boost": {
+     "reserves": 1.0,
+     "engaged": false,
+     "critical": false
+    },
+    "hydrogen": 0.8416667,
+    "quantumFuel": 0.68,
+    "landed": false
+   },
+   "shields": {
+    "powered": true,
+    "level": 0.85,
+    "faces": [
+     1.0,
+     0.4,
+     1.0,
+     1.0
+    ]
+   },
+   "quantum": {
+    "state": "IDLE",
+    "spool": 0.0,
+    "calibration": 0.0,
+    "destination": null,
+    "etaSeconds": null,
+    "distanceM": null
+   },
+   "defence": {
+    "decoy": 24,
+    "noise": 18
+   },
+   "lamps": [
+    {
+     "code": "PWR",
+     "level": "nominal",
+     "flashing": false
+    },
+    {
+     "code": "WPN",
+     "level": "nominal",
+     "flashing": false
+    },
+    {
+     "code": "THR",
+     "level": "nominal",
+     "flashing": false
+    },
+    {
+     "code": "SHLD",
+     "level": "minor",
+     "flashing": false
+    },
+    {
+     "code": "COOL",
+     "level": "nominal",
+     "flashing": false
+    },
+    {
+     "code": "QDRV",
+     "level": "off",
+     "flashing": false
+    },
+    {
+     "code": "RADR",
+     "level": "nominal",
+     "flashing": false
+    },
+    {
+     "code": "PROX",
+     "level": "nominal",
+     "flashing": false
+    },
+    {
+     "code": "HIT",
+     "level": "major",
+     "flashing": true
+    },
+    {
+     "code": "MISL",
+     "level": "nominal",
+     "flashing": false
+    }
+   ]
+  }
+ }
+}

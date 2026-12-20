@@ -1,0 +1,16 @@
+[package]
+name = "glassorb-hub-core"
+description = "SC GlassOrb hub core: the telemetry link, the simulator and the state the panel shows"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+sc-telemetry-client.workspace = true
+# Not a dev-dependency: the simulator mode of the app runs the SDK mock server.
+sc-telemetry-mock.workspace = true
+sc-telemetry-proto.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
