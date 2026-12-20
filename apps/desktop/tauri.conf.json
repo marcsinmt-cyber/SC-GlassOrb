@@ -1,7 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "SC GlassOrb",
-  "version": "0.0.0",
   "identifier": "org.scglassorb.app",
   "build": {
     "frontendDist": "../../ui/dist",
@@ -16,7 +15,20 @@
     }
   },
   "bundle": {
-    "active": false,
-    "icon": ["icons/icon.ico"]
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "SC GlassOrb",
+    "category": "Utility",
+    "shortDescription": "Touch cockpit panel for Star Citizen",
+    "longDescription": "SC GlassOrb shows live Star Citizen telemetry on a touch panel and sends cockpit actions with one tap. Unofficial fan-made tool, not endorsed by or affiliated with Cloud Imperium or Roberts Space Industries.",
+    "icon": ["icons/icon.ico"],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["English"],
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico"
+      }
+    }
   }
 }

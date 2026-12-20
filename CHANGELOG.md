@@ -6,31 +6,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [0.1.0] - not released yet
+
+The first version: live telemetry from the game on a touch panel, and cockpit controls that send their action with one tap. A private build for Windows (win64), built against the Star Citizen SDK `sc-5.0.4` (game version 5.0).
+
 ### Added
 
-- Repository set up with README, licence placeholder, changelog and "What's new" file.
-- Concept documents: technical concept (version 1.0) and UI concept (draft).
-- Research notes on the Star Citizen Telemetry API and StarDeck.
-- Idea list and bug list.
-- Mockup generator for the UI concept.
-- Scope of version 0.1.0 agreed (`docs/releases/v0.1.0-scope.md`): Flight, Quantum and Landing pages with controls.
-- App skeleton (development build, no version): Windows app with a borderless 1920 × 720 panel window that never takes the keyboard focus, an ordinary settings window and a tray icon.
-- Flight page in layout A and RSI style with live data: ship header, flight control states, speed, heading, altitude, G-force, throttle, shields, quantum panel in NAV, defence panel in SCM, ten lamps and the connection state. Display only: taps do not send actions yet.
-- Data sources: the game on this computer (passphrase kept in the Windows Credential Manager), a built-in demo flight with invented values, and replay of a recorded flight (`.sctcap`).
-- States for "no ship", "not connected", "data stale" (after 5 seconds without a frame) and "passphrase rejected".
-- GitHub Actions workflow that tests the app and builds a portable development EXE.
-- Tap actions on the Flight page (development build): the nine flight controls, the four power controls, GIMBALS, PIP, STAGGER and quantum ENGAGE send their game action with one tap. The tile keeps showing the state the game reports; a short flash shows that the game took the input, and a word shows why it did not (BLOCKED, TOO FAST, NOT NOW, N/A, FAILED).
-- Action gateway: the only place that sends a game action. One tap sends at most one request and never repeats it. Nothing is sent without a tap, with "Send actions to the game" switched off, for an action the game does not offer, without a ship or outside the pilot seat. Automated licence guard tests cover these rules.
-- Setting "Send actions to the game" (on by default). Switched off, the panel only displays.
-- Page tabs FLIGHT, QUANTUM and LANDING in the top bar. A tab only changes what the panel shows.
-- Quantum page (development build): NAV MODE, SCM MODE, QUANTUM NAV, STARMAP, landing gear, VTOL, coupled, G-safe and lights; destination, distance and ETA large, drive spool, calibration, quantum and hydrogen fuel; a large ENGAGE that names what it waits for ("Waiting for calibration · 62 %") and fills once the drive is ready; flight summary with speed, heading and altitude.
-- Landing page (development build): landing gear, VTOL, lights, ATC REQUEST, LOADING AREA, DOCKING REQ, prox assist, DOORS and DOOR LOCK; radar altitude and vertical speed large, speed, touchdown state, heading, altitude, atmosphere, G-force, boost and fuel; location with place, jurisdiction and armistice zone.
-- Nine new tap actions through the action gateway: `v_master_mode_set_nav`, `v_master_mode_set_scm`, `v_set_quantum_mode`, `v_starmap`, `v_atc_request`, `v_atc_loading_area_request`, `v_toggle_docking_request`, `v_toggle_all_doors`, `v_toggle_all_doorlocks`. STARMAP and the three requests have no state in the data, so their tiles show TAP.
-- Demo flight: doors, door lock, quantum navigation mode, jurisdiction and armistice zone.
+- **Panel window** for a 1920 × 720 touchscreen, scaled to fit other screens. It has no frame, never takes the keyboard focus from the game and goes to the screen chosen in the settings. Tray icon with Settings, Show panel, Hide panel and Quit.
+- **Three pages** in the RSI style, changed with the tabs FLIGHT, QUANTUM and LANDING. Shields, the four power controls, ten status lamps and the connection state are on every page. A tab only changes what the panel shows.
+  - **Flight:** flight control states, speed, heading, altitude, G-force and throttle; the quantum panel with ENGAGE in NAV mode, the defence panel with GIMBALS, PIP and STAGGER in SCM mode.
+  - **Quantum:** NAV MODE, SCM MODE, QUANTUM NAV and STARMAP; destination, distance and ETA; drive spool, calibration, quantum and hydrogen fuel; a large ENGAGE that says what it waits for ("Waiting for calibration · 62 %").
+  - **Landing:** landing gear, VTOL, lights, ATC REQUEST, LOADING AREA, DOCKING REQ, DOORS and DOOR LOCK; radar altitude and vertical speed; the location with jurisdiction and armistice zone.
+- **Tap actions:** 26 controls send their game action with one tap. The tile keeps showing the state the game reports; a short flash shows that the game took the input, and a word shows why it did not (BLOCKED, TOO FAST, NOT NOW, N/A, FAILED). Controls without a state in the game's data (STARMAP and the three requests) show TAP.
+- **Action gateway**, the only place that sends a game action: one tap sends at most one request and never repeats it. Nothing is sent without a tap, with "Send actions to the game" switched off, for an action the game does not offer, without a ship or outside the pilot seat.
+- **Data sources:** the game on this computer (the passphrase is kept in the Windows Credential Manager, never in a file), a built-in demo flight with invented values, and replay of a recorded flight (`.sctcap`). The panel shows honestly when there is no ship, no connection, stale data (after 5 seconds without a frame) or a rejected passphrase.
+- **Settings window:** data source, simulator, panel display, actions, and About with version, build date, SDK version and "What's new".
+- **Windows installer** (NSIS, unsigned): installs for the current Windows user without administrator rights and adds a Start menu entry. A portable EXE is available too.
+- **Documentation:** technical concept, UI concept, research notes on the telemetry API, scope of 0.1.0, idea list and bug list.
 
-### Changed
+### Known issues
 
-- Flight page: taps on the controls now send actions; the top bar shows TAP ACTIONS, DISPLAY ONLY or NO ACTIONS instead of always DISPLAY ONLY.
-- Control tiles: a state word longer than seven letters (UNLOCKED, RETRACTING) is drawn smaller, so it stays inside the tile.
-
-No version has been released yet.
+- DOOR LOCK on the Landing page does not work in the game (B-001, found on the RSI Constellation Mk V). DOORS works.
+- The installer and the app are not signed. Windows SmartScreen warns on the first start: choose "More info", then "Run anyway".

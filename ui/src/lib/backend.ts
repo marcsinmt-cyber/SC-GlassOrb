@@ -87,7 +87,7 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 const BROWSER_INFO: AppInfo = {
-  version: 'dev build',
+  version: null,
   commit: 'browser',
   buildDate: '',
   sdk: '',

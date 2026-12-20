@@ -60,7 +60,8 @@ struct ScreenInfo {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct AppInfo {
-    version: String,
+    /// The version number in a release build, none in a development build.
+    version: Option<&'static str>,
     commit: &'static str,
     build_date: &'static str,
     sdk: &'static str,
@@ -71,11 +72,12 @@ struct AppInfo {
     replay_error: Option<String>,
 }
 
-/// Development builds carry no release number (scope R4).
-fn version_label() -> String {
-    match env!("CARGO_PKG_VERSION") {
-        "0.0.0" => "dev build".to_owned(),
-        version => format!("Version {version}"),
+/// Only the release workflow builds a version (it sets `GLASSORB_RELEASE=1`). Every other build
+/// is a development build and shows no version number, only "dev build" (scope R4).
+fn release_version() -> Option<&'static str> {
+    match option_env!("GLASSORB_RELEASE") {
+        Some("1") => Some(env!("CARGO_PKG_VERSION")),
+        _ => None,
     }
 }
 
@@ -247,7 +249,7 @@ async fn get_info(handle: AppHandle, app: Shared<'_>) -> Result<AppInfo, ()> {
         None => (None, None),
     };
     Ok(AppInfo {
-        version: version_label(),
+        version: release_version(),
         commit: option_env!("GLASSORB_BUILD").unwrap_or("local"),
         build_date: option_env!("GLASSORB_BUILD_DATE").unwrap_or(""),
         sdk: SDK_TAG,

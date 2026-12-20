@@ -1,0 +1,53 @@
+name: Release (win64)
+
+# Creates a version of SC GlassOrb: builds the version in Cargo.toml and publishes it as a
+# GitHub release with the tag v<version>, the installer and the portable EXE.
+#
+# Started only by hand ("Run workflow" on main), and only after Martin has approved the
+# release. See docs/releases/RELEASING.md. Nothing is tagged or published when a check or the
+# build fails.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/app-build.yml
+    with:
+      release: true
+
+  publish:
+    name: Publish the release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sc-glassorb-release-win64
+          path: out
+
+      - name: Create tag and release
+        run: |
+          ls -l out
+          gh release create "v$VERSION" \
+            --target "$GITHUB_SHA" \
+            --title "SC GlassOrb $VERSION" \
+            --notes-file WHATS_NEW.md \
+            "out/SC-GlassOrb-$VERSION-setup.exe" \
+            "out/SC-GlassOrb-$VERSION-portable.exe"
