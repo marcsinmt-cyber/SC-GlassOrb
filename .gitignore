@@ -49,3 +49,6 @@ Desktop.ini
 # Python (mockup generator)
 __pycache__/
 *.pyc
+
+# UI fixtures made from private recordings
+app/ui/fixtures/private/

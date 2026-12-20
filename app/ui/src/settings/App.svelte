@@ -1,0 +1,437 @@
+<script lang="ts">
+  // The settings window: an ordinary window for mouse and keyboard (scope R1), because the
+  // panel never takes the keyboard. Every change is applied at once.
+  import { onMount } from 'svelte';
+  import whatsNew from '../../../../WHATS_NEW.md?raw';
+  import Mark from '../lib/Mark.svelte';
+  import {
+    DEFAULT_SETTINGS, IDLE, applySettings, clearPassphrase, getInfo, getSettings, pastePassphrase,
+    pickRecording, reconnect, setPanelVisible, setPassphrase, watchState,
+  } from '../lib/backend';
+  import { minutes } from '../lib/format';
+  import type { AppInfo, Conn, LinkState, Settings } from '../lib/types';
+
+  let settings: Settings = $state({ ...DEFAULT_SETTINGS });
+  let info: AppInfo | null = $state(null);
+  let link: LinkState = $state(IDLE);
+  let error = $state('');
+  let typed = $state('');
+  let showNews = $state(false);
+
+  let conn = $derived(link.conn);
+  let simulator = $derived(settings.source !== 'game');
+
+  function connText(c: Conn): { text: string; tone: string } {
+    switch (c.state) {
+      case 'live':
+        return {
+          text: c.source === 'game' ? `Connected to the game, ${Math.round(c.rateHz ?? 0)} frames per second.` : 'The simulator is running.',
+          tone: 'ok',
+        };
+      case 'stale':
+        return { text: `Connected, but no data for ${c.silentSecs ?? 0} s.`, tone: 'warn' };
+      case 'offline':
+        return { text: c.detail || 'No connection. Trying again.', tone: 'crit' };
+      case 'rejected':
+        return { text: c.detail, tone: 'crit' };
+      case 'connecting':
+        return { text: c.detail || 'Connecting…', tone: 'dim' };
+      default:
+        return { text: 'Not connected.', tone: 'dim' };
+    }
+  }
+  let status = $derived(connText(conn));
+
+  async function refresh() {
+    info = await getInfo();
+  }
+
+  async function run(action: () => Promise<void>) {
+    error = '';
+    try {
+      await action();
+    } catch (e) {
+      error = String(e);
+    }
+    await refresh();
+  }
+
+  /** Saves and applies the settings as they are now. */
+  const apply = () => run(() => applySettings($state.snapshot(settings)));
+
+  async function browse() {
+    const path = await pickRecording();
+    if (path === null) return;
+    settings.replayPath = path;
+    settings.source = 'replay';
+    await apply();
+  }
+
+  async function savePassphrase() {
+    const passphrase = typed;
+    typed = '';
+    await run(async () => {
+      await setPassphrase(passphrase);
+      if (settings.source === 'game') await reconnect();
+    });
+  }
+
+  const paste = () =>
+    run(async () => {
+      await pastePassphrase();
+      if (settings.source === 'game') await reconnect();
+    });
+
+  onMount(() => {
+    let stop = () => {};
+    getSettings().then((s) => (settings = s));
+    refresh();
+    watchState((state) => (link = state)).then((s) => (stop = s));
+    return () => stop();
+  });
+</script>
+
+<main>
+  <div class="col">
+    <section>
+      <div class="head">
+        <h2>DATA SOURCE</h2><span class="rule"></span>
+        <span class="chip {simulator ? 'accent' : status.tone}">{simulator ? 'SIMULATOR' : conn.state === 'live' ? 'LIVE' : conn.state.toUpperCase()}</span>
+      </div>
+      <label class="choice">
+        <input type="radio" name="source" checked={settings.source === 'game'} onchange={() => { settings.source = 'game'; apply(); }} />
+        <span class="main">Star Citizen on this PC</span><span class="sub">game setting “Local Only”</span>
+      </label>
+      <label class="choice">
+        <input type="radio" name="source" checked={simulator} onchange={() => { settings.source = settings.replayPath ? 'replay' : 'demo'; apply(); }} />
+        <span class="main">Simulator</span><span class="sub">no game needed</span>
+      </label>
+      <div class="row">
+        <label class="field port">
+          <span class="lab">PORT</span>
+          <input type="number" min="1" max="65535" bind:value={settings.port} onchange={apply} />
+        </label>
+        <label class="field grow">
+          <span class="lab">PASSPHRASE</span>
+          <input
+            type="password"
+            autocomplete="off"
+            placeholder={info?.hasPassphrase ? '•••••••••••••••• (stored)' : 'not set'}
+            bind:value={typed}
+            onkeydown={(e) => e.key === 'Enter' && typed && savePassphrase()}
+          />
+        </label>
+        {#if typed}
+          <button type="button" onclick={savePassphrase}>SAVE</button>
+        {:else}
+          <button type="button" onclick={paste} title="Take the passphrase from the clipboard">PASTE</button>
+        {/if}
+        {#if info?.hasPassphrase && !typed}
+          <button type="button" onclick={() => run(clearPassphrase)} title="Remove the stored passphrase">FORGET</button>
+        {/if}
+      </div>
+      <p class="note">
+        Copy the passphrase in the game under Options › Comms, FOIP, VR &amp; Head Tracking. It is kept in the
+        Windows Credential Manager, never in a file.
+      </p>
+      <div class="row">
+        <button type="button" onclick={() => run(reconnect)}>TEST CONNECTION</button>
+        <span class="status {status.tone}" role="status">{status.text}</span>
+      </div>
+    </section>
+
+    <section>
+      <div class="head"><h2>SIMULATOR</h2><span class="rule"></span></div>
+      <label class="choice">
+        <input type="radio" name="sim" checked={settings.source === 'replay' || (settings.source === 'game' && !!settings.replayPath)} disabled={!settings.replayPath} onchange={() => { settings.source = 'replay'; apply(); }} />
+        <span class="main">Recorded flight</span><span class="sub">.sctcap file</span>
+      </label>
+      <div class="row">
+        <input class="grow path" type="text" readonly value={settings.replayPath ?? ''} placeholder="No recording chosen" />
+        <button type="button" onclick={browse}>BROWSE…</button>
+      </div>
+      {#if info?.replayError}
+        <p class="note crit">{info.replayError}</p>
+      {:else if info?.replay}
+        <p class="note">
+          {info.replay.ship ?? 'No ship'} · {minutes(info.replay.seconds)} · {info.replay.frames.toLocaleString('en-US')} frames
+        </p>
+      {/if}
+      <label class="choice">
+        <input type="radio" name="sim" checked={settings.source === 'demo' || (settings.source === 'game' && !settings.replayPath)} onchange={() => { settings.source = 'demo'; apply(); }} />
+        <span class="main">Built-in demo flight</span><span class="sub">invented data, 90 s loop</span>
+      </label>
+      <div class="row">
+        <label class="choice">
+          <input type="checkbox" bind:checked={settings.replayRepeat} onchange={apply} />
+          <span class="main">Repeat the recording at its end</span>
+        </label>
+        <span class="grow"></span>
+        <button type="button" disabled={!simulator} onclick={() => run(reconnect)}>RESTART</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section>
+      <div class="head"><h2>PANEL DISPLAY</h2><span class="rule"></span></div>
+      <label class="field">
+        <span class="lab">SCREEN</span>
+        <select bind:value={settings.screen} onchange={apply}>
+          <option value={null}>Where the panel was last</option>
+          {#each info?.screens ?? [] as screen (screen.name)}
+            <option value={screen.name}>{screen.label}</option>
+          {/each}
+        </select>
+      </label>
+      <label class="choice">
+        <input type="checkbox" bind:checked={settings.alwaysOnTop} onchange={apply} />
+        <span class="main">Always on top</span>
+      </label>
+      <label class="choice">
+        <input type="checkbox" checked disabled />
+        <span class="main dimmed">Taps leave the focus in the game</span><span class="sub">always on</span>
+      </label>
+      <div class="row">
+        <button type="button" class={{ primary: !info?.panelVisible }} onclick={() => run(() => setPanelVisible(true))}>SHOW PANEL</button>
+        <button type="button" onclick={() => run(() => setPanelVisible(false))}>HIDE PANEL</button>
+      </div>
+    </section>
+
+    <section>
+      <div class="head"><h2>ACTIONS</h2><span class="rule"></span><span class="chip warn">DISPLAY ONLY</span></div>
+      <label class="choice">
+        <input type="checkbox" disabled />
+        <span class="main dimmed">Send actions to the game</span>
+      </label>
+      <p class="note">Not in this build yet: the panel only displays. Tap actions follow with the next step.</p>
+    </section>
+
+    <section>
+      <div class="head"><h2>ABOUT</h2><span class="rule"></span></div>
+      <div class="about">
+        <Mark />
+        <div>
+          <div class="appname">SC GLASSORB</div>
+          <div class="sub">
+            {[info?.version, info?.commit, info?.buildDate, info?.sdk ? `SDK ${info.sdk}` : ''].filter(Boolean).join(' · ')}
+          </div>
+        </div>
+      </div>
+      <p class="note">
+        Unofficial fan-made tool. Not endorsed by or affiliated with Cloud Imperium or Roberts Space Industries.
+      </p>
+      <div class="row">
+        <button type="button" onclick={() => (showNews = !showNews)}>{showNews ? 'HIDE' : "WHAT'S NEW"}</button>
+      </div>
+      {#if showNews}<pre class="news">{whatsNew}</pre>{/if}
+    </section>
+  </div>
+
+  {#if error}<p class="error" role="alert">{error}</p>{/if}
+</main>
+
+<style>
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+    align-items: start;
+    font-size: 15px;
+  }
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  h2 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--acc-txt);
+    background: var(--acc);
+    padding: 1px 8px;
+  }
+  .rule {
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+  .chip {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    border: 1px solid currentColor;
+    padding: 0 6px;
+    white-space: nowrap;
+    color: var(--dim);
+  }
+  .row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    min-width: 0;
+  }
+  .grow {
+    flex: 1;
+    min-width: 0;
+  }
+  .choice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    align-self: flex-start;
+  }
+  .main {
+    font-weight: 600;
+  }
+  .dimmed {
+    color: var(--dim);
+  }
+  .sub {
+    font-size: 13px;
+    color: var(--dim);
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .port {
+    width: 90px;
+    flex: none;
+  }
+  .lab {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--dim);
+  }
+  input[type='text'],
+  input[type='password'],
+  input[type='number'],
+  select {
+    height: 36px;
+    box-sizing: border-box;
+    padding: 0 10px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--txt);
+    font: inherit;
+    min-width: 0;
+    width: 100%;
+  }
+  .path {
+    width: auto;
+    text-overflow: ellipsis;
+  }
+  input:focus-visible,
+  select:focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--acc);
+    outline-offset: 1px;
+  }
+  input[type='radio'],
+  input[type='checkbox'] {
+    accent-color: var(--acc);
+    width: 16px;
+    height: 16px;
+    margin: 0;
+  }
+  button {
+    height: 36px;
+    padding: 0 14px;
+    background: transparent;
+    color: var(--txt);
+    border: 1px solid var(--line);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    flex: none;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) {
+    border-color: var(--acc);
+  }
+  button:disabled {
+    color: var(--line);
+    cursor: default;
+  }
+  button.primary {
+    background: var(--acc);
+    color: var(--acc-txt);
+    border-color: var(--acc);
+  }
+  .note {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--dim);
+  }
+  .status {
+    font-size: 14px;
+    align-self: center;
+    color: var(--dim);
+  }
+  .ok {
+    color: var(--ok);
+  }
+  .accent {
+    color: var(--acc);
+  }
+  .warn {
+    color: var(--warn);
+  }
+  .crit {
+    color: var(--crit);
+  }
+  .about {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .appname {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+  .news {
+    margin: 0;
+    max-height: 180px;
+    overflow: auto;
+    white-space: pre-wrap;
+    font: inherit;
+    font-size: 13px;
+    color: var(--dim);
+    border: 1px solid var(--line);
+    padding: 8px;
+  }
+  .error {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--crit);
+    color: var(--crit);
+    font-size: 14px;
+  }
+</style>

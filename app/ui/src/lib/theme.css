@@ -1,0 +1,66 @@
+/* SC GlassOrb theme "RSI" (decision U3: lavender and amber, cut corners, typeface Oxanium).
+   Own artwork that evokes the mood of the in-game displays; no game artwork is used. */
+@import '@fontsource-variable/oxanium/wght.css';
+
+:root {
+  --bg: #060609;
+  --panel: #0c0c11;
+  --raised: #2c2b3b;
+  --raised-on: #47455f;
+  --line: #6b6890;
+  --led-off: #45435c;
+  --txt: #f3f1fc;
+  --dim: #bab6d8;
+  --acc: #d2ccf7;
+  --acc-txt: #12101f;
+  --ok: #8fe3b4;
+  --warn: #f5a033;
+  --warn-txt: #1c1200;
+  --crit: #ff5c47;
+  --crit-txt: #1f0606;
+  --font: 'Oxanium Variable', 'Oxanium', system-ui, sans-serif;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--txt);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font-family: inherit;
+}
+
+/* A box with cut corners: border plus four small diagonal lines, clipped to the octagon. */
+.cut {
+  --c: 10px;
+  --w: 0.75px;
+  --bc: var(--line);
+  --bg-fill: var(--raised);
+  --bs: solid;
+  background:
+    linear-gradient(135deg, transparent calc(50% - var(--w)), var(--bc) calc(50% - var(--w)), var(--bc) calc(50% + var(--w)), transparent calc(50% + var(--w))) left top / var(--c) var(--c) no-repeat,
+    linear-gradient(45deg, transparent calc(50% - var(--w)), var(--bc) calc(50% - var(--w)), var(--bc) calc(50% + var(--w)), transparent calc(50% + var(--w))) right top / var(--c) var(--c) no-repeat,
+    linear-gradient(135deg, transparent calc(50% - var(--w)), var(--bc) calc(50% - var(--w)), var(--bc) calc(50% + var(--w)), transparent calc(50% + var(--w))) right bottom / var(--c) var(--c) no-repeat,
+    linear-gradient(45deg, transparent calc(50% - var(--w)), var(--bc) calc(50% - var(--w)), var(--bc) calc(50% + var(--w)), transparent calc(50% + var(--w))) left bottom / var(--c) var(--c) no-repeat,
+    var(--bg-fill);
+  border: 1px var(--bs) var(--bc);
+  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+  box-sizing: border-box;
+}
+
+.label {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}

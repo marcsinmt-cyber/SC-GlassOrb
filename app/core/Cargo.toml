@@ -15,4 +15,5 @@ serde.workspace = true
 tokio.workspace = true
 
 [dev-dependencies]
+# For the example `dump_state` and the tests.
 serde_json.workspace = true

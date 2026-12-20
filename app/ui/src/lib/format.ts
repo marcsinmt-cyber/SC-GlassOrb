@@ -1,0 +1,80 @@
+// Number formatting for the panel. No value is ever invented: null is the dash.
+
+export const DASH = '—';
+
+export interface Shown {
+  text: string;
+  unit: string;
+}
+
+const NONE: Shown = { text: DASH, unit: '' };
+
+/** A whole number with thousands separators, for example 2,340. */
+export function whole(value: number | null, unit = ''): Shown {
+  if (value === null || !Number.isFinite(value)) return NONE;
+  return { text: Math.round(value).toLocaleString('en-US'), unit };
+}
+
+export function fixed(value: number | null, digits: number, unit = ''): Shown {
+  if (value === null || !Number.isFinite(value)) return NONE;
+  return { text: value.toFixed(digits), unit };
+}
+
+/** Vertical speed: a sign for climb and descent, plain 0 around zero. */
+export function signed(value: number | null, unit = ''): Shown {
+  if (value === null || !Number.isFinite(value)) return NONE;
+  const rounded = Math.round(value);
+  if (rounded === 0) return { text: '0', unit };
+  return { text: (rounded > 0 ? '+' : '−') + Math.abs(rounded).toLocaleString('en-US'), unit };
+}
+
+/** A fraction from 0 to 1 as whole percent, or null. */
+export function percent(fraction: number | null): number | null {
+  if (fraction === null || !Number.isFinite(fraction)) return null;
+  return Math.round(Math.min(1, Math.max(0, fraction)) * 100);
+}
+
+/** Metres in the units of the in-game HUD: m, km, Mm, Gm. */
+export function distance(metres: number | null): Shown {
+  if (metres === null || !Number.isFinite(metres)) return NONE;
+  const m = Math.max(0, metres);
+  if (m < 1e3) return { text: m.toFixed(0), unit: 'm' };
+  if (m < 1e6) return { text: (m / 1e3).toFixed(1), unit: 'km' };
+  if (m < 1e9) return { text: (m / 1e6).toFixed(2), unit: 'Mm' };
+  return { text: (m / 1e9).toFixed(2), unit: 'Gm' };
+}
+
+/** Seconds as m:ss, rounded up, or h:mm:ss from an hour. */
+export function duration(seconds: number | null): string {
+  if (seconds === null || !Number.isFinite(seconds)) return DASH;
+  const s = Math.max(0, Math.ceil(seconds));
+  const two = (n: number) => String(n).padStart(2, '0');
+  if (s >= 3600) return `${Math.floor(s / 3600)}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}`;
+  return `${Math.floor(s / 60)}:${two(s % 60)}`;
+}
+
+export type QuantumTone = 'ok' | 'accent' | 'warn' | 'dim';
+
+/** The chip of the quantum panel and whether ENGAGE is ready. */
+export function quantumStatus(q: {
+  state: string | null;
+  spool: number | null;
+  calibration: number | null;
+}): { text: string; tone: QuantumTone; ready: boolean } {
+  const spool = q.spool ?? 0;
+  const calibration = q.calibration ?? 0;
+  if (q.state === null) return { text: DASH, tone: 'dim', ready: false };
+  if (q.state === 'TRAVELING') return { text: 'TRAVELLING', tone: 'accent', ready: false };
+  if (q.state === 'ALIGNING') return { text: 'ALIGNING', tone: 'accent', ready: false };
+  if (q.state === 'COOLDOWN') return { text: 'COOLDOWN', tone: 'warn', ready: false };
+  if (q.state === 'OFF') return { text: 'DRIVE OFF', tone: 'dim', ready: false };
+  if (spool < 1) return { text: `SPOOLING ${percent(spool)} %`, tone: 'dim', ready: false };
+  if (calibration >= 1) return { text: 'CALIBRATED', tone: 'ok', ready: true };
+  if (calibration > 0) return { text: `CALIBRATING ${percent(calibration)} %`, tone: 'dim', ready: false };
+  return { text: 'NO TARGET', tone: 'dim', ready: false };
+}
+
+/** Recording length for the settings window, for example "18 min". */
+export function minutes(seconds: number): string {
+  return seconds < 90 ? `${seconds} s` : `${Math.round(seconds / 60)} min`;
+}

@@ -1,0 +1,142 @@
+// The bridge to the Rust side. Inside the app it uses Tauri commands and events. In a plain
+// browser (development and screenshots) it shows a fixture: `?fixture=<name>` loads
+// `ui/fixtures/<name>.json` (development server only); without it the panel shows the idle state.
+
+import type { AppInfo, LinkState, ReplayInfo, Settings } from './types';
+
+const inTauri = '__TAURI_INTERNALS__' in window;
+
+async function invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  const api = await import('@tauri-apps/api/core');
+  return api.invoke<T>(command, args);
+}
+
+const EMPTY_LAMPS = ['PWR', 'WPN', 'THR', 'SHLD', 'COOL', 'QDRV', 'RADR', 'PROX', 'HIT', 'MISL'].map((code) => ({
+  code,
+  level: 'none' as const,
+  flashing: false,
+}));
+
+/** The state before anything is known: no connection, no data. */
+export const IDLE: LinkState = {
+  conn: { state: 'idle', source: null, rateHz: null, silentSecs: null, detail: '' },
+  panel: {
+    ship: null,
+    crew: { role: null, locomotion: null, location: null },
+    controls: {
+      gear: null, vtol: null, lights: null, coupled: null, gSafe: null, esp: null, speedLimiter: null,
+      gravityComp: null, proxAssist: null, power: null, engines: null, shields: null, weapons: null,
+      gimbals: null, pip: null, stagger: null,
+    },
+    flight: {
+      speed: null, masterMode: null, modeReady: false, gForce: null, verticalSpeed: null, heading: null,
+      altitude: null, radarAltitude: null, atmosphere: null, boost: null, hydrogen: null, quantumFuel: null,
+      landed: null,
+    },
+    shields: { powered: false, level: null, faces: [] },
+    quantum: { state: null, spool: null, calibration: null, destination: null, etaSeconds: null, distanceM: null },
+    defence: { decoy: null, noise: null },
+    lamps: EMPTY_LAMPS,
+  },
+};
+
+// Development only: sample states under `ui/fixtures` (and, never committed, `ui/fixtures/private`).
+const FIXTURES = import.meta.env.DEV ? import.meta.glob('../../fixtures/**/*.json') : {};
+
+async function fixture<T>(fallback: T, key: string): Promise<T> {
+  const name = new URLSearchParams(location.search).get('fixture');
+  const load = name ? FIXTURES[`../../fixtures/${name}.json`] : undefined;
+  if (!load) return fallback;
+  const data = (await load()) as { default: Record<string, unknown> };
+  return (data.default[key] ?? fallback) as T;
+}
+
+/** Calls `onState` with the current state and then with every change. Returns a stop function. */
+export async function watchState(onState: (state: LinkState) => void): Promise<() => void> {
+  if (!inTauri) {
+    onState(await fixture(IDLE, 'state'));
+    return () => {};
+  }
+  const { listen } = await import('@tauri-apps/api/event');
+  const stop = await listen<LinkState>('link-state', (event) => onState(event.payload));
+  onState(await invoke<LinkState>('get_state'));
+  return stop;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  source: 'demo',
+  port: 2942,
+  replayPath: null,
+  replayRepeat: true,
+  alwaysOnTop: true,
+  screen: null,
+};
+
+const BROWSER_INFO: AppInfo = {
+  version: 'dev build',
+  commit: 'browser',
+  buildDate: '',
+  sdk: '',
+  hasPassphrase: false,
+  panelVisible: true,
+  screens: [],
+  replay: null,
+  replayError: null,
+};
+
+export async function getSettings(): Promise<Settings> {
+  return inTauri ? invoke<Settings>('get_settings') : fixture(DEFAULT_SETTINGS, 'settings');
+}
+
+export async function getInfo(): Promise<AppInfo> {
+  return inTauri ? invoke<AppInfo>('get_info') : fixture(BROWSER_INFO, 'info');
+}
+
+/** Saves the settings and applies them (data source, screen, always on top). */
+export async function applySettings(settings: Settings): Promise<void> {
+  if (inTauri) await invoke('apply_settings', { settings });
+}
+
+/** Connects again with the current settings. */
+export async function reconnect(): Promise<void> {
+  if (inTauri) await invoke('reconnect');
+}
+
+/** Takes the passphrase from the clipboard into the Windows Credential Manager. */
+export async function pastePassphrase(): Promise<void> {
+  if (inTauri) await invoke('paste_passphrase');
+}
+
+export async function setPassphrase(passphrase: string): Promise<void> {
+  if (inTauri) await invoke('set_passphrase', { passphrase });
+}
+
+export async function clearPassphrase(): Promise<void> {
+  if (inTauri) await invoke('clear_passphrase');
+}
+
+/** Opens the file dialog for a recording. Returns the chosen path or null. */
+export async function pickRecording(): Promise<string | null> {
+  if (!inTauri) return null;
+  const { open } = await import('@tauri-apps/plugin-dialog');
+  const picked = await open({
+    multiple: false,
+    directory: false,
+    title: 'Choose a recorded flight',
+    filters: [{ name: 'Telemetry recording', extensions: ['sctcap'] }],
+  });
+  return typeof picked === 'string' ? picked : null;
+}
+
+export async function inspectRecording(path: string): Promise<ReplayInfo> {
+  return invoke<ReplayInfo>('inspect_recording', { path });
+}
+
+export async function setPanelVisible(visible: boolean): Promise<void> {
+  if (inTauri) await invoke('set_panel_visible', { visible });
+}
+
+/** The SETUP button of the panel. */
+export async function openSettings(): Promise<void> {
+  if (inTauri) await invoke('open_settings');
+}
