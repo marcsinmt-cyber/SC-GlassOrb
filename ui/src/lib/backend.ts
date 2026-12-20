@@ -2,7 +2,7 @@
 // browser (development and screenshots) it shows a fixture: `?fixture=<name>` loads
 // `ui/fixtures/<name>.json` (development server only); without it the panel shows the idle state.
 
-import type { AppInfo, LinkState, ReplayInfo, Settings } from './types';
+import type { AppInfo, LinkState, Settings } from './types';
 
 const inTauri = '__TAURI_INTERNALS__' in window;
 
@@ -128,10 +128,6 @@ export async function pickRecording(): Promise<string | null> {
   return typeof picked === 'string' ? picked : null;
 }
 
-export async function inspectRecording(path: string): Promise<ReplayInfo> {
-  return invoke<ReplayInfo>('inspect_recording', { path });
-}
-
 export async function setPanelVisible(visible: boolean): Promise<void> {
   if (inTauri) await invoke('set_panel_visible', { visible });
 }
@@ -139,4 +135,9 @@ export async function setPanelVisible(visible: boolean): Promise<void> {
 /** The SETUP button of the panel. */
 export async function openSettings(): Promise<void> {
   if (inTauri) await invoke('open_settings');
+}
+
+/** Ends the app (panel, settings window and tray icon). */
+export async function quitApp(): Promise<void> {
+  if (inTauri) await invoke('quit');
 }

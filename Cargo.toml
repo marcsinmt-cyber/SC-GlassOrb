@@ -1,10 +1,12 @@
-# SC GlassOrb: the app.
-# `core` holds everything that talks to the game and turns telemetry into the panel's state
-# (tested without a window). `src-tauri` is the Windows app around it; `ui` is the web UI.
+# SC GlassOrb: the app (layout as proposed in the technical concept, section 4).
+# `crates/hub-core` holds everything that talks to the game and turns telemetry into the panel's
+# state (tested without a window). `apps/desktop` is the Windows app around it (Tauri 2).
+# The web UI is in `ui/`. The spikes under `spikes/` are separate workspaces.
 
 [workspace]
 resolver = "2"
-members = ["core"]
+members = ["crates/hub-core", "apps/desktop"]
+exclude = ["spikes"]
 
 [workspace.package]
 # Development builds carry no release number (scope R4). A version is set only for a release.

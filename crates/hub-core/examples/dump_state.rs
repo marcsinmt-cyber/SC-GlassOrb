@@ -2,14 +2,14 @@
 //! reads. Used to make the UI fixtures (`ui/fixtures`) and to look into a recording.
 //!
 //! ```text
-//! cargo run -p glassorb-core --example dump_state -- demo 12 40
-//! cargo run -p glassorb-core --example dump_state -- path/to/flight.sctcap 60
+//! cargo run -p glassorb-hub-core --example dump_state -- demo 12 40
+//! cargo run -p glassorb-hub-core --example dump_state -- path/to/flight.sctcap 60
 //! ```
 //!
 //! Recordings are private: do not commit states made from them.
 
-use glassorb_core::link::read_recording;
-use glassorb_core::{demo, Conn, LinkState, PanelState};
+use glassorb_hub_core::link::read_recording;
+use glassorb_hub_core::{demo, Conn, LinkState, PanelState};
 
 fn main() {
     let mut args = std::env::args().skip(1);

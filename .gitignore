@@ -51,4 +51,4 @@ __pycache__/
 *.pyc
 
 # UI fixtures made from private recordings
-app/ui/fixtures/private/
+ui/fixtures/private/

@@ -1,6 +1,6 @@
 [package]
-name = "glassorb-core"
-description = "SC GlassOrb core: the telemetry link, the simulator and the state the panel shows"
+name = "glassorb-hub-core"
+description = "SC GlassOrb hub core: the telemetry link, the simulator and the state the panel shows"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

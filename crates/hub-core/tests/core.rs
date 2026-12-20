@@ -6,9 +6,9 @@
 
 use std::time::{Duration, Instant};
 
-use glassorb_core::link::{read_recording, replay_info, STALE_AFTER};
-use glassorb_core::panel::{Control, PanelState, LAMP_CODES};
-use glassorb_core::{demo, Link, LinkState, Source};
+use glassorb_hub_core::link::{read_recording, replay_info, STALE_AFTER};
+use glassorb_hub_core::panel::{Control, PanelState, LAMP_CODES};
+use glassorb_hub_core::{demo, Link, LinkState, Source};
 use sc_telemetry_mock::{capture, MockServer};
 use sc_telemetry_proto::v1::{
     vehicle_annunciator::AnnunciatorState, Availability, TelemetryStreamResponse, VehicleState,
@@ -278,7 +278,7 @@ async fn a_silent_connection_turns_stale_and_keeps_the_last_values() {
 
 #[tokio::test]
 async fn a_recording_replays_and_starts_again_at_its_end() {
-    let path = std::env::temp_dir().join(format!("glassorb-core-test-{}.sctcap", std::process::id()));
+    let path = std::env::temp_dir().join(format!("glassorb-hub-core-test-{}.sctcap", std::process::id()));
     let frames: Vec<_> = demo::flight().into_iter().take(40).collect();
     capture::write_file(&path, &frames).expect("write the recording");
 
@@ -315,7 +315,7 @@ async fn a_recording_replays_and_starts_again_at_its_end() {
 
 #[tokio::test]
 async fn a_file_that_is_no_recording_is_refused_with_a_message() {
-    let path = std::env::temp_dir().join(format!("glassorb-core-test-bad-{}.sctcap", std::process::id()));
+    let path = std::env::temp_dir().join(format!("glassorb-hub-core-test-bad-{}.sctcap", std::process::id()));
     std::fs::write(&path, b"this is not a recording").unwrap();
     let link = Link::new();
     let error = link

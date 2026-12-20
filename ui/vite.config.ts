@@ -6,7 +6,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [svelte()],
   clearScreen: false,
-  server: { port: 5173, strictPort: true, fs: { allow: ['..', '../..'] } },
+  server: { port: 5173, strictPort: true, fs: { allow: ['..'] } },
   build: {
     target: 'chrome110',
     rollupOptions: {

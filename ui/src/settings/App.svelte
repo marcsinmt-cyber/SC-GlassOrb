@@ -2,11 +2,11 @@
   // The settings window: an ordinary window for mouse and keyboard (scope R1), because the
   // panel never takes the keyboard. Every change is applied at once.
   import { onMount } from 'svelte';
-  import whatsNew from '../../../../WHATS_NEW.md?raw';
+  import whatsNew from '../../../WHATS_NEW.md?raw';
   import Mark from '../lib/Mark.svelte';
   import {
     DEFAULT_SETTINGS, IDLE, applySettings, clearPassphrase, getInfo, getSettings, pastePassphrase,
-    pickRecording, reconnect, setPanelVisible, setPassphrase, watchState,
+    pickRecording, quitApp, reconnect, setPanelVisible, setPassphrase, watchState,
   } from '../lib/backend';
   import { minutes } from '../lib/format';
   import type { AppInfo, Conn, LinkState, Settings } from '../lib/types';
@@ -178,7 +178,7 @@
       <label class="field">
         <span class="lab">SCREEN</span>
         <select bind:value={settings.screen} onchange={apply}>
-          <option value={null}>Where the panel was last</option>
+          <option value={null}>Automatic (a 1920 × 720 screen if there is one)</option>
           {#each info?.screens ?? [] as screen (screen.name)}
             <option value={screen.name}>{screen.label}</option>
           {/each}
@@ -223,6 +223,8 @@
       </p>
       <div class="row">
         <button type="button" onclick={() => (showNews = !showNews)}>{showNews ? 'HIDE' : "WHAT'S NEW"}</button>
+        <span class="grow"></span>
+        <button type="button" onclick={quitApp} title="Closes the panel and ends the app">QUIT SC GLASSORB</button>
       </div>
       {#if showNews}<pre class="news">{whatsNew}</pre>{/if}
     </section>

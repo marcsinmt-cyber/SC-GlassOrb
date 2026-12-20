@@ -1,4 +1,4 @@
-// The state the Rust core sends (glassorb-core: link.rs and panel.rs). Keep in step with it.
+// The state the Rust core sends (crates/hub-core: link.rs and panel.rs). Keep in step with it.
 
 export type ConnState = 'idle' | 'connecting' | 'live' | 'stale' | 'offline' | 'rejected';
 export type SourceKind = 'game' | 'demo' | 'replay';
