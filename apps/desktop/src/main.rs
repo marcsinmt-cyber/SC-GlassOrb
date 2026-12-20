@@ -4,7 +4,8 @@
 //! keyboard and stick with the game) and the **settings** window (an ordinary window, because the
 //! panel never takes the keyboard). A tray icon reaches both and quits the app.
 //!
-//! This build only displays: no command here sends a game action.
+//! A game action is sent in one place only: the `tap_control` command, which the panel calls
+//! when the player taps a control. It hands the tap to the action gateway of the hub core.
 //!
 //! Unofficial fan-made tool, neither endorsed nor supported by RSI or CIG.
 
@@ -18,7 +19,7 @@ use std::time::Duration;
 
 use glassorb_hub_core::link::{read_recording, replay_info};
 use glassorb_hub_core::settings::{Settings, SourceKind};
-use glassorb_hub_core::{Link, LinkState, ReplayInfo, Source};
+use glassorb_hub_core::{ControlId, Link, LinkState, PlayerInput, ReplayInfo, Source};
 use serde::Serialize;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
@@ -203,6 +204,20 @@ async fn get_state(app: Shared<'_>) -> Result<LinkState, ()> {
     Ok(app.link.state())
 }
 
+/// A tap on a control of the panel: hands it to the action gateway, which sends at most one
+/// action for it. Only the panel window may call this; nothing else in the app does.
+#[tauri::command]
+async fn tap_control(
+    window: WebviewWindow,
+    app: Shared<'_>,
+    control: ControlId,
+) -> Result<glassorb_hub_core::TapResult, String> {
+    if window.label() != "panel" {
+        return Err("Only the panel sends actions.".to_owned());
+    }
+    Ok(app.link.tap(control, PlayerInput::Tap).await)
+}
+
 #[tauri::command]
 async fn get_settings(app: Shared<'_>) -> Result<Settings, ()> {
     Ok(lock(&app.settings).clone())
@@ -248,6 +263,8 @@ async fn get_info(handle: AppHandle, app: Shared<'_>) -> Result<AppInfo, ()> {
 #[tauri::command]
 async fn apply_settings(handle: AppHandle, app: Shared<'_>, settings: Settings) -> Result<(), String> {
     let previous = std::mem::replace(&mut *lock(&app.settings), settings.clone());
+    // First of all, so that switching "send actions to the game" off holds whatever follows.
+    app.link.set_sending(settings.send_actions);
     settings.save(&app.settings_path)?;
 
     if let Some(panel) = handle.get_webview_window("panel") {
@@ -354,6 +371,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             get_state,
+            tap_control,
             get_settings,
             get_info,
             apply_settings,
@@ -378,6 +396,7 @@ fn main() {
                 settings_path,
                 replay: Mutex::new(None),
             });
+            app.link.set_sending(settings.send_actions);
             handle.manage(Arc::clone(&app));
 
             create_panel(&handle, &settings)?;
@@ -394,7 +413,7 @@ fn main() {
                 }
             });
 
-            // Push the state to both windows. Only reading happens here.
+            // Push the state to both windows. Only reading happens here: the data never sends.
             let pusher = Arc::clone(&app);
             tauri::async_runtime::spawn(async move {
                 let mut last: Option<LinkState> = None;

@@ -66,9 +66,30 @@ export interface PanelState {
   lamps: Lamp[];
 }
 
+/** A control that sends an action when tapped (crates/hub-core: actions.rs). */
+export type ControlId = ControlKey | 'quantumEngage';
+
+export interface ActionsView {
+  /** on: taps are sent. off: switched off in the settings. unlisted: the game offers no actions. idle: no connection. */
+  status: 'on' | 'off' | 'unlisted' | 'idle';
+  /** The controls a tap would send for right now. */
+  tappable: ControlId[];
+}
+
+export type Outcome = 'sent' | 'blocked' | 'tooFast' | 'notNow' | 'unavailable' | 'failed' | 'off' | 'busy';
+
+/** The answer to one tap. */
+export interface TapResult {
+  control: ControlId;
+  outcome: Outcome;
+  requested: boolean;
+  message: string;
+}
+
 export interface LinkState {
   conn: Conn;
   panel: PanelState;
+  actions: ActionsView;
 }
 
 /** What the settings window edits. Stored by the app as a JSON file; never holds the passphrase. */
@@ -80,6 +101,8 @@ export interface Settings {
   alwaysOnTop: boolean;
   /** Name of the screen the panel uses; null: the screen it was last on. */
   screen: string | null;
+  /** "Send actions to the game". Off: the panel only displays. */
+  sendActions: boolean;
 }
 
 export interface ReplayInfo {

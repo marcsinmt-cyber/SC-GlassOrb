@@ -3,12 +3,13 @@
 //! [`Link`] owns one SDK game task. The task connects, reads the data stream and reconnects by
 //! itself; [`Link::state`] turns its newest frame into what the panel shows.
 //!
-//! This build only reads. There is no code path here that sends a game action: tap actions come
-//! with the action gateway in the next step, with its own licence guard tests (Star Citizen
-//! Developer Terms, section 4: an action only when the player deliberately starts it).
+//! This file only reads. The one code path that sends a game action is the action gateway in
+//! [`crate::actions`] (Star Citizen Developer Terms, section 4: an action only when the player
+//! deliberately starts it).
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -18,6 +19,7 @@ use sc_telemetry_proto::v1::TelemetryStreamResponse;
 use serde::Serialize;
 use tokio::task::JoinHandle;
 
+use crate::actions::{self, ActionsView, InFlight};
 use crate::demo;
 use crate::panel::PanelState;
 
@@ -80,6 +82,7 @@ pub struct Conn {
 pub struct LinkState {
     pub conn: Conn,
     pub panel: PanelState,
+    pub actions: ActionsView,
 }
 
 /// What a recording contains, for the settings window.
@@ -93,11 +96,11 @@ pub struct ReplayInfo {
     pub ship: Option<String>,
 }
 
-struct Session {
+pub(crate) struct Session {
     source: &'static str,
     task: stream::GameTask,
     pump: JoinHandle<()>,
-    receivers: stream::Receivers,
+    pub(crate) receivers: stream::Receivers,
     simulator: Option<MockServer>,
 }
 
@@ -116,7 +119,10 @@ struct Shared {
 /// The connection to the game or the simulator.
 pub struct Link {
     shared: Arc<Mutex<Shared>>,
-    session: Mutex<Option<Session>>,
+    pub(crate) session: Mutex<Option<Session>>,
+    /// "Send actions to the game". Off until the app switches it on from its settings.
+    pub(crate) sending: AtomicBool,
+    pub(crate) in_flight: InFlight,
 }
 
 impl Default for Link {
@@ -125,7 +131,7 @@ impl Default for Link {
     }
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     // A panic while the lock was held must not take the whole app down with it.
     mutex.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
@@ -177,6 +183,8 @@ impl Link {
         Self {
             shared: Arc::new(Mutex::new(Shared::default())),
             session: Mutex::new(None),
+            sending: AtomicBool::new(false),
+            in_flight: InFlight::default(),
         }
     }
 
@@ -265,13 +273,19 @@ impl Link {
 
     /// The state for the windows, as of `now`.
     pub fn state_at(&self, now: Instant) -> LinkState {
-        let (source, frame) = {
+        let (source, frame, connected, offered) = {
             let session = lock(&self.session);
             match session.as_ref() {
-                Some(session) => (Some(session.source), session.receivers.frames.borrow().clone()),
-                None => (None, None),
+                Some(session) => (
+                    Some(session.source),
+                    session.receivers.frames.borrow().clone(),
+                    session.receivers.channel.borrow().is_some(),
+                    session.receivers.actions.borrow().clone(),
+                ),
+                None => (None, None, false, None),
             }
         };
+        let sending = self.sending.load(Ordering::SeqCst);
         let mut shared = lock(&self.shared);
         let Some(source) = source else {
             return LinkState {
@@ -283,6 +297,7 @@ impl Link {
                     detail: String::new(),
                 },
                 panel: PanelState::empty(),
+                actions: actions::view(sending, false, None, &PanelState::empty()),
             };
         };
         let is_simulator = source != "game";
@@ -319,6 +334,14 @@ impl Link {
             _ => (state, None),
         };
 
+        // What a tap would do is judged on the live frame only, exactly as `tap` judges it; the
+        // frame kept across a simulator restart is for the display.
+        let actions = actions::view(
+            sending,
+            connected,
+            offered.as_deref(),
+            &frame.as_ref().map_or_else(PanelState::empty, PanelState::from_frame),
+        );
         let frame = frame.or_else(|| if keep_last { shared.last_frame.clone() } else { None });
         LinkState {
             conn: Conn {
@@ -329,6 +352,7 @@ impl Link {
                 detail,
             },
             panel: frame.as_ref().map_or_else(PanelState::empty, PanelState::from_frame),
+            actions,
         }
     }
 
@@ -342,13 +366,15 @@ async fn simulator(frames: Vec<TelemetryStreamResponse>, interval: Duration, rep
     let builder = MockServer::builder()
         .frames(frames)
         .interval(interval)
-        .passphrase(SIMULATOR_PASSPHRASE);
+        .passphrase(SIMULATOR_PASSPHRASE)
+        // The simulator takes taps like the game does, but its data does not react to them.
+        .actions(actions::simulator_actions());
     // At the end: either end the stream, so that the SDK task connects again and the flight
     // starts over, or keep sending the last frame.
     if repeat { builder.end_stream() } else { builder.freeze() }.start().await
 }
 
-/// Follows the SDK's channels. It only reads; it has no way to send.
+/// Follows the SDK's channels. It only reads.
 async fn pump(mut receivers: stream::Receivers, shared: Arc<Mutex<Shared>>) {
     loop {
         tokio::select! {

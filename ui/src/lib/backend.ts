@@ -2,7 +2,7 @@
 // browser (development and screenshots) it shows a fixture: `?fixture=<name>` loads
 // `ui/fixtures/<name>.json` (development server only); without it the panel shows the idle state.
 
-import type { AppInfo, LinkState, Settings } from './types';
+import type { AppInfo, ControlId, LinkState, Outcome, Settings, TapResult } from './types';
 
 const inTauri = '__TAURI_INTERNALS__' in window;
 
@@ -38,6 +38,7 @@ export const IDLE: LinkState = {
     defence: { decoy: null, noise: null },
     lamps: EMPTY_LAMPS,
   },
+  actions: { status: 'idle', tappable: [] },
 };
 
 // Development only: sample states under `ui/fixtures` (and, never committed, `ui/fixtures/private`).
@@ -63,6 +64,16 @@ export async function watchState(onState: (state: LinkState) => void): Promise<(
   return stop;
 }
 
+/**
+ * A tap on a control: asks the app to send its action, once. Call this only from a tap handler.
+ * In a plain browser nothing is sent; the fixture can name an answer per control (`taps`).
+ */
+export async function tapControl(control: ControlId): Promise<TapResult> {
+  if (inTauri) return invoke<TapResult>('tap_control', { control });
+  const taps = await fixture<Partial<Record<ControlId, Outcome>>>({}, 'taps');
+  return { control, outcome: taps[control] ?? 'sent', requested: false, message: 'browser preview, nothing sent' };
+}
+
 export const DEFAULT_SETTINGS: Settings = {
   source: 'demo',
   port: 2942,
@@ -70,6 +81,7 @@ export const DEFAULT_SETTINGS: Settings = {
   replayRepeat: true,
   alwaysOnTop: true,
   screen: null,
+  sendActions: true,
 };
 
 const BROWSER_INFO: AppInfo = {

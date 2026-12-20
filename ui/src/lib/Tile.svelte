@@ -1,8 +1,10 @@
 <script lang="ts">
   // One control tile. It shows the state the game reports (never an assumed one).
-  // In this build the tile only displays; tap actions come with the action gateway.
+  // A tap calls `ontap` once; the tile itself sends nothing. What became of the tap comes back
+  // as `feedback`: a short flash when the game took the input, a word when it did not.
   import Icon from './Icon.svelte';
   import type { IconName } from './icons';
+  import type { Feedback } from './taps';
   import type { Control } from './types';
 
   let {
@@ -11,6 +13,10 @@
     control,
     size = 'm',
     kind = 'toggle',
+    tappable = false,
+    displayOnly = false,
+    feedback = null,
+    ontap,
   }: {
     label: string;
     icon: IconName;
@@ -19,29 +25,46 @@
     size?: 's' | 'm';
     /** toggle: on/off with indicator bar. press: a momentary button that shows a word. */
     kind?: 'toggle' | 'press';
+    /** A tap would send the action right now. */
+    tappable?: boolean;
+    /** The whole panel only displays (actions off or no connection): no tile looks locked for it. */
+    displayOnly?: boolean;
+    feedback?: Feedback | null;
+    ontap?: () => void;
   } = $props();
 
   let look = $derived(
-    control === null ? 'na' : !control.switchable ? 'locked' : kind === 'toggle' && control.on ? 'on' : 'off',
+    control === null
+      ? 'na'
+      : !control.switchable || (!tappable && !displayOnly)
+        ? 'locked'
+        : kind === 'toggle' && control.on
+          ? 'on'
+          : 'off',
   );
+  let refused = $derived(feedback !== null && feedback.word !== null);
   let long = $derived(size === 'm' && Math.max(...label.split(' ').map((word) => word.length)) >= 9);
 </script>
 
-<div
-  class={["tile cut", size, look, { lit: control?.on && kind === 'toggle', long }]}
-  role="group"
+<button
+  type="button"
+  class={["tile cut", size, look, { lit: control?.on && kind === 'toggle', long, sent: feedback?.word === null, refused }]}
+  disabled={!tappable}
   aria-label="{label}: {control?.text ?? 'not available'}"
+  title={feedback?.message}
+  onclick={ontap}
 >
   <span class="top">
     <span class="name">{label}</span>
     {#if size === 'm'}<Icon name={icon} size={32} />{/if}
   </span>
   <span class="bottom">
-    <span class="state">{control?.text ?? 'N/A'}</span>
-    {#if size === 's'}<Icon name={icon} size={24} />{/if}
+    {#if feedback?.word}<span class="state answer" role="status">{feedback.word}</span>
+    {:else}<span class="state">{control?.text ?? 'N/A'}</span>{/if}
+    {#if size === 's' && !refused}<Icon name={icon} size={24} />{/if}
   </span>
   {#if control !== null && kind === 'toggle'}<span class="led" aria-hidden="true"></span>{/if}
-</div>
+</button>
 
 <style>
   .tile {
@@ -53,6 +76,44 @@
     min-width: 0;
     min-height: 0;
     color: var(--dim);
+    margin: 0;
+    font: inherit;
+    text-align: left;
+    appearance: none;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tile:enabled {
+    cursor: pointer;
+  }
+  .tile:enabled:active {
+    filter: brightness(1.35);
+  }
+  .tile:focus-visible {
+    outline: none;
+  }
+  /* The game took the input: a short flash. The state word changes when the game reports it. */
+  .sent {
+    animation: sent 0.6s ease-out;
+  }
+  @keyframes sent {
+    from {
+      filter: brightness(1.7);
+    }
+    to {
+      filter: none;
+    }
+  }
+  /* The game did not take the input: the reason stands in place of the state for a moment. */
+  .refused {
+    --bc: var(--warn);
+  }
+  .refused .answer {
+    color: var(--warn);
+  }
+  .s .answer {
+    font-size: 21px;
   }
   .m {
     padding: 12px 14px;

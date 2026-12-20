@@ -192,6 +192,28 @@
      "flashing": false
     }
    ]
+  },
+  "actions": {
+   "status": "on",
+   "tappable": [
+    "gear",
+    "vtol",
+    "lights",
+    "coupled",
+    "gSafe",
+    "esp",
+    "speedLimiter",
+    "gravityComp",
+    "proxAssist",
+    "power",
+    "engines",
+    "shields",
+    "weapons",
+    "gimbals",
+    "pip",
+    "stagger",
+    "quantumEngage"
+   ]
   }
  },
  "settings": {
@@ -200,7 +222,8 @@
   "replayPath": null,
   "replayRepeat": true,
   "alwaysOnTop": true,
-  "screen": null
+  "screen": null,
+  "sendActions": true
  },
  "info": {
   "version": "dev build",

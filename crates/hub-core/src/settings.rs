@@ -32,6 +32,8 @@ pub struct Settings {
     pub always_on_top: bool,
     /// Name of the screen the panel uses; `None`: chosen automatically.
     pub screen: Option<String>,
+    /// "Send actions to the game". Off: the panel only displays.
+    pub send_actions: bool,
 }
 
 impl Default for Settings {
@@ -44,6 +46,7 @@ impl Default for Settings {
             replay_repeat: true,
             always_on_top: true,
             screen: None,
+            send_actions: true,
         }
     }
 }
