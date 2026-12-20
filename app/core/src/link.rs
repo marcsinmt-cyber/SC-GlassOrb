@@ -1,0 +1,417 @@
+//! The connection to the game or to the simulator, on top of the official SDK.
+//!
+//! [`Link`] owns one SDK game task. The task connects, reads the data stream and reconnects by
+//! itself; [`Link::state`] turns its newest frame into what the panel shows.
+//!
+//! This build only reads. There is no code path here that sends a game action: tap actions come
+//! with the action gateway in the next step, with its own licence guard tests (Star Citizen
+//! Developer Terms, section 4: an action only when the player deliberately starts it).
+
+use std::collections::VecDeque;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
+
+use sc_telemetry_client::{stream, ConnectionStatus, Passphrase};
+use sc_telemetry_mock::{capture, MockServer};
+use sc_telemetry_proto::v1::TelemetryStreamResponse;
+use serde::Serialize;
+use tokio::task::JoinHandle;
+
+use crate::demo;
+use crate::panel::PanelState;
+
+/// The port the game listens on by default.
+pub const DEFAULT_PORT: u16 = 2942;
+
+/// Without a frame for this long, a connection counts as stale. The game pauses for one to two
+/// seconds after a quantum jump (technical test 2), which must not look like a lost connection.
+pub const STALE_AFTER: Duration = Duration::from_secs(5);
+
+/// The rate is measured over the frames of this time span.
+const RATE_WINDOW: Duration = Duration::from_secs(2);
+/// While the game is starting, the SDK retries at short intervals for this long.
+const FAST_RETRY: Duration = Duration::from_secs(120);
+/// The passphrase of the simulator. It is fixed; the simulator holds no secrets.
+const SIMULATOR_PASSPHRASE: &str = "glassorb-simulator";
+
+/// Where the data comes from.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Source {
+    /// The game on this computer. The address is always `127.0.0.1`: the passphrase and the data
+    /// are not encrypted and must not leave the computer.
+    Game { port: u16, passphrase: String },
+    /// The simulator with the built-in invented flight, repeated without end.
+    Demo,
+    /// The simulator replaying a recording (`.sctcap`, the SDK capture format).
+    Replay { path: PathBuf, repeat: bool },
+}
+
+impl Source {
+    fn kind(&self) -> &'static str {
+        match self {
+            Source::Game { .. } => "game",
+            Source::Demo => "demo",
+            Source::Replay { .. } => "replay",
+        }
+    }
+}
+
+/// The connection as the top bar shows it.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Conn {
+    /// `idle` (nothing started), `connecting`, `live`, `stale`, `offline` or `rejected`
+    /// (the game refused the passphrase).
+    pub state: &'static str,
+    /// `game`, `demo` or `replay`; `None` while idle.
+    pub source: Option<&'static str>,
+    /// Frames per second over the last two seconds.
+    pub rate_hz: Option<f32>,
+    /// Whole seconds since the last frame, while stale.
+    pub silent_secs: Option<u64>,
+    /// A sentence for the settings window, for example why there is no connection.
+    pub detail: String,
+}
+
+/// Everything the windows draw: the connection and the panel values.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LinkState {
+    pub conn: Conn,
+    pub panel: PanelState,
+}
+
+/// What a recording contains, for the settings window.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReplayInfo {
+    pub frames: usize,
+    /// Game time from the first to the last frame.
+    pub seconds: u64,
+    /// The first vehicle in the recording.
+    pub ship: Option<String>,
+}
+
+struct Session {
+    source: &'static str,
+    task: stream::GameTask,
+    pump: JoinHandle<()>,
+    receivers: stream::Receivers,
+    simulator: Option<MockServer>,
+}
+
+#[derive(Default)]
+struct Shared {
+    status: Option<ConnectionStatus>,
+    /// The game refused the last passphrase; the next attempt waits a second, as the SDK asks.
+    rejected: bool,
+    arrivals: VecDeque<Instant>,
+    last_arrival: Option<Instant>,
+    connected_since: Option<Instant>,
+    /// The newest frame, kept while the simulator starts its flight again.
+    last_frame: Option<TelemetryStreamResponse>,
+}
+
+/// The connection to the game or the simulator.
+pub struct Link {
+    shared: Arc<Mutex<Shared>>,
+    session: Mutex<Option<Session>>,
+}
+
+impl Default for Link {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    // A panic while the lock was held must not take the whole app down with it.
+    mutex.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Reads a recording. Runs on the calling thread; a recording of 20 minutes is about 15 MB.
+pub fn read_recording(path: &Path) -> Result<Vec<TelemetryStreamResponse>, String> {
+    let frames = capture::read_file(path)
+        .map_err(|error| format!("{} cannot be read as a recording: {error}", path.display()))?;
+    if frames.is_empty() {
+        return Err(format!("{} contains no frames", path.display()));
+    }
+    Ok(frames)
+}
+
+fn game_time(frame: &TelemetryStreamResponse) -> Option<i64> {
+    frame.header.as_ref().map(|h| h.game_time_unix_ms).filter(|ms| *ms > 0)
+}
+
+/// Frame count, length and ship of a recording.
+pub fn replay_info(frames: &[TelemetryStreamResponse]) -> ReplayInfo {
+    let span_ms = match (frames.first().and_then(game_time), frames.last().and_then(game_time)) {
+        (Some(first), Some(last)) if last > first => (last - first) as u64,
+        _ => 0,
+    };
+    ReplayInfo {
+        frames: frames.len(),
+        seconds: span_ms / 1000,
+        ship: frames
+            .iter()
+            .find_map(|f| f.vehicle.as_ref()?.state.as_ref())
+            .map(|v| v.name.clone())
+            .filter(|name| !name.is_empty()),
+    }
+}
+
+/// The pace of a recording: its game time divided by its frames, within sensible limits.
+/// Capture files carry no arrival times.
+fn replay_interval(frames: &[TelemetryStreamResponse]) -> Duration {
+    let info = replay_info(frames);
+    if info.frames < 2 || info.seconds == 0 {
+        return demo::INTERVAL;
+    }
+    let ms = info.seconds * 1000 / (info.frames as u64 - 1);
+    Duration::from_millis(ms.clamp(20, 200))
+}
+
+impl Link {
+    pub fn new() -> Self {
+        Self {
+            shared: Arc::new(Mutex::new(Shared::default())),
+            session: Mutex::new(None),
+        }
+    }
+
+    /// Starts connecting to `source`, after stopping what ran before. Returns once the connection
+    /// task runs; the task connects in the background and keeps trying until [`stop`](Self::stop).
+    ///
+    /// Must be called on a tokio runtime.
+    pub async fn start(&self, source: Source) -> Result<(), String> {
+        self.stop().await;
+
+        let kind = source.kind();
+        let (simulator, port, pasted) = match source {
+            Source::Game { port, passphrase } => (None, port, passphrase),
+            Source::Demo => {
+                let mock = simulator(demo::flight(), demo::INTERVAL, true).await;
+                let port = mock.addr().port();
+                (Some(mock), port, SIMULATOR_PASSPHRASE.to_owned())
+            }
+            Source::Replay { path, repeat } => {
+                let frames = tokio::task::spawn_blocking(move || read_recording(&path))
+                    .await
+                    .map_err(|error| format!("reading the recording failed: {error}"))??;
+                let interval = replay_interval(&frames);
+                let mock = simulator(frames, interval, repeat).await;
+                let port = mock.addr().port();
+                (Some(mock), port, SIMULATOR_PASSPHRASE.to_owned())
+            }
+        };
+
+        let passphrase = match Passphrase::parse(&pasted) {
+            Ok(Some(passphrase)) => passphrase,
+            Ok(None) => return Err("The passphrase is empty. Copy it from the game options.".to_owned()),
+            Err(error) => return Err(format!("The passphrase cannot be used: {error}.")),
+        };
+
+        let after_rejection = {
+            let mut shared = lock(&self.shared);
+            let after_rejection = std::mem::take(&mut shared.rejected);
+            *shared = Shared {
+                status: Some(ConnectionStatus::Connecting),
+                ..Shared::default()
+            };
+            after_rejection
+        };
+
+        let (senders, receivers) = stream::channels();
+        let task = stream::spawn(
+            stream::Dial {
+                addr: format!("127.0.0.1:{port}"),
+                passphrase: Some(passphrase),
+                after_rejection,
+                fast_until: Some(tokio::time::Instant::now() + FAST_RETRY),
+            },
+            senders,
+        );
+        let pump = tokio::spawn(pump(receivers.clone(), Arc::clone(&self.shared)));
+
+        *lock(&self.session) = Some(Session {
+            source: kind,
+            task,
+            pump,
+            receivers,
+            simulator,
+        });
+        Ok(())
+    }
+
+    /// Stops the connection task and the simulator. Does nothing when nothing runs.
+    pub async fn stop(&self) {
+        let Some(session) = lock(&self.session).take() else {
+            return;
+        };
+        session.task.abort();
+        session.pump.abort();
+        let _ = session.pump.await;
+        if let Some(simulator) = session.simulator {
+            simulator.shutdown().await;
+        }
+        let mut shared = lock(&self.shared);
+        let rejected = shared.rejected;
+        *shared = Shared {
+            rejected,
+            ..Shared::default()
+        };
+    }
+
+    /// The state for the windows, as of `now`.
+    pub fn state_at(&self, now: Instant) -> LinkState {
+        let (source, frame) = {
+            let session = lock(&self.session);
+            match session.as_ref() {
+                Some(session) => (Some(session.source), session.receivers.frames.borrow().clone()),
+                None => (None, None),
+            }
+        };
+        let mut shared = lock(&self.shared);
+        let Some(source) = source else {
+            return LinkState {
+                conn: Conn {
+                    state: "idle",
+                    source: None,
+                    rate_hz: None,
+                    silent_secs: None,
+                    detail: String::new(),
+                },
+                panel: PanelState::empty(),
+            };
+        };
+        let is_simulator = source != "game";
+
+        let (state, detail, keep_last) = match shared.status.clone() {
+            None | Some(ConnectionStatus::Connecting) => ("connecting", String::new(), is_simulator),
+            Some(ConnectionStatus::Connected | ConnectionStatus::Stale) => ("live", String::new(), true),
+            Some(ConnectionStatus::Unauthenticated) => (
+                "rejected",
+                "The game refused the passphrase. Copy it from the game options again.".to_owned(),
+                false,
+            ),
+            // The simulator ends its stream at the end of the flight and the SDK task connects
+            // again: that is the repeat, not a lost connection.
+            Some(ConnectionStatus::Disconnected { last_error: None }) if is_simulator => {
+                ("connecting", "The flight starts again.".to_owned(), true)
+            }
+            Some(ConnectionStatus::Disconnected { last_error }) => (
+                "offline",
+                match last_error {
+                    Some(error) => format!("{} Trying again.", plain_error(&error)),
+                    None => "The data stream ended. Trying again.".to_owned(),
+                },
+                false,
+            ),
+        };
+
+        let silent = shared
+            .last_arrival
+            .or(shared.connected_since)
+            .map(|at| now.saturating_duration_since(at));
+        let (state, silent_secs) = match (state, silent) {
+            ("live", Some(silent)) if silent >= STALE_AFTER => ("stale", Some(silent.as_secs())),
+            _ => (state, None),
+        };
+
+        let frame = frame.or_else(|| if keep_last { shared.last_frame.clone() } else { None });
+        LinkState {
+            conn: Conn {
+                state,
+                source: Some(source),
+                rate_hz: if state == "live" { shared.rate(now) } else { None },
+                silent_secs,
+                detail,
+            },
+            panel: frame.as_ref().map_or_else(PanelState::empty, PanelState::from_frame),
+        }
+    }
+
+    /// The state for the windows, now.
+    pub fn state(&self) -> LinkState {
+        self.state_at(Instant::now())
+    }
+}
+
+async fn simulator(frames: Vec<TelemetryStreamResponse>, interval: Duration, repeat: bool) -> MockServer {
+    let builder = MockServer::builder()
+        .frames(frames)
+        .interval(interval)
+        .passphrase(SIMULATOR_PASSPHRASE);
+    // At the end: either end the stream, so that the SDK task connects again and the flight
+    // starts over, or keep sending the last frame.
+    if repeat { builder.end_stream() } else { builder.freeze() }.start().await
+}
+
+/// Follows the SDK's channels. It only reads; it has no way to send.
+async fn pump(mut receivers: stream::Receivers, shared: Arc<Mutex<Shared>>) {
+    loop {
+        tokio::select! {
+            changed = receivers.frames.changed() => {
+                if changed.is_err() { break; }
+                let frame = receivers.frames.borrow_and_update().clone();
+                let mut shared = lock(&shared);
+                if let Some(frame) = frame {
+                    let now = Instant::now();
+                    shared.arrivals.push_back(now);
+                    shared.trim(now);
+                    shared.last_arrival = Some(now);
+                    shared.last_frame = Some(frame);
+                }
+            }
+            changed = receivers.status.changed() => {
+                if changed.is_err() { break; }
+                let status = receivers.status.borrow_and_update().clone();
+                let mut shared = lock(&shared);
+                match &status {
+                    ConnectionStatus::Connected => {
+                        shared.connected_since = Some(Instant::now());
+                        shared.last_arrival = None;
+                    }
+                    ConnectionStatus::Unauthenticated => shared.rejected = true,
+                    ConnectionStatus::Disconnected { .. } => {
+                        shared.connected_since = None;
+                        shared.last_arrival = None;
+                        shared.arrivals.clear();
+                    }
+                    ConnectionStatus::Connecting | ConnectionStatus::Stale => {}
+                }
+                shared.status = Some(status);
+            }
+        }
+    }
+}
+
+impl Shared {
+    fn trim(&mut self, now: Instant) {
+        while self
+            .arrivals
+            .front()
+            .is_some_and(|at| now.saturating_duration_since(*at) > RATE_WINDOW)
+        {
+            self.arrivals.pop_front();
+        }
+    }
+
+    fn rate(&mut self, now: Instant) -> Option<f32> {
+        self.trim(now);
+        let (first, last) = (self.arrivals.front()?, self.arrivals.back()?);
+        let span = last.duration_since(*first).as_secs_f32();
+        (self.arrivals.len() >= 2 && span > 0.0).then(|| (self.arrivals.len() - 1) as f32 / span)
+    }
+}
+
+/// A connection error in plain words.
+fn plain_error(error: &str) -> String {
+    let lower = error.to_lowercase();
+    if lower.contains("refused") || lower.contains("10061") || lower.contains("transport") || lower.contains("connect") {
+        "Nothing answers: the game is not running or Game Telemetry is off.".to_owned()
+    } else {
+        format!("Connection error: {error}.")
+    }
+}
