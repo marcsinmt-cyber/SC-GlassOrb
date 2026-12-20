@@ -313,6 +313,14 @@ Build from `main` after pull request 5, on Martin's gaming PC with the live game
 - Clicking the panel: nothing unusual noticed. The build has no tap areas yet, so the focus behaviour of a tap is judged with the controls (step 4) and the touch test run B.
 - Away from a planet the panel shows no heading, and Martin finds that sensible. The rule (heading only while an altitude is present) stays. What value the game itself sends there was not looked at in this run.
 
+### Tap actions in the game (Martin, 2026-12-20)
+
+Build from `main` after pull request 7 (tap actions on the Flight page), on Martin's gaming PC with the live game.
+
+- "Works so far": the controls of the Flight page switch in the game and the tiles follow.
+- SPEED LIMITER switches on and off correctly with a tap, and it limits the maximum speed that is set with Ctrl + mouse wheel. In the recorded flight the game reported this setting as not enabled (`Availability.enabled` false, drawn dashed). So a tap on such a tile is worth sending, and the gateway keeps sending it. Whether the tile was dashed in this run, and what `enabled` really means for the speed limiter, was not looked at.
+- Focus: no loss noticed, but this run cannot judge it. With the mouse Martin has to switch to the panel with Alt+Tab before he can click, because the game holds the mouse. Whether a tap leaves the focus in the game stays open for the touchscreen (technical test 1, run B).
+
 ---
 
 ## 9. Versions, releases and patch days
