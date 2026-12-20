@@ -199,12 +199,24 @@
     </section>
 
     <section>
-      <div class="head"><h2>ACTIONS</h2><span class="rule"></span><span class="chip warn">DISPLAY ONLY</span></div>
+      <div class="head">
+        <h2>ACTIONS</h2><span class="rule"></span>
+        {#if !settings.sendActions}<span class="chip warn">DISPLAY ONLY</span>
+        {:else if link.actions.status === 'unlisted'}<span class="chip warn">OFF IN THE GAME</span>
+        {:else}<span class="chip ok">TAP ACTIONS ON</span>{/if}
+      </div>
       <label class="choice">
-        <input type="checkbox" disabled />
-        <span class="main dimmed">Send actions to the game</span>
+        <input type="checkbox" bind:checked={settings.sendActions} onchange={apply} />
+        <span class="main">Send actions to the game</span>
       </label>
-      <p class="note">Not in this build yet: the panel only displays. Tap actions follow with the next step.</p>
+      {#if settings.sendActions && link.actions.status === 'unlisted'}
+        <p class="note">The game offers no actions. Switch on "Game Telemetry Actions" in the game options.</p>
+      {:else}
+        <p class="note">
+          One tap on a control of the panel sends one action. Nothing is sent without a tap. The tile shows the
+          state the game reports{simulator ? '; the simulator takes taps, but its data does not react to them' : ''}.
+        </p>
+      {/if}
     </section>
 
     <section>

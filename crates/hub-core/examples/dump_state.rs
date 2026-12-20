@@ -9,7 +9,7 @@
 //! Recordings are private: do not commit states made from them.
 
 use glassorb_hub_core::link::read_recording;
-use glassorb_hub_core::{demo, Conn, LinkState, PanelState};
+use glassorb_hub_core::{actions, demo, Conn, LinkState, PanelState};
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -35,6 +35,7 @@ fn main() {
                     silent_secs: None,
                     detail: String::new(),
                 },
+                actions: actions::preview(&PanelState::from_frame(&frames[index])),
                 panel: PanelState::from_frame(&frames[index]),
             }
         })

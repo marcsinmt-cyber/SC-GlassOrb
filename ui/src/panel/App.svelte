@@ -11,10 +11,11 @@
   import ShieldDiagram from '../lib/ShieldDiagram.svelte';
   import Stat from '../lib/Stat.svelte';
   import Tile from '../lib/Tile.svelte';
-  import { IDLE, openSettings, watchState } from '../lib/backend';
+  import { IDLE, openSettings, tapControl, watchState } from '../lib/backend';
   import { DASH, distance, duration, fixed, percent, quantumStatus, signed, whole } from '../lib/format';
   import type { IconName } from '../lib/icons';
-  import type { ControlKey, LinkState } from '../lib/types';
+  import { feedbackFor, FLASH_MS, WORD_MS, type Feedback } from '../lib/taps';
+  import type { ControlId, ControlKey, LinkState } from '../lib/types';
   import ConnChip from './ConnChip.svelte';
 
   const W = 1920;
@@ -29,6 +30,38 @@
   let f = $derived(panel.flight);
   let q = $derived(panel.quantum);
   let stale = $derived(conn.state === 'stale');
+
+  // Tap actions. A tap on a control calls `tap` once, and `tap` asks the app once: this is the
+  // only place of the panel that sends. The timers below only clear the feedback from the tile.
+  let actions = $derived(link.actions);
+  let displayOnly = $derived(actions.status === 'off' || actions.status === 'idle');
+  let tappable = $derived(new Set<ControlId>(actions.tappable));
+  let feedback: Partial<Record<ControlId, Feedback>> = $state({});
+  const clearing = new Map<ControlId, ReturnType<typeof setTimeout>>();
+  const actionChip = $derived(
+    {
+      on: { title: 'TAP ACTIONS', tone: 'ok' },
+      idle: { title: 'TAP ACTIONS', tone: 'dim' },
+      off: { title: 'DISPLAY ONLY', tone: 'warn' },
+      unlisted: { title: 'NO ACTIONS', tone: 'warn' },
+    }[actions.status],
+  );
+
+  async function tap(control: ControlId) {
+    let shown: Feedback | null;
+    try {
+      shown = feedbackFor(await tapControl(control));
+    } catch (error) {
+      shown = { word: 'FAILED', message: String(error) };
+    }
+    if (shown === null) return;
+    clearTimeout(clearing.get(control));
+    feedback[control] = shown;
+    clearing.set(
+      control,
+      setTimeout(() => delete feedback[control], shown.word === null ? FLASH_MS : WORD_MS),
+    );
+  }
 
   const FLIGHT_CONTROLS: { key: ControlKey; label: string; icon: IconName }[] = [
     { key: 'gear', label: 'LANDING GEAR', icon: 'gear' },
@@ -112,9 +145,8 @@
         <span class="tab cut active" aria-current="page">FLIGHT</span>
       </nav>
       <ConnChip {conn} />
-      <!-- This build only displays; the controls send nothing yet. -->
-      <div class="plain-chip" role="status">
-        <span class="dot" aria-hidden="true"></span><span class="title">DISPLAY ONLY</span><span class="sub">dev build</span>
+      <div class={["plain-chip", actionChip.tone]} role="status">
+        <span class="dot" aria-hidden="true"></span><span class="title">{actionChip.title}</span><span class="sub">dev build</span>
       </div>
       <button type="button" class="tab cut" onclick={openSettings}>SETUP</button>
     </header>
@@ -124,7 +156,15 @@
         <Section title="FLIGHT CONTROLS">
           <div class="grid9">
             {#each FLIGHT_CONTROLS as item (item.key)}
-              <Tile label={item.label} icon={item.icon} control={c[item.key]} />
+              <Tile
+                label={item.label}
+                icon={item.icon}
+                control={c[item.key]}
+                tappable={tappable.has(item.key)}
+                {displayOnly}
+                feedback={feedback[item.key] ?? null}
+                ontap={() => tap(item.key)}
+              />
             {/each}
           </div>
         </Section>
@@ -193,7 +233,16 @@
           <Section>
             <div class="grid4">
               {#each POWER_CONTROLS as item (item.key)}
-                <Tile label={item.label} icon={item.icon} control={c[item.key]} size="s" />
+                <Tile
+                  label={item.label}
+                  icon={item.icon}
+                  control={c[item.key]}
+                  size="s"
+                  tappable={tappable.has(item.key)}
+                  {displayOnly}
+                  feedback={feedback[item.key] ?? null}
+                  ontap={() => tap(item.key)}
+                />
               {/each}
             </div>
           </Section>
@@ -210,10 +259,18 @@
                     <Stat label="ETA" value={{ text: duration(q.etaSeconds), unit: '' }} size={30} />
                   </div>
                 </div>
-                <div class={["engage cut", { ready: qStatus.ready }]} role="group" aria-label="Quantum engage: {qStatus.ready ? 'ready' : 'not ready'}">
+                <button
+                  type="button"
+                  class={["engage cut", { ready: qStatus.ready, sent: feedback.quantumEngage?.word === null, refused: !!feedback.quantumEngage?.word }]}
+                  disabled={!tappable.has('quantumEngage')}
+                  aria-label="Quantum engage: {qStatus.ready ? 'ready' : 'not ready'}"
+                  title={feedback.quantumEngage?.message}
+                  onclick={() => tap('quantumEngage')}
+                >
                   <span class="ename">QUANTUM</span>
-                  <span class="estate">ENGAGE <Icon name="quantum" size={24} /></span>
-                </div>
+                  {#if feedback.quantumEngage?.word}<span class="estate" role="status">{feedback.quantumEngage.word}</span>
+                  {:else}<span class="estate">ENGAGE <Icon name="quantum" size={24} /></span>{/if}
+                </button>
               </div>
             </Section>
           {:else if modePanel === 'defence'}
@@ -225,9 +282,9 @@
                   <div class="count"><span class="label">NOISE</span><span class="cnum num">{panel.defence.noise ?? DASH}</span></div>
                 </div>
                 <div class="grid3">
-                  <Tile label="GIMBALS" icon="gimbals" control={c.gimbals} size="s" />
-                  <Tile label="PIP" icon="pip" control={c.pip} size="s" kind="press" />
-                  <Tile label="STAGGER" icon="stagger" control={c.stagger} size="s" />
+                  <Tile label="GIMBALS" icon="gimbals" control={c.gimbals} size="s" tappable={tappable.has('gimbals')} {displayOnly} feedback={feedback.gimbals ?? null} ontap={() => tap('gimbals')} />
+                  <Tile label="PIP" icon="pip" control={c.pip} size="s" kind="press" tappable={tappable.has('pip')} {displayOnly} feedback={feedback.pip ?? null} ontap={() => tap('pip')} />
+                  <Tile label="STAGGER" icon="stagger" control={c.stagger} size="s" tappable={tappable.has('stagger')} {displayOnly} feedback={feedback.stagger ?? null} ontap={() => tap('stagger')} />
                 </div>
               </div>
             </Section>
@@ -367,6 +424,12 @@
     height: 10px;
     border-radius: 50%;
     background: var(--warn);
+  }
+  .plain-chip.ok .dot {
+    background: var(--ok);
+  }
+  .plain-chip.dim .dot {
+    background: var(--led-off);
   }
   .plain-chip .title {
     font-size: 17px;
@@ -607,6 +670,39 @@
     flex-direction: column;
     justify-content: space-between;
     color: var(--dim);
+    margin: 0;
+    font: inherit;
+    text-align: left;
+    appearance: none;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .engage:enabled {
+    cursor: pointer;
+  }
+  .engage:enabled:active {
+    filter: brightness(1.35);
+  }
+  .engage:focus-visible {
+    outline: none;
+  }
+  .engage.sent {
+    animation: engage-sent 0.6s ease-out;
+  }
+  @keyframes engage-sent {
+    from {
+      filter: brightness(1.7);
+    }
+    to {
+      filter: none;
+    }
+  }
+  .engage.refused {
+    --bs: solid;
+    --bc: var(--warn);
+    --bg-fill: var(--raised);
+    color: var(--warn);
   }
   .engage.ready {
     --bs: solid;

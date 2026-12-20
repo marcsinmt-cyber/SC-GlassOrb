@@ -3,8 +3,9 @@
 A portable test build of the app: no installer, no version number. It is an unofficial fan-made
 tool, neither endorsed nor supported by RSI or CIG.
 
-This build **only displays**. It sends no action to the game; the controls on the panel show
-their state but do not react to a tap yet.
+The controls on the Flight page **send their action to the game with one tap**. Nothing is sent
+without a tap. Switch "Send actions to the game" off in the settings window to make the panel
+display only.
 
 ## Start
 
@@ -28,6 +29,18 @@ The panel never takes the keyboard focus. It has no close button: use the tray i
   passphrase there and press PASTE in the settings window. The passphrase is kept in the
   Windows Credential Manager, never in a file. The app connects only to this computer
   (127.0.0.1, port 2942 unless changed).
+
+## Tap actions
+
+- In the game options, "Game Telemetry Actions" must be on. Otherwise the top bar of the panel
+  shows NO ACTIONS.
+- A tap sends one action. The tile then shows the state the game reports, so a tile changes
+  only when the game has changed. A short flash means the game took the input.
+- When the game does not take the input, the tile shows why for a moment: BLOCKED (menu,
+  cutscene), TOO FAST (the game allows one per 200 ms), NOT NOW, N/A or FAILED.
+- A dashed tile is not switchable right now: outside the pilot seat, or because the game says
+  so. If the game says so, a tap is still sent and the game decides.
+- The simulator takes taps too, but its data does not react to them.
 
 ## Where settings are kept
 

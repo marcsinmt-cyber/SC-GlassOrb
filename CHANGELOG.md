@@ -19,5 +19,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Data sources: the game on this computer (passphrase kept in the Windows Credential Manager), a built-in demo flight with invented values, and replay of a recorded flight (`.sctcap`).
 - States for "no ship", "not connected", "data stale" (after 5 seconds without a frame) and "passphrase rejected".
 - GitHub Actions workflow that tests the app and builds a portable development EXE.
+- Tap actions on the Flight page (development build): the nine flight controls, the four power controls, GIMBALS, PIP, STAGGER and quantum ENGAGE send their game action with one tap. The tile keeps showing the state the game reports; a short flash shows that the game took the input, and a word shows why it did not (BLOCKED, TOO FAST, NOT NOW, N/A, FAILED).
+- Action gateway: the only place that sends a game action. One tap sends at most one request and never repeats it. Nothing is sent without a tap, with "Send actions to the game" switched off, for an action the game does not offer, without a ship or outside the pilot seat. Automated licence guard tests cover these rules.
+- Setting "Send actions to the game" (on by default). Switched off, the panel only displays.
+
+### Changed
+
+- Flight page: taps on the controls now send actions; the top bar shows TAP ACTIONS, DISPLAY ONLY or NO ACTIONS instead of always DISPLAY ONLY.
 
 No version has been released yet.
