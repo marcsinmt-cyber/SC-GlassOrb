@@ -106,13 +106,13 @@
     }
   }
   /* The game did not take the input: the reason stands in place of the state for a moment. */
-  .refused {
+  .tile.refused {
     --bc: var(--warn);
   }
-  .refused .answer {
+  .tile.refused .answer {
     color: var(--warn);
   }
-  .s .answer {
+  .tile.s .answer {
     font-size: 21px;
   }
   .m {
