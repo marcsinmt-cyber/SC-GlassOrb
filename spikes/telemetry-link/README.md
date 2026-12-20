@@ -42,8 +42,9 @@ Needs Windows 10 or 11 (64-bit) with WebView2, which is part of both.
 | Area | Meaning |
 |---|---|
 | **1 Connection** | *Connected*: frames arrive. *No connection*: nothing answers (game not running, or Game Telemetry off); the tool keeps trying by itself. *Passphrase refused*: disconnect, copy the passphrase again, connect. |
-| Rate | Frames per second over the last two seconds. The game sends about 20. |
-| Missing frames | Gaps in the frame numbers of the game: frames it did not send, or frames skipped because several arrived at once (the SDK hands on only the newest). A few are normal. |
+| Rate | Frames per second over the last two seconds. The game sends about 19 to 20. |
+| Longest pause | The longest time between two frames since the connection was made. The game pauses for one to two seconds after a quantum jump. |
+| Repeated frames | Frames with the same frame number as the one before: the game sent its state again without having advanced. |
 | Connection lost | How often an established connection broke. The tool reconnects by itself. |
 | **2 Live data** | Values as the SDK's field catalog formats them. A value that is a word or on/off turns amber for a moment when it changes. |
 | Lamps | Dim = nominal, dark = off, amber = minor, red = major, blinking as the game reports it. |

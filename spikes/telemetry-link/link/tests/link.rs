@@ -44,11 +44,11 @@ async fn wait_for(link: &TelemetryLink, what: &str, ready: impl Fn(&Snapshot) ->
         }
         assert!(
             tokio::time::Instant::now() < deadline,
-            "never saw: {what}. Last state: {} {} · {} frames, {} missing · log: {:?}",
+            "never saw: {what}. Last state: {} {} · {} frames, {} repeated · log: {:?}",
             snapshot.status,
             snapshot.detail,
             snapshot.frames,
-            snapshot.gaps,
+            snapshot.repeats,
             snapshot.log
         );
         tokio::time::sleep(Duration::from_millis(10)).await;
@@ -91,10 +91,10 @@ async fn connects_reads_frames_and_lists_actions() {
     assert_eq!(link.snapshot().status, "idle");
 }
 
-/// The SDK hands on only the newest frame. When frames arrive in a burst, the panel must end
-/// up on the newest one, and the skipped ones must be counted as missing, not lost track of.
+/// The SDK hands on only the newest frame. When frames arrive in a burst, some are skipped,
+/// and the panel must end up on the newest one.
 #[tokio::test]
-async fn a_burst_ends_on_the_newest_frame_and_counts_skipped_ones_as_missing() {
+async fn a_burst_of_frames_ends_on_the_newest_one() {
     const SENT: u64 = 100;
     let mut frames = simulator::flight();
     frames.truncate(SENT as usize);
@@ -112,13 +112,8 @@ async fn a_burst_ends_on_the_newest_frame_and_counts_skipped_ones_as_missing() {
 
     let snapshot = wait_for(&link, "the newest frame counted", |s| s.sequence == Some(SENT)).await;
     assert_eq!(snapshot.values, newest, "the panel shows the newest frame");
-    assert!(snapshot.frames >= 1);
-    assert!(
-        snapshot.frames + snapshot.gaps <= SENT,
-        "{} received + {} missing is more than the {SENT} sent",
-        snapshot.frames,
-        snapshot.gaps
-    );
+    assert!((1..=SENT).contains(&snapshot.frames), "{} frames counted", snapshot.frames);
+    assert_eq!(snapshot.repeats, 0, "no frame number came twice");
     link.disconnect().await;
 }
 

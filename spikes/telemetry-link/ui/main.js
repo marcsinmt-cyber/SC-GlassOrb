@@ -81,7 +81,8 @@ function render(s) {
 
   $("st-frames").textContent = s.frames.toLocaleString("en-US");
   $("st-rate").textContent = s.rate == null ? "–" : s.rate.toFixed(1) + " Hz";
-  $("st-gaps").textContent = s.gaps.toLocaleString("en-US");
+  $("st-pause").textContent = s.longestPauseMs == null ? "–" : s.longestPauseMs < 1000 ? `${s.longestPauseMs} ms` : `${(s.longestPauseMs / 1000).toFixed(1)} s`;
+  $("st-repeats").textContent = s.repeats.toLocaleString("en-US");
   $("st-time").textContent = fmtDuration(s.connectedMs);
   $("st-drops").textContent = s.drops;
 
@@ -245,7 +246,7 @@ function demoInvoke(cmd) {
     ].map(([name, category, holdable]) => ({ name, category, holdable: !!holdable })),
     snapshot: {
       active: true, status: "connected", detail: "127.0.0.1:2942",
-      frames: 4812, rate: 20.0, gaps: 0, connectedMs: 241000, drops: 0,
+      frames: 4812, rate: 19.2, repeats: 3, longestPauseMs: 1100, connectedMs: 241000, drops: 0,
       values: [
         ["game_state", "Game", "IN GAME"], ["veh_name", "Ship", "Aurora Mk II"],
         ["veh_manufacturer", "Manufacturer", "RSI"], ["veh_type", "Type", "SPACESHIP"],

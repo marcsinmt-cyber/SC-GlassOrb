@@ -121,10 +121,13 @@ pub struct Snapshot {
     pub frames: u64,
     /// Frames per second over the last two seconds.
     pub rate: Option<f64>,
-    /// Frames missing by the sequence numbers of the game: not sent, or skipped because several
-    /// arrived at once and the SDK hands on only the newest.
-    pub gaps: u64,
-    /// The sequence number of the last frame counted.
+    /// Frames that carried the same sequence number as the one before: the game sent its state
+    /// again without having advanced (seen around the end of a quantum jump).
+    pub repeats: u64,
+    /// The longest time between two frames since the connection was made.
+    pub longest_pause_ms: Option<u64>,
+    /// The sequence number of the last frame counted. The game's numbers advance by about 3 to
+    /// 4 per frame, so they order frames but do not count them.
     pub sequence: Option<u64>,
     pub connected_ms: Option<u64>,
     /// How often an established connection was lost.
@@ -197,8 +200,10 @@ struct Shared {
     rejected: bool,
 
     frames: u64,
-    gaps: u64,
+    repeats: u64,
     last_sequence: Option<u64>,
+    last_arrival: Option<Instant>,
+    longest_pause: Option<Duration>,
     arrivals: VecDeque<Instant>,
     connected_since: Option<Instant>,
     drops: u32,
@@ -526,7 +531,8 @@ impl TelemetryLink {
             detail,
             frames: shared.frames,
             rate: shared.rate(now),
-            gaps: shared.gaps,
+            repeats: shared.repeats,
+            longest_pause_ms: shared.longest_pause.map(|pause| pause.as_millis() as u64),
             sequence: shared.last_sequence,
             connected_ms: shared
                 .connected_since
@@ -565,7 +571,15 @@ impl TelemetryLink {
             "  Rate: {}",
             snapshot.rate.map_or_else(|| "-".to_owned(), |rate| format!("{rate:.1} Hz"))
         ));
-        line(format!("  Missing frames: {}", snapshot.gaps));
+        line(format!(
+            "  Longest pause between two frames: {}",
+            snapshot.longest_pause_ms.map_or_else(|| "-".to_owned(), |ms| format!("{ms} ms"))
+        ));
+        line(format!("  Repeated frames (same frame number again): {}", snapshot.repeats));
+        line(format!(
+            "  Last frame number: {}",
+            snapshot.sequence.map_or_else(|| "-".to_owned(), |sequence| sequence.to_string())
+        ));
         line(format!("  Connection lost: {}", snapshot.drops));
         line(String::new());
         line("LIVE DATA (LAST FRAME RECEIVED)".to_owned());
@@ -626,8 +640,11 @@ async fn pump(mut receivers: stream::Receivers, shared: Arc<Mutex<Shared>>) {
                 let mut shared = lock(&shared);
                 match frame {
                     Some(frame) => shared.on_frame(&frame, Instant::now()),
-                    // A new session starts its sequence numbers anew.
-                    None => shared.last_sequence = None,
+                    // The session ended: the time until the next one is not a pause in the stream.
+                    None => {
+                        shared.last_sequence = None;
+                        shared.last_arrival = None;
+                    }
                 }
             }
             changed = receivers.status.changed() => {
@@ -661,8 +678,10 @@ impl Shared {
         self.last_logged_error = None;
         self.was_connected = false;
         self.frames = 0;
-        self.gaps = 0;
+        self.repeats = 0;
         self.last_sequence = None;
+        self.last_arrival = None;
+        self.longest_pause = None;
         self.arrivals.clear();
         self.connected_since = None;
         self.drops = 0;
@@ -759,14 +778,23 @@ impl Shared {
     fn on_frame(&mut self, frame: &TelemetryStreamResponse, now: Instant) {
         self.frames += 1;
 
+        // The game's sequence number is not a frame count: against the live game it advances by
+        // about 3 to 4 per frame and stands still while the game hangs. So it cannot tell
+        // whether a frame is missing; it only shows when the same state was sent again.
         if let Some(header) = frame.header.as_ref() {
-            if let Some(last) = self.last_sequence {
-                if header.sequence > last + 1 {
-                    self.gaps += header.sequence - last - 1;
-                }
+            if self.last_sequence == Some(header.sequence) {
+                self.repeats += 1;
             }
             self.last_sequence = Some(header.sequence);
         }
+
+        if let Some(previous) = self.last_arrival {
+            let pause = now.saturating_duration_since(previous);
+            if self.longest_pause.is_none_or(|longest| pause > longest) {
+                self.longest_pause = Some(pause);
+            }
+        }
+        self.last_arrival = Some(now);
 
         self.arrivals.push_back(now);
         while self
@@ -1003,13 +1031,18 @@ mod tests {
     }
 
     #[test]
-    fn missing_sequence_numbers_are_counted() {
+    fn repeated_frames_and_the_longest_pause_are_noted() {
         let mut shared = Shared::default();
         let frames = simulator::flight();
-        let now = Instant::now();
-        shared.on_frame(&frames[0], now);
-        shared.on_frame(&frames[1], now);
-        shared.on_frame(&frames[5], now); // 3 frames skipped
-        assert_eq!((shared.frames, shared.gaps), (3, 3));
+        let start = Instant::now();
+        shared.on_frame(&frames[0], start);
+        shared.on_frame(&frames[1], start + Duration::from_millis(50));
+        // The live game's numbers jump by 3 or 4 per frame: that is not a missing frame.
+        shared.on_frame(&frames[5], start + Duration::from_millis(100));
+        // The same frame again after a long pause, as the game does after a quantum jump.
+        shared.on_frame(&frames[5], start + Duration::from_millis(2100));
+        assert_eq!(shared.frames, 4);
+        assert_eq!(shared.repeats, 1);
+        assert_eq!(shared.longest_pause, Some(Duration::from_millis(2000)));
     }
 }
