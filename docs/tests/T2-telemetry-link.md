@@ -160,7 +160,7 @@ Counted as passed: the questions of section 1 are answered. C5–C7 would have t
 | Answer time | `TriggerGameAction` answered after 0–12 ms. |
 | Reaction in the data | Lights 26–56 ms after the request, landing gear 81–88 ms. |
 | Focus | Actions work while the game is not the active window. |
-| `MAP_INACTIVE` | The first two `v_lights` (13 s after connecting) were refused with `MAP_INACTIVE`; 65 s later the same action worked. The answer means that the group of key bindings the action belongs to is not active, for example outside the pilot seat. What the situation was has to come from Martin. The app must show such an answer on the control and must not repeat the request. |
+| `MAP_INACTIVE` | The first two `v_lights` (13 s after connecting) were refused with `MAP_INACTIVE`; 65 s later the same action worked. The answer means that the group of key bindings the action belongs to is not active, for example outside the pilot seat. Martin confirmed (2026-12-20) that he had left the pilot seat for a moment, so the game refuses flight actions outside the seat with this answer. The app must show such an answer on the control and must not repeat the request. |
 | `…_on` actions | `v_lights_on` answered `OK` four times and changed the data only the first time, because the lights were already on afterwards. `OK` means "accepted", not "something changed". |
 | Actions without data | `mobiglas`, `v_starmap` and `visor_wipe` answer `OK`, and no on/off or state value of the field catalog shows their effect. A control for such an action cannot show a state. |
 | Outside the seat | From the "leave seat" event to the "enter seat" event (117 s) the `vehicle` and `weapons` data is absent; `actor` and `game` continue. All ship values show "no data" then. |
@@ -177,5 +177,5 @@ Counted as passed: the questions of section 1 are answered. C5–C7 would have t
 - "Data is stale" must be judged by the time since the last frame, not by frame numbers, and the limit must be above 2 s so that the end of a quantum jump does not raise it (StarDeck uses 5 s).
 - A control shows the state from the data, which follows an action within about 0.1 s. It does not switch its own picture on the tap.
 - The recording is the first entry of the capture library for the simulator mode: it holds quantum travel, a landing, leaving and entering the seat, power changes, hits and a missile warning.
-- Open question for Martin: the situation at the two `MAP_INACTIVE` answers.
+- Answered by Martin (2026-12-20): at the two `MAP_INACTIVE` answers he was not in the pilot seat.
 
