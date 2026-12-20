@@ -280,6 +280,18 @@ The graphical concept itself (mockups, style per manufacturer) is Phase 2.
 
 **Captures:** the hub gets a "record session" function for development. Capture files contain player name, balance and location, so they stay out of any public repository.
 
+### Result of technical test 2 (2026-12-20)
+
+Reading telemetry and sending actions with the SDK crates inside a Tauri 2 app works against the mock server and against the live game. Details: [test plan T2](../tests/T2-telemetry-link.md), section 6. What the hub design takes from it:
+
+- The SDK hands on only the newest frame; frames that arrive at once are skipped. Right for a display, so the hub reads state, not a frame history.
+- The game sends about 19 frames per second. `header.sequence` advances by 3 or 4 per frame and cannot count frames. After a quantum jump the stream pauses for up to 2 s. "Stale" is judged by the time since the last frame, with a limit above 2 s.
+- An action is answered within about 10 ms and shows in the data within about 0.1 s. Controls show the state from the data.
+- Actions work while the game is not the active window.
+- `OK` means the game accepted the action, not that something changed. `MAP_INACTIVE` and the other refusals are shown on the control and never retried.
+- Outside the pilot seat there is no ship data at all; every page needs a "no ship" state.
+- The first real recording (18 minutes, RSI Constellation, quantum travel, landing, combat) is in the project files under `captures/` and replays through the mock server.
+
 ---
 
 ## 9. Versions, releases and patch days

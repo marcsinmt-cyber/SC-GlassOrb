@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>GlassOrb Telemetry Test</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="orb"></span>GLASSORB TELEMETRY TEST <small>technical test 2 · spike · <span id="build">–</span></small></div>
+  <div class="head-right">
+    <span id="window-note" class="dim"></span>
+    <button id="btn-report" class="btn small">Save report</button>
+    <button id="btn-close" class="btn small danger">Close</button>
+  </div>
+</header>
+
+<main>
+  <section class="col">
+    <h2>1 Connection</h2>
+    <div class="pair">
+      <button class="btn source" data-source="simulator"><b>Simulator</b><span>SDK mock server, no game needed</span></button>
+      <button class="btn source" data-source="game"><b>Star Citizen</b><span>running game on this PC</span></button>
+    </div>
+    <div id="game-fields" class="fields">
+      <label for="port">Port</label>
+      <div class="row"><span class="fixed">127.0.0.1 :</span><input id="port" type="text" inputmode="numeric" value="2942" spellcheck="false" autocomplete="off"></div>
+      <label for="pass">Passphrase</label>
+      <div class="row">
+        <input id="pass" type="password" placeholder="paste from the game options" spellcheck="false" autocomplete="off">
+        <button id="btn-paste" class="btn small">Paste</button>
+      </div>
+    </div>
+    <button id="btn-connect" class="btn wide">Connect</button>
+    <div class="status" id="status-box"><span>Status</span><b id="status">Not connected</b><em id="status-detail"></em></div>
+    <table class="stats">
+      <tr><td>Frames received</td><td id="st-frames">0</td></tr>
+      <tr><td>Rate</td><td id="st-rate">–</td></tr>
+      <tr><td>Longest pause</td><td id="st-pause">–</td></tr>
+      <tr><td>Repeated frames</td><td id="st-repeats">0</td></tr>
+      <tr><td>Connected for</td><td id="st-time">–</td></tr>
+      <tr><td>Connection lost</td><td id="st-drops">0</td></tr>
+    </table>
+    <p class="hint grow-top">Passphrase: in the game under <b>Options › Comms, FOIP, VR &amp; Head Tracking</b>. It is kept in memory only and never written to a file.</p>
+  </section>
+
+  <section class="col">
+    <h2>2 Live data · read</h2>
+    <div id="values" class="values"></div>
+    <div id="lamps" class="lamps"></div>
+    <p class="hint">Values and texts come from the SDK field catalog. “—” means the game sends no data for the field right now.</p>
+  </section>
+
+  <section class="col">
+    <h2>3 Action · write</h2>
+    <div class="row between"><span class="hint">Actions offered by the game: <b id="action-count">–</b></span>
+      <input id="filter" type="text" placeholder="filter" spellcheck="false" autocomplete="off"></div>
+    <ul id="actions" class="actions"></ul>
+    <button id="btn-send" class="btn send" disabled><span class="label">SEND ONCE</span><span id="send-name" class="value">–</span></button>
+    <div class="row between hint"><span>Key that sends it while the game is active:</span>
+      <select id="hotkey"><option value="">off</option><option value="Pause">Pause</option><option value="ScrollLock">Scroll Lock</option><option value="Control+Shift+F12">Ctrl+Shift+F12</option></select></div>
+    <div class="result" id="result"><span>Last result</span><b id="result-status">–</b><em id="result-detail"></em></div>
+    <p class="hint">Sent <b id="ct-sent">0</b> · OK <b id="ct-ok">0</b> · not OK <b id="ct-refused">0</b><span id="sim-count-wrap"> · simulator received <b id="ct-sim">0</b></span></p>
+  </section>
+
+  <section class="col">
+    <h2>4 Recording &amp; log</h2>
+    <div class="row between">
+      <button id="btn-capture" class="btn small" disabled>Start recording</button>
+      <span class="hint" id="capture-info">not recording</span>
+    </div>
+    <p class="hint">Records the data stream to a file next to the EXE, for later replay in the simulator. Player name and aUEC balance are removed before writing.</p>
+    <ol id="log" class="log"></ol>
+  </section>
+</main>
+<script src="main.js"></script>
+</body>
+</html>
