@@ -326,7 +326,7 @@ Build from `main` after pull request 7 (tap actions on the Flight page), on Mart
 Build of pull request 9 (Quantum and Landing pages, page tabs), on Martin's gaming PC with the live game.
 
 - Everything works except DOOR LOCK: the tabs, the new controls (NAV MODE, SCM MODE, QUANTUM NAV, STARMAP, ATC, loading area, docking request, DOORS) and the displays of both pages.
-- DOOR LOCK does not work. Recorded as bug B-001 in `docs/backlog/BUGS.md`; the cause is being narrowed down.
+- DOOR LOCK does not work (RSI Constellation Mk V): either the game took the tap and nothing changed, or the doors locked and the tile did not follow. Recorded as bug B-001 in `docs/backlog/BUGS.md`, to be looked at later.
 
 ---
 
