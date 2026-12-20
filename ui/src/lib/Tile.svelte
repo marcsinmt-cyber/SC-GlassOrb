@@ -44,11 +44,13 @@
   );
   let refused = $derived(feedback !== null && feedback.word !== null);
   let long = $derived(size === 'm' && Math.max(...label.split(' ').map((word) => word.length)) >= 9);
+  // A long state word (UNLOCKED, RETRACTING) gets a smaller size, so it stays inside the tile.
+  let longState = $derived(size === 'm' && (control?.text.length ?? 0) > 7);
 </script>
 
 <button
   type="button"
-  class={["tile cut", size, look, { lit: control?.on && kind === 'toggle', long, sent: feedback?.word === null, refused }]}
+  class={["tile cut", size, look, { lit: control?.on && kind === 'toggle', long, longState, sent: feedback?.word === null, refused }]}
   disabled={!tappable}
   aria-label="{label}: {control?.text ?? 'not available'}"
   title={feedback?.message}
@@ -158,6 +160,9 @@
   }
   .m .state {
     font-size: 30px;
+  }
+  .m.longState .state {
+    font-size: 24px;
   }
   .s .state {
     font-size: 24px;

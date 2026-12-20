@@ -7,9 +7,12 @@
 //! What the recorded flight of 2026-12-20 taught us about the data is noted at each rule below.
 
 use sc_telemetry_proto::v1::{
-    countermeasures::CountermeasureType, vehicle_annunciator::AnnunciatorState, ActorCrewRole,
-    ActorLocomotionState, Availability, QuantumTravelState, TelemetryStreamResponse,
-    VehicleComponentDeploymentState, VehicleMasterMode, VehicleState, WeaponsFrame,
+    countermeasures::CountermeasureType,
+    vehicle_annunciator::AnnunciatorState,
+    vehicle_door_state::{DoorLockState, DoorOpenState},
+    ActorCrewRole, ActorLocomotionState, ActorOperatorMode, ActorState, Availability, LocationName,
+    QuantumTravelState, TelemetryStreamResponse, VehicleComponentDeploymentState,
+    VehicleMasterMode, VehicleState, WeaponsFrame,
 };
 use serde::Serialize;
 
@@ -22,13 +25,14 @@ pub const LAMP_CODES: [&str; 10] = [
     "PWR", "WPN", "THR", "SHLD", "COOL", "QDRV", "RADR", "PROX", "HIT", "MISL",
 ];
 
-/// Everything the Flight page shows for one frame.
+/// Everything the pages of the panel show for one frame.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PanelState {
     /// The vehicle the player sits in, or `None` on foot and in menus.
     pub ship: Option<Ship>,
     pub crew: Crew,
+    pub place: Place,
     pub controls: Controls,
     pub flight: Flight,
     pub shields: Shields,
@@ -55,6 +59,19 @@ pub struct Crew {
     pub location: Option<String>,
 }
 
+/// Where the player is and which law applies there (Landing page).
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Place {
+    /// Outermost first, as the game names it, for example `Stanton System`, `Stanton`,
+    /// `microTech`. Empty while the game does not know the location.
+    pub path: Vec<String>,
+    /// The law jurisdiction as the HUD names it; `None` outside any.
+    pub jurisdiction: Option<String>,
+    /// Inside an armistice zone. `None` while the game sends no location.
+    pub armistice: Option<bool>,
+}
+
 /// One control tile: the state the game reports for it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -68,8 +85,11 @@ pub struct Control {
     pub switchable: bool,
 }
 
-/// The controls of the Flight page. `None`: the game sends no state for it (no vehicle, or the
-/// ship has no such system).
+/// The controls of the pages. `None`: the game sends no state for it (no vehicle, or the ship has
+/// no such system).
+///
+/// Some actions have no data field that shows their effect (technical test 2: `v_starmap`). Their
+/// tile shows `TAP` while the player sits in a ship, and never an on or off state.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Controls {
@@ -89,6 +109,18 @@ pub struct Controls {
     pub gimbals: Option<Control>,
     pub pip: Option<Control>,
     pub stagger: Option<Control>,
+    /// Master mode NAV: `ON` once the ship is in it, `SPOOLING` while it changes into it.
+    pub nav_mode: Option<Control>,
+    pub scm_mode: Option<Control>,
+    /// The seat is in quantum navigation mode (`actor.state.operator_mode`).
+    pub quantum_nav: Option<Control>,
+    pub starmap: Option<Control>,
+    pub atc_request: Option<Control>,
+    pub loading_area: Option<Control>,
+    pub docking_request: Option<Control>,
+    /// All doors of the ship: `OPEN`, `CLOSED`, or a dash when the game reports neither.
+    pub doors: Option<Control>,
+    pub door_lock: Option<Control>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -187,13 +219,15 @@ impl PanelState {
     pub fn from_frame(frame: &TelemetryStreamResponse) -> Self {
         let vehicle = frame.vehicle.as_ref().and_then(|v| v.state.as_ref());
         let weapons = frame.weapons.as_ref();
+        let actor = frame.actor.as_ref().and_then(|a| a.state.as_ref());
         Self {
             ship: vehicle.map(|v| Ship {
                 name: v.name.clone(),
                 manufacturer: v.manufacturer.clone(),
             }),
-            crew: crew(frame),
-            controls: controls(vehicle, weapons),
+            crew: crew(actor),
+            place: actor.map(place).unwrap_or_default(),
+            controls: controls(vehicle, weapons, actor),
             flight: vehicle.map(flight).unwrap_or_default(),
             shields: vehicle.map(shields).unwrap_or_default(),
             quantum: vehicle.map(quantum).unwrap_or_default(),
@@ -203,8 +237,8 @@ impl PanelState {
     }
 }
 
-fn crew(frame: &TelemetryStreamResponse) -> Crew {
-    let Some(state) = frame.actor.as_ref().and_then(|a| a.state.as_ref()) else {
+fn crew(actor: Option<&ActorState>) -> Crew {
+    let Some(state) = actor else {
         return Crew::default();
     };
     Crew {
@@ -226,6 +260,18 @@ fn crew(frame: &TelemetryStreamResponse) -> Crew {
             .and_then(|l| l.hierarchy.last())
             .map(|name| name.display_name.clone())
             .filter(|name| !name.is_empty()),
+    }
+}
+
+fn place(state: &ActorState) -> Place {
+    let Some(location) = state.location.as_ref() else {
+        return Place::default();
+    };
+    let name = |n: &LocationName| Some(n.display_name.clone()).filter(|n| !n.is_empty());
+    Place {
+        path: location.hierarchy.iter().filter_map(name).collect(),
+        jurisdiction: location.jurisdiction.as_ref().and_then(name),
+        armistice: Some(location.armistice_zone),
     }
 }
 
@@ -259,10 +305,52 @@ fn deployment(state: Option<i32>, retracted: &'static str, deployed: &'static st
     Some(Control { text, on, switchable: true })
 }
 
-fn controls(vehicle: Option<&VehicleState>, weapons: Option<&WeaponsFrame>) -> Controls {
+/// A tile for an action without a data field: it can only say that a tap sends it.
+fn press() -> Option<Control> {
+    Some(Control { text: "TAP", on: false, switchable: true })
+}
+
+/// One master mode tile. Recording: the mode changes at once and `spooled` follows about 0.3 s
+/// later, so `SPOOLING` shows only briefly.
+fn master_mode(mode: VehicleMasterMode, spooled: bool, tile: VehicleMasterMode) -> Control {
+    match (mode == tile, spooled) {
+        (true, true) => on_off(true),
+        (true, false) => Control { text: "SPOOLING", on: true, switchable: true },
+        (false, _) => on_off(false),
+    }
+}
+
+fn controls(vehicle: Option<&VehicleState>, weapons: Option<&WeaponsFrame>, actor: Option<&ActorState>) -> Controls {
     let mut out = Controls::default();
     if let Some(v) = vehicle {
         out.lights = Some(on_off(v.lights_enabled));
+        out.starmap = press();
+        out.atc_request = press();
+        out.loading_area = press();
+        out.docking_request = press();
+        if let Some(mode) = v.master_mode.as_ref() {
+            let current = mode.mode();
+            if current != VehicleMasterMode::Unspecified {
+                out.nav_mode = Some(master_mode(current, mode.spooled, VehicleMasterMode::Navigation));
+                out.scm_mode = Some(master_mode(current, mode.spooled, VehicleMasterMode::Scm));
+            }
+        }
+        // The operator mode is only set while seated; the recording shows it in every seat it has.
+        if let Some(seat) = actor.and_then(|a| a.operator_mode.map(|_| a.operator_mode())) {
+            out.quantum_nav = Some(on_off(seat == ActorOperatorMode::QuantumNavigation));
+        }
+        if let Some(doors) = v.doors.as_ref() {
+            out.doors = Some(match doors.open_state() {
+                DoorOpenState::Opened => Control { text: "OPEN", on: true, switchable: true },
+                DoorOpenState::Closed => Control { text: "CLOSED", on: false, switchable: true },
+                DoorOpenState::Unspecified => Control { text: "—", on: false, switchable: true },
+            });
+            out.door_lock = Some(match doors.lock_state() {
+                DoorLockState::Locked => Control { text: "LOCKED", on: true, switchable: true },
+                DoorLockState::Unlocked => Control { text: "UNLOCKED", on: false, switchable: true },
+                DoorLockState::Unspecified => Control { text: "—", on: false, switchable: true },
+            });
+        }
         if let Some(flight) = v.flight.as_ref() {
             if let Some(state) = flight.state.as_ref() {
                 out.gear = deployment(state.gear, "UP", "DOWN");

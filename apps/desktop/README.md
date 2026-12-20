@@ -41,6 +41,24 @@ The panel never takes the keyboard focus. It has no close button: use the tray i
 - A dashed tile is not switchable right now: outside the pilot seat, or because the game says
   so. If the game says so, a tap is still sent and the game decides.
 - The simulator takes taps too, but its data does not react to them.
+- STARMAP, ATC REQUEST, LOADING AREA and DOCKING REQ show TAP: the game reports no state for
+  them, so the panel cannot show whether they did something. NAV MODE and SCM MODE set the
+  mode; a tap on the mode the ship is already in changes nothing.
+
+## Pages
+
+The tabs FLIGHT, QUANTUM and LANDING in the top bar change the page. Shields, power and the lamp
+row are the same on every page. A tab sends nothing to the game.
+
+To check in the game (development build):
+
+- QUANTUM NAV: does a second tap leave quantum navigation mode, or does it stay on?
+- ENGAGE on the Quantum page: "Waiting for calibration" until the drive is calibrated, then filled.
+  The game names the destination only once the jump starts (aligning), so DESTINATION shows a
+  dash while the drive calibrates.
+- DOORS and DOOR LOCK switch all doors and follow the game; ATC REQUEST and LOADING AREA at a
+  station or outpost; DOCKING REQ near a station.
+- LOCATION: place, jurisdiction and armistice zone as in the game's HUD.
 
 ## Where settings are kept
 
@@ -56,5 +74,6 @@ cargo build --release -p sc-glassorb  # the app (Windows)
 ```
 
 In the browser, `npm run dev` in `ui/` shows the panel with a fixture:
-`http://127.0.0.1:5173/?fixture=demo-nav` (also `demo-scm`, `demo-hit`), and the settings window
+`http://127.0.0.1:5173/?fixture=demo-nav` (also `demo-scm`, `demo-hit`, `demo-landing`, `demo-pad`;
+change the page with the tabs), and the settings window
 at `/settings.html?fixture=settings-demo`.

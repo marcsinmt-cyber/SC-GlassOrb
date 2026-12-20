@@ -11,7 +11,10 @@ use glassorb_hub_core::panel::{Control, PanelState, LAMP_CODES};
 use glassorb_hub_core::{demo, Link, LinkState, Source};
 use sc_telemetry_mock::{capture, MockServer};
 use sc_telemetry_proto::v1::{
-    vehicle_annunciator::AnnunciatorState, Availability, TelemetryStreamResponse, VehicleState,
+    vehicle_annunciator::AnnunciatorState,
+    vehicle_door_state::{DoorLockState, DoorOpenState},
+    ActorOperatorMode, ActorState, Availability, TelemetryStreamResponse, VehicleDoorState,
+    VehicleMasterMode, VehicleState,
 };
 
 const WAIT: Duration = Duration::from_secs(15);
@@ -24,6 +27,14 @@ fn demo_frame(seconds: f32) -> TelemetryStreamResponse {
 
 fn vehicle(frame: &mut TelemetryStreamResponse) -> &mut VehicleState {
     frame.vehicle.as_mut().and_then(|v| v.state.as_mut()).expect("the demo flight has a ship")
+}
+
+fn actor(frame: &mut TelemetryStreamResponse) -> &mut ActorState {
+    frame.actor.as_mut().and_then(|a| a.state.as_mut()).expect("the demo flight has an actor")
+}
+
+fn text(control: Option<Control>) -> Option<&'static str> {
+    control.map(|c| c.text)
 }
 
 async fn wait_for(link: &Link, what: &str, ready: impl Fn(&LinkState) -> bool) -> LinkState {
@@ -129,6 +140,94 @@ fn gear_shows_every_deployment_state() {
 }
 
 #[test]
+fn master_mode_tiles_show_the_mode_and_its_spooling() {
+    let mut frame = demo_frame(40.0);
+    let controls = PanelState::from_frame(&frame).controls;
+    assert_eq!(controls.nav_mode, Some(Control { text: "ON", on: true, switchable: true }));
+    assert_eq!(controls.scm_mode, Some(Control { text: "OFF", on: false, switchable: true }));
+
+    let mode = vehicle(&mut frame).master_mode.as_mut().unwrap();
+    mode.mode = VehicleMasterMode::Scm.into();
+    mode.spooled = false;
+    let controls = PanelState::from_frame(&frame).controls;
+    assert_eq!(text(controls.nav_mode), Some("OFF"));
+    assert_eq!(controls.scm_mode, Some(Control { text: "SPOOLING", on: true, switchable: true }));
+
+    vehicle(&mut frame).master_mode = None;
+    let controls = PanelState::from_frame(&frame).controls;
+    assert_eq!((controls.nav_mode, controls.scm_mode), (None, None), "a ship without master modes");
+}
+
+#[test]
+fn quantum_nav_follows_the_operator_mode_of_the_seat() {
+    let mut frame = demo_frame(40.0);
+    assert_eq!(text(PanelState::from_frame(&frame).controls.quantum_nav), Some("ON"));
+    actor(&mut frame).operator_mode = Some(ActorOperatorMode::Flight.into());
+    assert_eq!(text(PanelState::from_frame(&frame).controls.quantum_nav), Some("OFF"));
+    actor(&mut frame).operator_mode = None;
+    assert_eq!(PanelState::from_frame(&frame).controls.quantum_nav, None, "not seated: no state");
+}
+
+#[test]
+fn doors_and_lock_show_what_the_game_reports() {
+    let mut frame = demo_frame(1.0);
+    let controls = PanelState::from_frame(&frame).controls;
+    assert_eq!(controls.doors, Some(Control { text: "OPEN", on: true, switchable: true }));
+    assert_eq!(controls.door_lock, Some(Control { text: "UNLOCKED", on: false, switchable: true }));
+
+    let controls = PanelState::from_frame(&demo_frame(40.0)).controls;
+    assert_eq!(controls.doors, Some(Control { text: "CLOSED", on: false, switchable: true }));
+    assert_eq!(controls.door_lock, Some(Control { text: "LOCKED", on: true, switchable: true }));
+
+    vehicle(&mut frame).doors = Some(VehicleDoorState {
+        open_state: DoorOpenState::Unspecified.into(),
+        lock_state: DoorLockState::Unspecified.into(),
+    });
+    let controls = PanelState::from_frame(&frame).controls;
+    assert_eq!(text(controls.doors), Some("—"), "neither open nor closed is not shown as closed");
+    assert_eq!(text(controls.door_lock), Some("—"));
+
+    vehicle(&mut frame).doors = None;
+    let controls = PanelState::from_frame(&frame).controls;
+    assert_eq!((controls.doors, controls.door_lock), (None, None), "a ship without doors");
+}
+
+#[test]
+fn actions_without_data_show_tap_in_a_ship_only() {
+    let controls = PanelState::from_frame(&demo_frame(40.0)).controls;
+    for control in [controls.starmap, controls.atc_request, controls.loading_area, controls.docking_request] {
+        assert_eq!(control, Some(Control { text: "TAP", on: false, switchable: true }));
+    }
+    let mut frame = demo_frame(40.0);
+    frame.vehicle = None;
+    let controls = PanelState::from_frame(&frame).controls;
+    assert!(controls.starmap.is_none() && controls.atc_request.is_none() && controls.doors.is_none());
+    assert!(controls.nav_mode.is_none() && controls.quantum_nav.is_none());
+}
+
+#[test]
+fn place_has_the_path_the_law_and_the_armistice_zone() {
+    let state = PanelState::from_frame(&demo_frame(1.0));
+    assert_eq!(state.place.path, ["Simulator System", "Demo Planet", "Demo Field"]);
+    assert_eq!(state.place.jurisdiction.as_deref(), Some("Demo Authority"));
+    assert_eq!(state.place.armistice, Some(true));
+    assert_eq!(PanelState::from_frame(&demo_frame(40.0)).place.armistice, Some(false));
+
+    let mut frame = demo_frame(1.0);
+    let location = actor(&mut frame).location.as_mut().unwrap();
+    location.jurisdiction = None;
+    location.hierarchy[1].display_name.clear();
+    let place = PanelState::from_frame(&frame).place;
+    assert_eq!(place.path, ["Simulator System", "Demo Field"], "an empty name is left out");
+    assert_eq!(place.jurisdiction, None);
+
+    actor(&mut frame).location = None;
+    let place = PanelState::from_frame(&frame).place;
+    assert!(place.path.is_empty());
+    assert_eq!(place.armistice, None, "no location: the zone is unknown, not open");
+}
+
+#[test]
 fn power_tile_follows_the_power_plants_not_the_weapons() {
     let mut frame = demo_frame(12.0);
     vehicle(&mut frame).power.as_mut().unwrap().weapons = false;
@@ -162,6 +261,10 @@ fn the_state_serialises_with_the_names_the_ui_reads() {
     assert!(json["controls"]["speedLimiter"]["switchable"].is_boolean());
     assert!(json["quantum"]["etaSeconds"].is_null());
     assert_eq!(json["lamps"][0]["code"], "PWR");
+    assert!(json["controls"]["doorLock"]["text"].is_string());
+    assert!(json["controls"]["quantumNav"]["on"].is_boolean());
+    assert!(json["place"]["path"].is_array());
+    assert!(json["place"]["armistice"].is_boolean());
 }
 
 // ---------------------------------------------------------------- link

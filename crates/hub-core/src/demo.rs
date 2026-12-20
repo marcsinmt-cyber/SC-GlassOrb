@@ -13,9 +13,11 @@ use sc_telemetry_proto::v1::{
     Countermeasures, FrameHeader, GameFrame, GameState, Gauge, LocationName, QuantumTravelState,
     TelemetryStreamResponse, VehicleAnnunciator, VehicleComponentDeploymentState, VehicleFlight,
     VehicleFlightInstruments, VehicleFlightSettings, VehicleFlightState, VehicleFrame,
-    VehicleMasterMode, VehicleMasterModeState, VehiclePowerState, VehicleQuantumTravel,
-    VehicleShields, VehicleState, VehicleThrusterBoost, VehicleType, WeaponsFrame, WeaponsSettings,
+    VehicleDoorState, VehicleMasterMode, VehicleMasterModeState, VehiclePowerState,
+    VehicleQuantumTravel, VehicleShields, VehicleState, VehicleThrusterBoost, VehicleType,
+    WeaponsFrame, WeaponsSettings,
 };
+use sc_telemetry_proto::v1::vehicle_door_state::{DoorLockState, DoorOpenState};
 
 /// The game sends a frame about every 50 ms.
 pub const INTERVAL: Duration = Duration::from_millis(50);
@@ -39,8 +41,9 @@ fn setting(active: bool) -> Option<Availability> {
 fn frame(index: u64) -> TelemetryStreamResponse {
     let t = index as f32 * INTERVAL.as_secs_f32();
 
-    // Phases, in seconds: 0 on the pad · 4 take-off · 24 NAV · 30 calibrated · 34 jump ·
-    // 54 arrival and cooldown · 60 SCM · 62 descent · 84 gear down · 88 landed.
+    // Phases, in seconds: 0 on the pad, doors open · 3 doors closed and locked · 4 take-off ·
+    // 8 out of the armistice zone · 24 NAV · 30 calibrated · 34 jump · 54 arrival and cooldown ·
+    // 60 SCM · 62 descent · 80 armistice zone · 84 gear down · 88 landed · 89 doors unlocked.
     let nav = (24.0..60.0).contains(&t);
     let in_space = (30.0..62.0).contains(&t);
     let jumping = (34.0..54.0).contains(&t);
@@ -175,6 +178,10 @@ fn frame(index: u64) -> TelemetryStreamResponse {
             spooled: !(24.0..25.0).contains(&t) && !(60.0..61.0).contains(&t),
         }),
         quantum_travel: Some(quantum),
+        doors: Some(VehicleDoorState {
+            open_state: if t < 3.0 { DoorOpenState::Opened } else { DoorOpenState::Closed }.into(),
+            lock_state: if (3.0..89.0).contains(&t) { DoorLockState::Locked } else { DoorLockState::Unlocked }.into(),
+        }),
         ..VehicleState::default()
     };
 
@@ -196,14 +203,16 @@ fn frame(index: u64) -> TelemetryStreamResponse {
             locomotion: ActorLocomotionState::Seated.into(),
             crew_role: ActorCrewRole::Pilot.into(),
             seat_name: "Pilot".to_owned(),
-            operator_mode: Some(ActorOperatorMode::Flight.into()),
+            // As in the recording: the seat is in quantum navigation mode while in NAV.
+            operator_mode: Some(if nav { ActorOperatorMode::QuantumNavigation } else { ActorOperatorMode::Flight }.into()),
             location: Some(ActorLocation {
                 hierarchy: vec![
                     LocationName { id: "sim_system".to_owned(), display_name: "Simulator System".to_owned() },
+                    LocationName { id: "sim_planet".to_owned(), display_name: "Demo Planet".to_owned() },
                     LocationName { id: "sim_field".to_owned(), display_name: "Demo Field".to_owned() },
                 ],
-                jurisdiction: None,
-                armistice_zone: false,
+                jurisdiction: Some(LocationName { id: "sim_law".to_owned(), display_name: "Demo Authority".to_owned() }),
+                armistice_zone: !(8.0..80.0).contains(&t),
             }),
             player_name: "Simulator".to_owned(),
             ..ActorState::default()

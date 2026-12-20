@@ -17,6 +17,15 @@
     "locomotion": "SEATED",
     "location": "Demo Field"
    },
+   "place": {
+    "path": [
+     "Simulator System",
+     "Demo Planet",
+     "Demo Field"
+    ],
+    "jurisdiction": "Demo Authority",
+    "armistice": false
+   },
    "controls": {
     "gear": {
      "text": "UP",
@@ -96,6 +105,51 @@
     "stagger": {
      "text": "OFF",
      "on": false,
+     "switchable": true
+    },
+    "navMode": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "scmMode": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "quantumNav": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "starmap": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    },
+    "atcRequest": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    },
+    "loadingArea": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    },
+    "dockingRequest": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    },
+    "doors": {
+     "text": "CLOSED",
+     "on": false,
+     "switchable": true
+    },
+    "doorLock": {
+     "text": "LOCKED",
+     "on": true,
      "switchable": true
     }
    },
@@ -212,7 +266,16 @@
     "gimbals",
     "pip",
     "stagger",
-    "quantumEngage"
+    "quantumEngage",
+    "navMode",
+    "scmMode",
+    "quantumNav",
+    "starmap",
+    "atcRequest",
+    "loadingArea",
+    "dockingRequest",
+    "doors",
+    "doorLock"
    ]
   }
  }

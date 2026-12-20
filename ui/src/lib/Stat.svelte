@@ -9,7 +9,7 @@
 <div class="stat">
   <span class="label">{label}</span>
   <span class={["value num", tone, { empty }]} style:font-size="{size}px">
-    {value.text}{#if value.unit && !empty}<span class="unit" style:font-size="{Math.max(16, Math.floor(size * 0.45))}px">{value.unit}</span>{/if}
+    {#if empty && size >= 64}<span class="bigdash">{DASH}</span>{:else}{value.text}{/if}{#if value.unit && !empty}<span class="unit" style:font-size="{Math.max(16, Math.floor(size * 0.45))}px">{value.unit}</span>{/if}
   </span>
 </div>
 
@@ -33,6 +33,11 @@
   }
   .empty {
     color: var(--dim);
+  }
+  /* A full-size dash in a large reading looks like a bar; half size keeps the line height. */
+  .bigdash {
+    font-size: 0.5em;
+    vertical-align: 0.3em;
   }
   .warn {
     color: var(--warn);
