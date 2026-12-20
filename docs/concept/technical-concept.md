@@ -304,6 +304,15 @@ Read from the 20,979 frames of that recording while building the Flight page. `c
 - "Stale" is raised after 5 s without a frame, so the pause after a quantum jump does not raise it.
 - Simulator: a recording that repeats ends its stream and the SDK reconnects within about 1 s; the panel keeps the last frame meanwhile.
 
+### First run of the development build in the game (Martin, 2026-12-20)
+
+Build from `main` after pull request 5, on Martin's gaming PC with the live game.
+
+- The app works with the game: the Flight page shows the live data.
+- The panel was moved to the right screen with the "Panel display" setting.
+- Clicking the panel: nothing unusual noticed. The build has no tap areas yet, so the focus behaviour of a tap is judged with the controls (step 4) and the touch test run B.
+- Away from a planet the panel shows no heading, and Martin finds that sensible. The rule (heading only while an altitude is present) stays. What value the game itself sends there was not looked at in this run.
+
 ---
 
 ## 9. Versions, releases and patch days
