@@ -267,7 +267,7 @@ async fn without_a_ship_a_tap_sends_nothing() {
         s.conn.state == "live" && s.actions.status == "on"
     })
     .await;
-    for control in PILOT_CONTROLS.into_iter().chain([ControlId::MiningMode, ControlId::Jettison, ControlId::Scan]) {
+    for control in PILOT_CONTROLS.into_iter().chain([ControlId::MiningMode, ControlId::Jettison, ControlId::FocusUp]) {
         assert!(!state.actions.tappable.contains(&control), "{control:?}");
     }
     let result = link.tap(ControlId::Lights, PlayerInput::Tap).await;
@@ -328,11 +328,11 @@ async fn jettisoning_the_cargo_needs_the_held_tile() {
 async fn a_held_action_is_held_by_the_game_when_the_game_lists_it_holdable() {
     let mock = game(steady_flight()).list_actions(ListActions::Ok(actions::simulator_actions())).start().await;
     let link = connect_ready(&mock).await;
-    for control in [ControlId::RadarPing, ControlId::Scan, ControlId::Lights] {
+    for control in [ControlId::PushToTalk, ControlId::RadarPing, ControlId::Lights] {
         assert_eq!(link.tap(control, PlayerInput::Tap).await.outcome, Outcome::Sent, "{control:?}");
     }
-    assert_eq!(requests(&mock).await, ["v_invoke_ping", "v_scanning_trigger_scan", "v_lights"]);
-    assert_eq!(mock.counters().trigger_holds, [Some(2000), Some(3000), None], "one request each, held by the game");
+    assert_eq!(requests(&mock).await, ["foip_pushtotalk_proximity", "v_invoke_ping", "v_lights"]);
+    assert_eq!(mock.counters().trigger_holds, [Some(5000), None, None], "one request each, push to talk held by the game");
     link.stop().await;
 }
 
@@ -340,8 +340,8 @@ async fn a_held_action_is_held_by_the_game_when_the_game_lists_it_holdable() {
 async fn a_held_action_is_a_plain_tap_when_the_game_does_not_list_it_holdable() {
     let mock = game(steady_flight()).start().await;
     let link = connect_ready(&mock).await;
-    assert_eq!(link.tap(ControlId::RadarPing, PlayerInput::Tap).await.outcome, Outcome::Sent);
-    assert_eq!(requests(&mock).await, ["v_invoke_ping"]);
+    assert_eq!(link.tap(ControlId::PushToTalk, PlayerInput::Tap).await.outcome, Outcome::Sent);
+    assert_eq!(requests(&mock).await, ["foip_pushtotalk_proximity"]);
     assert_eq!(mock.counters().trigger_holds, [None]);
     link.stop().await;
 }

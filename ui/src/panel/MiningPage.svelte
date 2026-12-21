@@ -1,6 +1,7 @@
 <script lang="ts">
   // Mining page (board "Layout A · Mining page"): mining controls on the left, the flight
-  // instruments in the centre, scanning in the lower right. The API has no mining telemetry, so
+  // instruments in the centre, scan focus in the lower right (no SCAN tile: Martin, PR 12 review,
+  // the game scans on a held left mouse button). The API has no mining telemetry, so
   // apart from the mining and scan modes of the seat the tiles are momentary (TAP).
   import Section from '../lib/Section.svelte';
   import type { PanelState } from '../lib/types';
@@ -23,7 +24,6 @@
     { key: 'lights', label: 'LIGHTS', icon: 'lights' },
   ];
   const SCANNING: ControlItem[] = [
-    { key: 'scan', label: 'SCAN', icon: 'scan', kind: 'press', state: 'seatPress' },
     { key: 'focusDown', label: 'FOCUS −', icon: 'focusDown', kind: 'press', state: 'seatPress' },
     { key: 'focusUp', label: 'FOCUS +', icon: 'focusUp', kind: 'press', state: 'seatPress' },
   ];

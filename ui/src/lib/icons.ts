@@ -34,7 +34,6 @@ export const ICONS = {
   module: '<path d="M12 3l7 4v10l-7 4-7-4V7zM12 9v6M9 12h6"/>',
   jettison: '<rect x="6" y="3" width="12" height="9"/><path d="M12 15v6M8.5 17.5L12 21l3.5-3.5"/>',
   scanMode: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12h8"/>',
-  scan: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12h8"/>',
   radarPing: '<circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="9"/>',
   focusUp: '<circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7.5 10h5M10 7.5v5"/>',
   focusDown: '<circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7.5 10h5"/>',

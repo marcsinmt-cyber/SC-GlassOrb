@@ -1,5 +1,6 @@
 <script lang="ts">
-  // A titled row of three small tiles for the lower right of a page (SCANNING, BEAM).
+  // A titled row of small tiles for the lower right of a page (SCANNING, BEAM); the tiles share
+  // the width.
   import Section from '../lib/Section.svelte';
   import ControlTile from './ControlTile.svelte';
   import type { ControlItem, Deck } from './deck';
@@ -8,7 +9,7 @@
 </script>
 
 <Section {title}>
-  <div class="grid3">
+  <div class="row" style:--n={items.length}>
     {#each items as item (item.key)}
       <ControlTile {item} {deck} size="s" />
     {/each}
@@ -16,11 +17,11 @@
 </Section>
 
 <style>
-  .grid3 {
+  .row {
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
     gap: 10px;
   }
 </style>

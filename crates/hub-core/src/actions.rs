@@ -71,7 +71,6 @@ pub enum ControlId {
     Jettison,
     // Scanning (Mining page)
     ScanMode,
-    Scan,
     RadarPing,
     FocusDown,
     FocusUp,
@@ -147,7 +146,7 @@ enum Seat {
 impl ControlId {
     /// Every control: the Flight page, then what the Quantum, Landing, Mining, Salvage and On foot
     /// pages add.
-    pub const ALL: [ControlId; 89] = [
+    pub const ALL: [ControlId; 88] = [
         ControlId::Gear,
         ControlId::Vtol,
         ControlId::Lights,
@@ -181,7 +180,6 @@ impl ControlId {
         ControlId::Module3,
         ControlId::Jettison,
         ControlId::ScanMode,
-        ControlId::Scan,
         ControlId::RadarPing,
         ControlId::FocusDown,
         ControlId::FocusUp,
@@ -284,7 +282,6 @@ impl ControlId {
             ControlId::Module3 => ("v_mining_use_consumable3", "spaceship_mining"),
             ControlId::Jettison => ("v_jettison_volatile_cargo", "spaceship_mining"),
             ControlId::ScanMode => ("v_set_scan_mode", "seat_general"),
-            ControlId::Scan => ("v_scanning_trigger_scan", "spaceship_scanning"),
             ControlId::RadarPing => ("v_invoke_ping", "spaceship_radar"),
             ControlId::FocusDown => ("v_dec_scan_focus_level", "spaceship_scanning"),
             ControlId::FocusUp => ("v_inc_scan_focus_level", "spaceship_scanning"),
@@ -351,10 +348,9 @@ impl ControlId {
     /// the screen cannot be passed on as a held key: a tap sends at once and the game holds the
     /// key this long (Martin's choice of a fixed hold time). Starting values, to be checked in the
     /// game. Sent only when the game's own list marks the action holdable; otherwise a plain tap.
+    /// Radar ping is a plain tap (Martin, PR 12 review: "its a tap action").
     pub fn hold_ms(self) -> Option<u32> {
         match self {
-            ControlId::RadarPing => Some(2000),
-            ControlId::Scan => Some(3000),
             ControlId::PushToTalk => Some(5000),
             _ => None,
         }
@@ -375,7 +371,6 @@ impl ControlId {
             | ControlId::Module3
             | ControlId::Jettison
             | ControlId::ScanMode
-            | ControlId::Scan
             | ControlId::RadarPing
             | ControlId::FocusDown
             | ControlId::FocusUp

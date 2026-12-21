@@ -134,7 +134,7 @@ export type ControlId =
   | Exclude<ControlKey, 'seatPress' | 'playerPress'>
   | 'quantumEngage'
   | 'laserType' | 'module1' | 'module2' | 'module3' | 'jettison'
-  | 'scan' | 'radarPing' | 'focusDown' | 'focusUp'
+  | 'radarPing' | 'focusDown' | 'focusUp'
   | 'salvageGimbal' | 'salvageResetGimbal' | 'salvageFocusLeft' | 'salvageFocusAll' | 'salvageFocusRight'
   | 'fracture' | 'disintegrate' | 'salvageModifier' | 'spacingDown' | 'spacingUp' | 'spacingAxis'
   | 'mobiglas' | 'helmet' | 'flashlight' | 'inventory' | 'visorWipe' | 'pushToTalk'
