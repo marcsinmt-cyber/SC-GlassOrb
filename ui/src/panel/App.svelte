@@ -10,6 +10,7 @@
   import Stat from '../lib/Stat.svelte';
   import { getInfo, IDLE, openSettings, tapControl, watchState } from '../lib/backend';
   import { DASH, percent, versionLabel } from '../lib/format';
+  import { modelFor } from '../lib/shipModels';
   import { feedbackFor, FLASH_MS, WORD_MS, type Feedback } from '../lib/taps';
   import type { ControlId, LinkState } from '../lib/types';
   import ConnChip from './ConnChip.svelte';
@@ -82,6 +83,8 @@
   );
   let shipName = $derived(panel.ship ? panel.ship.name.toUpperCase() : (panel.crew.location ?? DASH).toUpperCase());
 
+  // Own greybox top view of the ship in the shield overview, when there is one for this class name.
+  let shipModel = $derived(modelFor(panel.ship?.className));
   let shieldPct = $derived(percent(panel.shields.level));
   let faces = $derived(
     FACES.map((name, index) => {
@@ -157,7 +160,7 @@
             {:else}<Chip text={shieldPct === null ? DASH : `${shieldPct} %`} />{/if}
           {/snippet}
           <div class="shieldbody">
-            <ShieldDiagram faces={panel.shields.faces} powered={panel.shields.powered} />
+            <ShieldDiagram faces={panel.shields.faces} powered={panel.shields.powered} model={shipModel} />
             <div class="faces">
               {#each faces as face (face.name)}
                 <Stat label={face.name} value={face.value} size={32} tone={face.tone} />

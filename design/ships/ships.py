@@ -1,0 +1,579 @@
+"""SC GlassOrb - greybox ship models for the shield overview (idea I-023).
+
+Each ship is our own coarse blockout made from simple shapes (boxes, extruded outlines,
+cylinders) in this script. Proportions were judged by eye from a top-view reference chart;
+nothing was traced, extracted or copied, and no game meshes, textures, markings or logos are used
+(Star Citizen Developer Terms: no game artwork).
+
+Coordinates: metres, +Y = nose, +X = right (starboard) seen from above, +Z = up.
+
+Run:  blendenv/bin/python ships.py <out_dir> [ship_id ...]
+Writes per ship <id>-top.png (orthographic top view, nose up, transparent background)
+and <id>-persp.png (3/4 view for reviewing the model). SHIP_SAMPLES (default 48) sets
+the Cycles sample count, SHIP_SAVE_BLEND=1 also saves <id>.blend, SHIP_SHADED_TOP=0 skips the shaded top view.
+Also writes <id>-fill.png and <id>-lines.png: white masks of the flat look C (see flat_masks).
+"""
+import math, os, sys
+import bpy
+import bmesh  # after bpy: the bpy module provides it
+from mathutils import Vector
+
+OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
+WANTED = sys.argv[2:]
+SAMPLES = int(os.environ.get('SHIP_SAMPLES', '48'))
+os.makedirs(OUT, exist_ok=True)
+
+
+# ---------- materials ----------
+def mat(name, rgb, rough=0.55, metal=0.0):
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = (*rgb, 1)
+    b.inputs['Roughness'].default_value = rough
+    b.inputs['Metallic'].default_value = metal
+    return m
+
+
+def materials():
+    return {
+        'hull': mat('hull', (0.50, 0.49, 0.56), 0.5),      # main plates, light grey with a lavender cast
+        'dark': mat('dark', (0.26, 0.26, 0.31), 0.6),      # pods, recesses, trim
+        'glass': mat('glass', (0.02, 0.02, 0.035), 0.1),   # canopy
+        'nozzle': mat('nozzle', (0.10, 0.10, 0.12), 0.7),  # engine nozzles, barrels
+    }
+
+
+# ---------- shape helpers ----------
+def _finish(o, m, bevel, segments=2):
+    o.data.materials.append(m)
+    for p in o.data.polygons:
+        p.use_smooth = False
+    if bevel > 0:
+        b = o.modifiers.new('bevel', 'BEVEL')
+        b.width = bevel
+        b.segments = segments
+        b.limit_method = 'ANGLE'
+        b.angle_limit = math.radians(35)
+        b.harden_normals = False
+    return o
+
+
+def _link(name, bm):
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def prism(name, outline, z0, z1, m, bevel=0.4, top_inset=0.0, ridge=None):
+    """Plan-view outline (list of (x, y)) extruded from z0 to z1.
+    top_inset shrinks the top face towards the centre line x = 0 so the sides slope.
+    ridge lifts the top face's points on x = 0 to this height, which folds the top
+    into two planes along the centre line (outline must be symmetric, see mirror_x)."""
+    bm = bmesh.new()
+    low = [bm.verts.new((x, y, z0)) for x, y in outline]
+    high = [bm.verts.new((x * (1 - top_inset), y, z1)) for x, y in outline]
+    bm.faces.new(list(reversed(low)))
+    top = bm.faces.new(high)
+    n = len(outline)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((low[i], low[j], high[j], high[i]))
+    if ridge is not None:
+        centre = [v for v in high if abs(v.co.x) < 1e-6]
+        if len(centre) >= 2:
+            ends = sorted(centre, key=lambda v: v.co.y)
+            bmesh.ops.connect_verts(bm, verts=[ends[0], ends[-1]])
+        for v in centre:
+            v.co.z = ridge
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return _finish(_link(name, bm), m, bevel)
+
+
+def mirror_x(outline_right):
+    """Outline given for the right half (x >= 0) from nose to tail; returns the full symmetric outline."""
+    left = [(-x, y) for x, y in reversed(outline_right) if x > 1e-6]
+    return list(outline_right) + left
+
+
+def box(name, center, size, m, bevel=0.3, rot=(0, 0, 0)):
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co = Vector((v.co.x * size[0], v.co.y * size[1], v.co.z * size[2]))
+    o = _link(name, bm)
+    o.location = center
+    o.rotation_euler = [math.radians(a) for a in rot]
+    return _finish(o, m, bevel)
+
+
+def cyl(name, center, radius, length, m, axis='Y', verts=16, bevel=0.1):
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=verts, radius1=radius, radius2=radius, depth=length)
+    o = _link(name, bm)
+    o.location = center
+    if axis == 'Y':
+        o.rotation_euler = (math.radians(90), 0, 0)
+    elif axis == 'X':
+        o.rotation_euler = (0, math.radians(90), 0)
+    _finish(o, m, bevel, 1)
+    for p in o.data.polygons:
+        p.use_smooth = True
+    return o
+
+
+def sphere(name, center, radius, m, squash=1.0):
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=12, radius=radius)
+    for v in bm.verts:
+        v.co.z *= squash
+    o = _link(name, bm)
+    o.location = center
+    o.data.materials.append(m)
+    for p in o.data.polygons:
+        p.use_smooth = True
+    return o
+
+
+# ---------- ships ----------
+def rsi_constellation_mk5_centaurus(M):
+    """RSI Constellation Mk V Centaurus, 82.5 m. Blunt nose with canopy, arrowhead main hull,
+    two engine pods with side blocks at the rear, centre spine, two canted tail fins."""
+    # forward fuselage, nose and canopy
+    nose = mirror_x([(0, 41.0), (3.2, 40.8), (4.6, 39.4), (5.6, 35.5), (7.4, 33.0), (8.4, 27.0), (8.4, 24.0), (0, 24.0)])
+    prism('nose', nose, 0.0, 4.4, M['hull'], bevel=0.6, top_inset=0.2, ridge=5.2)
+    prism('canopy', mirror_x([(0, 40.4), (2.6, 40.1), (3.8, 38.6), (4.2, 35.6), (0, 34.6)]), 3.6, 5.3, M['glass'], bevel=0.4, top_inset=0.3, ridge=5.8)
+    # arrowhead main hull
+    wedge = mirror_x([(0, 28.0), (7.8, 27.0), (10.6, 22.0), (18.2, -7.0), (17.0, -10.5), (8.0, -12.0), (0, -12.0)])
+    prism('wedge', wedge, 0.3, 5.0, M['hull'], bevel=0.5, top_inset=0.12, ridge=6.6)
+    # raised centre spine with a turret blister, darker deck panels either side
+    prism('spine', mirror_x([(0, 24.0), (3.0, 23.0), (4.2, 18.0), (5.0, -6.0), (0, -6.0)]), 5.4, 7.8, M['dark'], bevel=0.35, top_inset=0.2, ridge=8.2)
+    sphere('turret', (0, 13.0, 8.2), 2.1, M['hull'], squash=0.7)
+    for s in (1, -1):
+        prism(f'deck_{s}', [(s * 7.6, 16.0), (s * 13.5, -4.0), (s * 7.6, -6.0)], 4.6, 6.0, M['dark'], bevel=0.25)
+    # rear centre body between the pods
+    prism('aft_body', mirror_x([(0, -6.0), (7.0, -6.0), (7.0, -31.0), (5.5, -34.0), (0, -34.0)]), 0.3, 6.4, M['hull'], bevel=0.45, top_inset=0.15, ridge=7.0)
+    box('exhaust', (0, -34.8, 3.2), (9.0, 1.8, 4.0), M['nozzle'], bevel=0.2)
+    for s in (1, -1):
+        side = 'R' if s > 0 else 'L'
+        # engine pods with outward blocks
+        box(f'pod_{side}', (s * 13.4, -22.0, 3.0), (10.4, 28.0, 6.8), M['dark'], bevel=0.7)
+        box(f'pod_top_{side}', (s * 13.4, -20.0, 6.8), (7.0, 20.0, 1.6), M['hull'], bevel=0.4)
+        box(f'pod_block_{side}', (s * 20.2, -17.5, 4.0), (5.2, 10.5, 4.4), M['hull'], bevel=0.5)
+        cyl(f'pod_nozzle_{side}', (s * 13.4, -36.6, 3.0), 3.0, 1.8, M['nozzle'])
+        # tail fins: long thin plates swept outwards to the rear, tilted up
+        box(f'fin_{side}', (s * 9.2, -37.0, 6.9), (3.0, 10.0, 0.7), M['hull'], bevel=0.2, rot=(0, s * -20, s * 33))
+        # forward-facing barrels on the hull edge
+        cyl(f'gun_front_{side}', (s * 8.7, 28.5, 2.0), 0.35, 4.0, M['nozzle'], verts=10)
+        cyl(f'gun_wing_{side}', (s * 14.0, 8.0, 2.4), 0.35, 4.0, M['nozzle'], verts=10)
+    return {'length': 82.5, 'span': 46.0}
+
+
+def plate(name, outline, z0, z1, m, bevel=0.2):
+    """Flat part with an arbitrary (not mirrored) plan outline."""
+    return prism(name, outline, z0, z1, m, bevel=bevel)
+
+
+def sides(fn):
+    """Call fn(s, side) for the right (s = 1) and left (s = -1) side."""
+    for s, side in ((1, 'R'), (-1, 'L')):
+        fn(s, side)
+
+
+def rsi_zeus_mk2_cl(M):
+    """RSI Zeus Mk II CL, 46 m. Arrowhead hull, wing tips swept back past the engines, twin engines."""
+    prism('hull', mirror_x([(0, 23.0), (1.2, 22.4), (4.2, 19.0), (9.4, -2.0), (11.4, -8.0), (14.6, -12.5), (16.6, -16.5),
+                            (16.8, -20.5), (14.4, -21.0), (9.6, -17.0), (6.6, -18.0), (6.0, -23.0), (0, -23.0)]),
+          0.0, 3.0, M['hull'], bevel=0.3, top_inset=0.1, ridge=4.6)
+    prism('spine', mirror_x([(0, 19.0), (1.6, 18.0), (3.0, 8.0), (3.6, -14.0), (0, -15.0)]), 3.0, 5.4, M['dark'], bevel=0.25, ridge=6.0)
+    prism('canopy', mirror_x([(0, 17.4), (1.3, 16.4), (1.8, 11.5), (0, 11.0)]), 4.6, 6.2, M['glass'], bevel=0.2, top_inset=0.3, ridge=6.6)
+
+    def side(s, n):
+        plate(f'bay_{n}', [(s * 5.0, -2.0), (s * 9.0, -2.0), (s * 10.4, -9.0), (s * 5.0, -9.0)], 3.0, 3.8, M['dark'])
+        cyl(f'engine_{n}', (s * 3.4, -22.6, 1.6), 1.9, 2.0, M['nozzle'])
+        box(f'tipfin_{n}', (s * 15.6, -18.0, 3.2), (0.8, 6.0, 3.6), M['hull'], bevel=0.15, rot=(0, s * 14, 0))
+    sides(side)
+    return {'length': 46.0, 'span': 34.0}
+
+
+def rsi_meteor(M):
+    """RSI Meteor, 30 m. Narrow nose, wide mid body with forward gun booms, twin rear engines with fins."""
+    prism('fuselage', mirror_x([(0, 15.0), (1.3, 14.4), (2.2, 12.4), (3.6, 8.0), (4.2, 0.0), (3.8, -13.5), (2.4, -15.0), (0, -15.0)]),
+          0.0, 2.6, M['hull'], bevel=0.25, top_inset=0.15, ridge=3.6)
+    prism('canopy', mirror_x([(0, 12.6), (1.2, 11.6), (1.6, 7.6), (0, 7.2)]), 2.8, 3.8, M['glass'], bevel=0.15, top_inset=0.3, ridge=4.1)
+    prism('body', mirror_x([(0, 10.0), (6.4, 9.6), (8.3, 5.0), (8.3, 1.0), (5.6, -4.0), (5.2, -7.0), (0, -7.0)]),
+          0.4, 2.0, M['dark'], bevel=0.2, top_inset=0.05)
+
+    def side(s, n):
+        box(f'boom_{n}', (s * 6.6, 7.0, 1.6), (1.0, 9.0, 1.2), M['nozzle'], bevel=0.1)
+        box(f'pod_{n}', (s * 4.6, -10.0, 1.5), (3.0, 9.0, 2.6), M['hull'], bevel=0.3)
+        cyl(f'engine_{n}', (s * 4.6, -14.8, 1.5), 1.1, 1.2, M['nozzle'])
+        box(f'fin_{n}', (s * 7.0, -10.5, 1.6), (0.6, 6.0, 2.6), M['hull'], bevel=0.1, rot=(0, s * 28, s * -12))
+    sides(side)
+    return {'length': 30.0, 'span': 17.0}
+
+
+def rsi_mantis(M):
+    """RSI Mantis, 30 m. Narrow blunt snout, two big angular side plates, slim centre body,
+    a waist behind the plates, two separate engine pods with long struts at the rear."""
+    prism('snout', mirror_x([(0, 15.0), (1.3, 15.0), (2.4, 10.4), (2.6, 9.6), (0, 9.6)]), 0.6, 3.0, M['hull'], bevel=0.2, top_inset=0.2, ridge=3.6)
+    prism('canopy', mirror_x([(0, 14.0), (1.0, 13.9), (1.6, 11.4), (0, 11.0)]), 2.6, 3.7, M['glass'], bevel=0.15, top_inset=0.3, ridge=4.0)
+    prism('body', mirror_x([(0, 10.6), (2.6, 10.6), (3.0, 4.0), (3.0, -8.0), (2.4, -10.8), (0, -10.8)]), 0.0, 3.6, M['dark'], bevel=0.25, top_inset=0.12, ridge=4.4)
+    box('qed', (0, -1.0, 4.4), (3.4, 7.0, 1.6), M['hull'], bevel=0.2)
+
+    def side(s, n):
+        # big angular side plate, tilted up towards its outer edge
+        p = plate(f'plate_{n}', [(s * 2.8, 10.4), (s * 8.2, 6.0), (s * 8.5, 0.6), (s * 4.4, -2.8), (s * 2.8, -2.8)], 2.2, 3.0, M['hull'], bevel=0.15)
+        p.rotation_euler = (0, math.radians(s * -6), 0)
+        plate(f'plate_inner_{n}', [(s * 3.4, 8.6), (s * 6.4, 5.6), (s * 6.6, 1.4), (s * 4.4, -1.0), (s * 3.4, -1.0)], 3.0, 3.4, M['dark'], bevel=0.1)
+        # engine pod with an angled outer top corner, and a long landing strut inside it
+        plate(f'pod_{n}', [(s * 4.6, -6.0), (s * 7.4, -6.4), (s * 8.6, -8.6), (s * 8.4, -14.4), (s * 6.2, -15.0), (s * 4.6, -13.6)], 0.4, 3.4, M['dark'], bevel=0.25)
+        cyl(f'engine_{n}', (s * 6.6, -15.0, 1.9), 1.0, 1.0, M['nozzle'])
+        box(f'strut_{n}', (s * 3.7, -9.0, 0.8), (0.4, 12.0, 0.4), M['nozzle'], bevel=0.05)
+    sides(side)
+    cyl('engine_c', (0, -11.0, 1.8), 1.2, 1.0, M['nozzle'])
+    return {'length': 30.0, 'span': 17.0}
+
+
+def rsi_scorpius(M):
+    """RSI Scorpius, 24 m. Slim fuselage with twin nose guns, long wings swept back to the tail."""
+    prism('fuselage', mirror_x([(0, 12.0), (1.4, 11.6), (2.6, 7.0), (4.3, 2.0), (5.3, -4.0), (5.3, -11.0), (3.0, -12.0), (0, -12.0)]),
+          0.0, 2.4, M['hull'], bevel=0.2, top_inset=0.12, ridge=3.4)
+    prism('canopy', mirror_x([(0, 9.6), (1.1, 8.8), (1.5, 5.0), (0, 4.6)]), 2.6, 3.6, M['glass'], bevel=0.15, top_inset=0.3, ridge=3.9)
+
+    def side(s, n):
+        box(f'gun_{n}', (s * 1.7, 11.0, 1.4), (0.5, 3.6, 0.6), M['nozzle'], bevel=0.05)
+        plate(f'wing_{n}', [(s * 4.4, 1.4), (s * 14.6, -9.2), (s * 14.6, -12.0), (s * 4.6, -4.6)], 1.2, 1.9, M['hull'], bevel=0.15)
+        plate(f'wing_low_{n}', [(s * 5.2, -2.0), (s * 13.6, -10.6), (s * 13.6, -12.0), (s * 5.2, -6.0)], 0.2, 0.8, M['dark'], bevel=0.1)
+        cyl(f'engine_{n}', (s * 2.6, -12.2, 1.2), 1.0, 1.2, M['nozzle'])
+    sides(side)
+    return {'length': 24.0, 'span': 29.7}
+
+
+def rsi_aurora_mk1_cl(M):
+    """RSI Aurora Mk I CL, 18 m. Narrow cockpit nose, cargo boxes on both sides, single engine."""
+    prism('fuselage', mirror_x([(0, 9.0), (1.2, 7.6), (1.7, 4.0), (1.6, 1.6), (2.2, -6.0), (1.5, -9.0), (0, -9.0)]),
+          0.0, 1.8, M['hull'], bevel=0.12, top_inset=0.15, ridge=2.4)
+    prism('canopy', mirror_x([(0, 7.6), (0.9, 6.8), (1.2, 3.8), (0, 3.4)]), 1.7, 2.5, M['glass'], bevel=0.1, top_inset=0.3, ridge=2.7)
+    cyl('engine', (0, -9.2, 0.9), 0.9, 0.8, M['nozzle'])
+
+    def side(s, n):
+        plate(f'cargo_{n}', [(s * 1.8, 1.6), (s * 3.0, 1.6), (s * 3.9, -0.8), (s * 3.6, -7.4), (s * 2.0, -7.4)], 0.2, 1.7, M['dark'], bevel=0.12)
+    sides(side)
+    return {'length': 18.0, 'span': 8.0}
+
+
+def rsi_salvation(M):
+    """RSI Salvation, 14.5 m. Nearly rectangular low hull, small glass dome at the nose with two thin claws,
+    slim centre body, two long salvage beams crossing in an X on top, with heads at the rear ends."""
+    sphere('dome', (0, 6.2, 1.8), 1.1, M['glass'], squash=0.9)
+    box('body', (0, 1.4, 1.4), (2.2, 8.6, 2.0), M['dark'], bevel=0.25)
+    box('aft', (0, -3.8, 1.3), (3.2, 3.4, 1.8), M['hull'], bevel=0.25)
+    box('spine', (0, 1.0, 2.6), (1.2, 5.0, 0.6), M['hull'], bevel=0.1)
+    # the two beams: (-3.06, 5.8) to (4.3, -5.6) and its mirror, at different heights
+    length = math.hypot(7.36, 11.4)
+    angle = math.degrees(math.atan2(7.36, 11.4))
+    box('beam_a', (0.62, 0.1, 2.0), (2.0, length, 0.5), M['hull'], bevel=0.1, rot=(0, 0, angle))
+    box('beam_b', (-0.62, 0.1, 1.5), (2.0, length, 0.5), M['hull'], bevel=0.1, rot=(0, 0, -angle))
+    # low, nearly rectangular bulk under the beams; the beams read as an X on top of it
+    prism('bulk', mirror_x([(0, 6.0), (2.6, 6.0), (3.6, 4.6), (3.9, 1.0), (3.8, -2.0), (4.3, -4.2), (4.3, -5.8),
+                            (3.4, -7.0), (2.2, -7.25), (0, -7.25)]), 0.2, 1.3, M['dark'], bevel=0.15, ridge=1.5)
+
+    def side(s, n):
+        box(f'claw_{n}', (s * 2.9, 6.6, 2.0), (0.3, 1.8, 0.3), M['nozzle'], bevel=0.03, rot=(0, 0, s * 18))
+        box(f'head_{n}', (s * 3.9, -5.8, 1.2), (2.2, 2.6, 1.4), M['dark'], bevel=0.15, rot=(0, 0, s * angle))
+        cyl(f'engine_{n}', (s * 1.0, -5.6, 1.2), 0.6, 0.8, M['nozzle'])
+    sides(side)
+    return {'length': 14.5, 'span': 9.3}
+
+
+def rsi_ursa_rover(M):
+    """RSI Ursa Rover, 7.6 m ground vehicle. Box body, cab at the front, six wheels."""
+    prism('body', mirror_x([(0, 3.8), (1.4, 3.8), (1.8, 3.2), (1.8, -3.6), (1.4, -3.8), (0, -3.8)]), 0.5, 2.2, M['hull'], bevel=0.15, ridge=2.4)
+    prism('cab', mirror_x([(0, 3.4), (1.3, 3.3), (1.5, 1.6), (0, 1.5)]), 2.0, 2.9, M['glass'], bevel=0.1, top_inset=0.15, ridge=3.0)
+    box('roof', (0, -1.2, 2.5), (2.6, 4.4, 0.4), M['dark'], bevel=0.1)
+
+    def side(s, n):
+        for i, y in enumerate((2.6, -0.6, -2.8)):
+            box(f'wheel_{n}{i}', (s * 2.2, y, 0.6), (0.8, 1.4, 1.2), M['nozzle'], bevel=0.15)
+    sides(side)
+    return {'length': 7.6, 'span': 5.2}
+
+
+def rsi_skylark(M):
+    """RSI Skylark, 7 m. Small wedge with the canopy at the nose and two engines at the wide rear."""
+    prism('hull', mirror_x([(0, 3.5), (1.0, 3.3), (1.8, 1.2), (2.6, -0.8), (3.1, -3.0), (1.8, -3.5), (0, -3.5)]),
+          0.0, 1.4, M['hull'], bevel=0.1, top_inset=0.12, ridge=2.1)
+    prism('canopy', mirror_x([(0, 3.2), (0.8, 2.8), (1.1, 1.0), (0, 0.8)]), 1.3, 2.1, M['glass'], bevel=0.08, top_inset=0.3, ridge=2.3)
+
+    def side(s, n):
+        cyl(f'engine_{n}', (s * 1.3, -3.4, 0.8), 0.6, 0.6, M['nozzle'])
+        plate(f'intake_{n}', [(s * 1.6, 0.0), (s * 2.5, -1.0), (s * 2.6, -2.6), (s * 1.6, -2.6)], 1.2, 1.7, M['dark'], bevel=0.06)
+    sides(side)
+    return {'length': 7.0, 'span': 6.5}
+
+
+def _apollo_family(M, hermes=False):
+    """Shared hull of the Apollo and the Hermes: long rounded hull, rear nacelles on outriggers."""
+    L2 = 32.5
+    prism('hull', mirror_x([(0, L2), (5.0, 31.6), (9.4, 26.8), (12.4, 16.0), (14.2, 8.0), (14.2, 2.0), (12.4, -8.0),
+                            (11.2, -22.0), (8.6, -30.0), (4.0, -L2), (0, -L2)]), 0.0, 7.0, M['hull'], bevel=0.6, top_inset=0.15, ridge=9.0)
+    prism('canopy', mirror_x([(0, 32.0), (3.6, 31.2), (5.6, 28.6), (0, 27.8)]), 5.6, 8.0, M['glass'], bevel=0.3, top_inset=0.3, ridge=8.6)
+    prism('spine', mirror_x([(0, 22.0), (3.4, 20.0), (4.4, -24.0), (0, -25.0)]), 7.5, 10.4, M['dark'], bevel=0.4, ridge=10.8)
+    if hermes:
+        for i, y in enumerate((14.0, 8.0, 2.0)):
+            box(f'hatch_{i}', (0, y, 10.6), (5.0, 4.6, 0.8), M['hull'], bevel=0.2)
+    else:
+        box('medbay', (0, 11.0, 10.4), (4.6, 10.0, 0.8), M['glass'], bevel=0.2)
+    sphere('dome', (0, -6.0, 10.2), 2.6, M['hull'], squash=0.6)
+    reach = 24.0 if hermes else 26.0
+
+    def side(s, n):
+        box(f'outrigger_{n}', (s * 16.0, -14.5, 3.6), (8.0, 5.0, 3.0), M['dark'], bevel=0.3)
+        box(f'nacelle_{n}', (s * (reach - 3.0), -19.5, 4.0), (8.0, 17.0, 7.0), M['hull'], bevel=0.6)
+        box(f'nacelle_top_{n}', (s * (reach - 3.0), -17.0, 7.8), (5.0, 9.0, 1.2), M['dark'], bevel=0.2)
+        cyl(f'engine_{n}', (s * (reach - 3.0), -28.6, 4.0), 2.6, 1.6, M['nozzle'])
+        box(f'antenna_{n}', (s * (reach + 2.0), -24.0, 4.0), (0.6, 9.0, 0.6), M['nozzle'], bevel=0.05, rot=(0, 0, s * -28))
+        cyl(f'engine_c_{n}', (s * 4.6, -32.6, 3.4), 2.0, 1.2, M['nozzle'])
+    sides(side)
+
+
+def rsi_apollo_medivac(M):
+    """RSI Apollo Medivac, 64.5 m (Apollo family hull, glass roof over the medical bay)."""
+    _apollo_family(M)
+    return {'length': 64.5, 'span': 55.0}
+
+
+def rsi_hermes(M):
+    """RSI Hermes, 65 m (Apollo family hull, cargo hatches on the spine, shorter outriggers)."""
+    _apollo_family(M, hermes=True)
+    return {'length': 65.0, 'span': 53.2}
+
+
+def rsi_constellation_andromeda(M):
+    """RSI Constellation Andromeda, 61 m. Canopy nose with side wings, narrow neck, wide engine section."""
+    prism('fuselage', mirror_x([(0, 30.5), (1.8, 30.0), (4.6, 25.6), (4.8, 10.0), (5.8, 0.0), (7.2, -3.0), (7.2, -29.0), (5.0, -30.5), (0, -30.5)]),
+          0.0, 6.0, M['hull'], bevel=0.5, top_inset=0.15, ridge=7.6)
+    prism('canopy', mirror_x([(0, 30.2), (1.6, 29.8), (3.4, 26.6), (0, 26.0)]), 5.0, 7.0, M['glass'], bevel=0.3, top_inset=0.3, ridge=7.6)
+    box('top_deck', (0, -12.0, 7.4), (8.0, 22.0, 1.6), M['dark'], bevel=0.3)
+    sphere('turret', (0, -1.0, 7.6), 2.0, M['hull'], squash=0.6)
+
+    def side(s, n):
+        box(f'wing_{n}', (s * 7.0, 17.6, 2.8), (4.8, 12.0, 2.6), M['dark'], bevel=0.4)
+        box(f'pod_{n}', (s * 10.0, -15.0, 3.0), (5.4, 23.0, 5.6), M['hull'], bevel=0.5)
+        cyl(f'engine_out_{n}', (s * 10.2, -27.4, 3.0), 2.0, 1.6, M['nozzle'])
+        cyl(f'engine_in_{n}', (s * 4.6, -30.6, 3.0), 1.6, 1.2, M['nozzle'])
+    sides(side)
+    return {'length': 61.0, 'span': 26.4}
+
+
+def rsi_polaris(M):
+    """RSI Polaris, 155 m. Long flask-shaped hull, wide stern, large hangar roof, engine pods at the stern."""
+    prism('hull', mirror_x([(0, 77.5), (2.4, 77.0), (8.0, 64.6), (14.8, 51.7), (16.8, 38.8), (16.0, 30.0), (21.2, 13.0),
+                            (25.3, 0.0), (29.8, -13.0), (33.7, -26.0), (37.6, -38.8), (33.0, -46.0), (22.0, -54.0),
+                            (10.0, -66.0), (0, -68.0)]), 0.0, 14.0, M['hull'], bevel=1.2, top_inset=0.12, ridge=18.0)
+    prism('bridge', mirror_x([(0, 46.0), (4.6, 41.0), (6.4, 20.0), (6.4, 4.0), (0, 2.0)]), 16.0, 21.0, M['dark'], bevel=0.6, ridge=22.0)
+    prism('canopy', mirror_x([(0, 44.6), (3.0, 41.8), (3.6, 38.0), (0, 37.4)]), 20.0, 22.4, M['glass'], bevel=0.3, ridge=22.8)
+    box('hangar', (0, -20.0, 16.2), (26.0, 34.0, 1.2), M['dark'], bevel=0.4)
+    for i, y in enumerate((30.0, -48.0)):
+        sphere(f'turret_{i}', (0, y, 16.6), 3.0, M['hull'], squash=0.6)
+
+    def side(s, n):
+        box(f'torpedo_bay_{n}', (s * 13.0, 46.0, 10.0), (3.6, 14.0, 2.0), M['dark'], bevel=0.3)
+        box(f'pod_{n}', (s * 29.0, -62.0, 7.0), (12.0, 30.0, 12.0), M['hull'], bevel=1.0)
+        box(f'pod_top_{n}', (s * 29.0, -59.0, 13.6), (7.0, 18.0, 1.6), M['dark'], bevel=0.3)
+        for j, x in enumerate((25.8, 32.2)):
+            cyl(f'engine_{n}{j}', (s * x, -76.2, 7.0), 2.8, 2.0, M['nozzle'])
+        box(f'fin_{n}', (s * 19.0, 46.0, 12.0), (0.8, 10.0, 0.8), M['nozzle'], bevel=0.05, rot=(0, 0, s * 20))
+        sphere(f'turret_side_{n}', (s * 22.0, -8.0, 14.4), 2.4, M['hull'], squash=0.6)
+    sides(side)
+    return {'length': 155.0, 'span': 77.0}
+
+
+def rsi_galaxy(M):
+    """RSI Galaxy, 120 m. Long pointed bow, wide mid body with a module bay, four engine pods on rear arms."""
+    prism('hull', mirror_x([(0, 60.0), (2.4, 59.0), (7.4, 50.0), (10.5, 40.0), (13.5, 30.0), (19.7, 20.0), (22.6, 10.0),
+                            (25.5, 0.0), (30.6, -10.0), (29.5, -20.0), (24.0, -27.0), (20.0, -40.0), (20.0, -56.0),
+                            (15.0, -60.0), (0, -60.0)]), 0.0, 10.0, M['hull'], bevel=1.0, top_inset=0.1, ridge=13.0)
+    prism('canopy', mirror_x([(0, 32.0), (3.6, 29.6), (4.4, 23.0), (0, 22.0)]), 11.0, 14.0, M['glass'], bevel=0.3, top_inset=0.2, ridge=14.6)
+    box('module_bay', (0, -10.0, 12.4), (20.0, 26.0, 2.6), M['dark'], bevel=0.5)
+    box('aft_deck', (0, -44.0, 11.4), (14.0, 22.0, 1.8), M['dark'], bevel=0.4)
+
+    def side(s, n):
+        plate(f'strake_{n}', [(s * 3.0, 56.0), (s * 6.0, 50.0), (s * 14.0, 26.0), (s * 12.0, 26.0), (s * 4.6, 48.0)], 9.8, 11.0, M['dark'], bevel=0.2)
+        for j, y in enumerate((-36.0, -50.0)):
+            box(f'arm_{n}{j}', (s * 23.0, y, 4.0), (8.0, 3.0, 3.0), M['dark'], bevel=0.3)
+            box(f'pod_{n}{j}', (s * 28.4, y - 2.0, 4.6), (5.6, 11.0, 7.0), M['hull'], bevel=0.5)
+            cyl(f'engine_{n}{j}', (s * 28.4, y - 8.0, 4.6), 2.2, 1.4, M['nozzle'])
+    sides(side)
+    return {'length': 120.0, 'span': 62.9}
+
+
+def rsi_perseus(M):
+    """RSI Perseus, 100 m. Pointed bow, two large dorsal turrets, swept wings, twin engine pods at the stern."""
+    prism('hull', mirror_x([(0, 50.0), (4.0, 41.7), (6.8, 33.3), (10.5, 25.0), (12.5, 16.7), (16.0, 8.3), (16.4, 0.0),
+                            (14.7, -8.3), (15.0, -15.0), (12.0, -40.0), (8.0, -48.0), (0, -48.0)]),
+          0.0, 10.0, M['hull'], bevel=0.9, top_inset=0.12, ridge=13.0)
+    prism('canopy', mirror_x([(0, 30.0), (2.6, 27.6), (3.2, 22.0), (0, 21.2)]), 11.0, 13.6, M['glass'], bevel=0.3, top_inset=0.2, ridge=14.2)
+    sphere('turret_front', (0, 12.0, 13.0), 4.0, M['dark'], squash=0.55)
+    sphere('turret_rear', (0, -12.0, 13.0), 5.6, M['dark'], squash=0.5)
+    box('spine', (0, -30.0, 11.6), (8.0, 20.0, 2.4), M['dark'], bevel=0.4)
+
+    def side(s, n):
+        plate(f'wing_{n}', [(s * 14.6, -8.0), (s * 28.0, -25.0), (s * 27.0, -28.0), (s * 14.4, -22.0)], 4.0, 5.6, M['hull'], bevel=0.3)
+        box(f'pod_{n}', (s * 15.6, -40.0, 5.0), (8.0, 20.0, 9.0), M['hull'], bevel=0.7)
+        cyl(f'engine_{n}', (s * 15.6, -50.4, 5.0), 3.0, 1.6, M['nozzle'])
+        box(f'side_bay_{n}', (s * 13.2, 6.0, 7.0), (3.0, 16.0, 3.0), M['dark'], bevel=0.3)
+    sides(side)
+    return {'length': 100.0, 'span': 56.3}
+
+
+# Keys are the vehicle names the telemetry sends. Only RSI_Constellation_Mk5_Centaurus is confirmed
+# (Martin's recording, 2026-12-20); the others follow the same pattern and still need checking in game.
+SHIPS = {
+    'RSI_Constellation_Mk5_Centaurus': rsi_constellation_mk5_centaurus,
+    'RSI_Polaris': rsi_polaris,
+    'RSI_Galaxy': rsi_galaxy,
+    'RSI_Perseus': rsi_perseus,
+    'RSI_Hermes': rsi_hermes,
+    'RSI_Apollo_Medivac': rsi_apollo_medivac,
+    'RSI_Constellation_Andromeda': rsi_constellation_andromeda,
+    'RSI_Zeus_CL': rsi_zeus_mk2_cl,
+    'RSI_Meteor': rsi_meteor,
+    'RSI_Mantis': rsi_mantis,
+    'RSI_Scorpius': rsi_scorpius,
+    'RSI_Aurora_CL': rsi_aurora_mk1_cl,
+    'RSI_Salvation': rsi_salvation,
+    'RSI_Ursa_Rover': rsi_ursa_rover,
+    'RSI_Skylark': rsi_skylark,
+}
+
+
+# ---------- scene, lights, cameras ----------
+def setup_scene():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.render.engine = 'CYCLES'
+    sc.cycles.device = 'CPU'
+    sc.cycles.samples = SAMPLES
+    sc.cycles.use_denoising = True
+    sc.render.film_transparent = True
+    sc.view_settings.view_transform = 'Standard'
+    sc.render.image_settings.file_format = 'PNG'
+    sc.render.image_settings.color_mode = 'RGBA'
+    w = bpy.data.worlds.new('world')
+    w.use_nodes = True
+    w.node_tree.nodes['Background'].inputs['Color'].default_value = (0.32, 0.32, 0.36, 1)
+    w.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.45
+    sc.world = w
+    key = bpy.data.lights.new('key', 'SUN')
+    key.energy = 2.2
+    key.angle = math.radians(8)
+    k = bpy.data.objects.new('key', key)
+    k.rotation_euler = (math.radians(38), math.radians(-24), math.radians(-30))
+    sc.collection.objects.link(k)
+    fill = bpy.data.lights.new('fill', 'SUN')
+    fill.energy = 0.6
+    f = bpy.data.objects.new('fill', fill)
+    f.rotation_euler = (math.radians(-50), math.radians(30), 0)
+    sc.collection.objects.link(f)
+    return sc
+
+
+def camera(sc, name, loc, target, ortho=None, lens=50):
+    cd = bpy.data.cameras.new(name)
+    if ortho:
+        cd.type = 'ORTHO'
+        cd.ortho_scale = ortho
+    else:
+        cd.lens = lens
+    c = bpy.data.objects.new(name, cd)
+    c.location = loc
+    d = Vector(target) - Vector(loc)
+    c.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+    sc.collection.objects.link(c)
+    return c
+
+
+def render(sc, cam, path, res):
+    sc.camera = cam
+    sc.render.resolution_x, sc.render.resolution_y = res
+    sc.render.resolution_percentage = 100
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+
+
+def _plain_mat(name, kind):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    if kind == 'holdout':
+        sh = nt.nodes.new('ShaderNodeHoldout')
+        nt.links.new(sh.outputs[0], out.inputs['Surface'])
+    else:
+        sh = nt.nodes.new('ShaderNodeEmission')
+        sh.inputs['Color'].default_value = (1, 1, 1, 1)
+        nt.links.new(sh.outputs[0], out.inputs['Surface'])
+    return m
+
+
+def flat_masks(sc, cam, ship_id, res=512):
+    """Look C (Martin, 2026-12-21): flat shape with an outline and the model's edges as thin lines.
+    Renders two white masks on transparent ground that the app colours with the theme:
+    -fill (the shape) and -lines (every visible edge). The thicker outer outline is cut from the fill mask
+    (fill minus an eroded copy), which is more reliable than Freestyle's external contour on separate parts."""
+    for o in sc.objects:
+        for md in getattr(o, 'modifiers', []):
+            if md.type == 'BEVEL':
+                md.show_render = False      # sharp edges give one clean line each
+    vl = sc.view_layers[0]
+    sc.cycles.samples = 8
+    sc.cycles.use_denoising = False
+    vl.material_override = _plain_mat('flat_white', 'emission')
+    sc.render.use_freestyle = False
+    render(sc, cam, os.path.join(OUT, f'{ship_id}-fill.png'), (res, res))
+    vl.material_override = _plain_mat('flat_hold', 'holdout')
+    sc.render.use_freestyle = True
+    sc.render.line_thickness_mode = 'ABSOLUTE'
+    vl.use_freestyle = True
+    fs = vl.freestyle_settings
+    fs.crease_angle = math.radians(150)
+    ls = fs.linesets[0]
+    ls.select_by_visibility = True
+    ls.visibility = 'VISIBLE'
+    ls.select_by_edge_types = True
+    st = ls.linestyle or bpy.data.linestyles.new('flat')
+    ls.linestyle = st
+    st.color = (1, 1, 1)
+    st.caps = 'ROUND'
+    for e in ('silhouette', 'border', 'crease', 'ridge_valley', 'suggestive_contour', 'material_boundary',
+              'contour', 'external_contour', 'edge_mark'):
+        setattr(ls, f'select_{e}', e in ('silhouette', 'border', 'crease', 'external_contour'))
+        setattr(ls, f'exclude_{e}', False)
+    st.thickness = res / 210
+    render(sc, cam, os.path.join(OUT, f'{ship_id}-lines.png'), (res, res))
+
+
+def build(ship_id):
+    sc = setup_scene()
+    dims = SHIPS[ship_id](materials())
+    size = max(dims['length'], dims['span']) * 1.04
+    top = camera(sc, 'top', (0, 0, 120), (0, 0, 0), ortho=size)
+    top.rotation_euler = (0, 0, 0)  # straight down, nose (+Y) up in the image
+    if os.environ.get('SHIP_SHADED_TOP', '1') == '1':
+        render(sc, top, os.path.join(OUT, f'{ship_id}-top.png'), (1024, 1024))
+    d = dims['length'] * 1.25
+    persp = camera(sc, 'persp', (-d * 0.75, d * 0.85, d * 0.55), (0, -2, 0), lens=55)
+    render(sc, persp, os.path.join(OUT, f'{ship_id}-persp.png'), (1280, 800))
+    if os.environ.get('SHIP_SAVE_BLEND') == '1':
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, f'{ship_id}.blend'))
+    flat_masks(sc, top, ship_id)
+
+
+for sid in (WANTED or list(SHIPS)):
+    build(sid)

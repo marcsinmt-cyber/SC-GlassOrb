@@ -67,7 +67,8 @@ export interface Place {
 }
 
 export interface PanelState {
-  ship: { name: string; manufacturer: string } | null;
+  /** `className` is the game's internal name, for example `RSI_Constellation_Mk5_Centaurus`. */
+  ship: { name: string; manufacturer: string; className: string } | null;
   crew: { role: string | null; locomotion: string | null; location: string | null };
   place: Place;
   controls: Record<ControlKey, Control | null>;

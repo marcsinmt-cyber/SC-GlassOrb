@@ -46,6 +46,9 @@ pub struct PanelState {
 pub struct Ship {
     pub name: String,
     pub manufacturer: String,
+    /// The game's internal name, for example `RSI_Constellation_Mk5_Centaurus`. The panel picks the
+    /// ship model of the shield overview by it.
+    pub class_name: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -224,6 +227,7 @@ impl PanelState {
             ship: vehicle.map(|v| Ship {
                 name: v.name.clone(),
                 manufacturer: v.manufacturer.clone(),
+                class_name: v.class_name.clone(),
             }),
             crew: crew(actor),
             place: actor.map(place).unwrap_or_default(),

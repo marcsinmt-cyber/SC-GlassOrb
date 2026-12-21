@@ -265,6 +265,7 @@ fn the_state_serialises_with_the_names_the_ui_reads() {
     assert!(json["controls"]["quantumNav"]["on"].is_boolean());
     assert!(json["place"]["path"].is_array());
     assert!(json["place"]["armistice"].is_boolean());
+    assert_eq!(json["ship"]["className"], "SIM_DemoShip");
 }
 
 // ---------------------------------------------------------------- link

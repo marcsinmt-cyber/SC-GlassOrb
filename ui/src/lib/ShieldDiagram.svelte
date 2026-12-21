@@ -1,13 +1,27 @@
 <script lang="ts">
-  // Own generic ship shape with one arc per shield face. Face order of the game: front, back, left, right.
-  let { faces, powered, size = 190 }: { faces: number[]; powered: boolean; size?: number } = $props();
+  // One arc per shield face around a top view of the ship, nose up. Face order of the game: front,
+  // back, left, right. The ship is its own greybox model when there is one (look C: flat shape, edge
+  // lines and an outline, coloured with the theme), otherwise the generic ship shape.
+  import type { ShipModel } from './shipModels';
 
+  let { faces, powered, model = null, size = 190 }: { faces: number[]; powered: boolean; model?: ShipModel | null; size?: number } =
+    $props();
+
+  const uid = $props.id();
   const R = 84;
+  // The model's masks span this square; the ship's farthest point lands on its edge circle (radius
+  // 74), inside the arcs (inner edge at 78).
+  const SHIP = { x: 26, y: 26, w: 148 };
   const LAYOUT: Record<number, { centers: number[]; half: number }> = {
     4: { centers: [-90, 90, 180, 0], half: 36 },
     2: { centers: [-90, 90], half: 80 },
     1: { centers: [0], half: 179.9 },
   };
+  const LAYERS = [
+    { kind: 'fill', color: 'var(--raised)' },
+    { kind: 'lines', color: 'var(--line)' },
+    { kind: 'outline', color: 'var(--dim)' },
+  ] as const;
 
   function arc(center: number, half: number): string {
     const a0 = ((center - half) * Math.PI) / 180;
@@ -37,8 +51,21 @@
       stroke-dasharray={live ? undefined : '4 6'}
     />
   {/each}
-  <polygon points="100,42 116,84 124,136 112,158 88,158 76,136 84,84" fill="var(--raised)" stroke="var(--dim)" stroke-width="2" />
-  <line x1="92" y1="84" x2="108" y2="84" stroke="var(--dim)" stroke-width="2" />
+  {#if model}
+    <defs>
+      {#each LAYERS as layer (layer.kind)}
+        <mask id="{uid}-{layer.kind}" maskUnits="userSpaceOnUse" x={SHIP.x} y={SHIP.y} width={SHIP.w} height={SHIP.w}>
+          <image href={model[layer.kind]} x={SHIP.x} y={SHIP.y} width={SHIP.w} height={SHIP.w} />
+        </mask>
+      {/each}
+    </defs>
+    {#each LAYERS as layer (layer.kind)}
+      <rect x={SHIP.x} y={SHIP.y} width={SHIP.w} height={SHIP.w} fill={layer.color} mask="url(#{uid}-{layer.kind})" />
+    {/each}
+  {:else}
+    <polygon points="100,42 116,84 124,136 112,158 88,158 76,136 84,84" fill="var(--raised)" stroke="var(--dim)" stroke-width="2" />
+    <line x1="92" y1="84" x2="108" y2="84" stroke="var(--dim)" stroke-width="2" />
+  {/if}
 </svg>
 
 <style>
