@@ -294,7 +294,7 @@ async fn on_foot_the_personal_controls_and_emotes_send() {
         .await
         .expect("connect starts");
     let state = wait_for(&link, "tappable personal controls", |s| s.actions.tappable.contains(&ControlId::Mobiglas)).await;
-    for control in [ControlId::Helmet, ControlId::Starmap, ControlId::PushToTalk, ControlId::EmoteWave, ControlId::EmoteAtEase] {
+    for control in [ControlId::Helmet, ControlId::Starmap, ControlId::VisorWipe, ControlId::EmoteWave, ControlId::EmoteAtEase] {
         assert!(state.actions.tappable.contains(&control), "{control:?}");
     }
     assert!(!state.actions.tappable.contains(&ControlId::ScanMode));
@@ -304,7 +304,7 @@ async fn on_foot_the_personal_controls_and_emotes_send() {
     link.stop().await;
 }
 
-// ---------------------------------------------------------------- held and confirmed actions
+// ---------------------------------------------------------------- confirmed and plain actions
 
 #[tokio::test]
 async fn jettisoning_the_cargo_needs_the_held_tile() {
@@ -325,23 +325,19 @@ async fn jettisoning_the_cargo_needs_the_held_tile() {
 }
 
 #[tokio::test]
-async fn a_held_action_is_held_by_the_game_when_the_game_lists_it_holdable() {
-    let mock = game(steady_flight()).list_actions(ListActions::Ok(actions::simulator_actions())).start().await;
+async fn a_tap_is_never_held_even_when_the_game_lists_the_action_holdable() {
+    // The game lists radar ping as holdable; Martin wants it sent as a plain tap (PR 12 review).
+    let offered = actions::simulator_actions()
+        .into_iter()
+        .map(|mut action| {
+            action.holdable = action.action_name == "v_invoke_ping";
+            action
+        })
+        .collect();
+    let mock = game(steady_flight()).list_actions(ListActions::Ok(offered)).start().await;
     let link = connect_ready(&mock).await;
-    for control in [ControlId::PushToTalk, ControlId::RadarPing, ControlId::Lights] {
-        assert_eq!(link.tap(control, PlayerInput::Tap).await.outcome, Outcome::Sent, "{control:?}");
-    }
-    assert_eq!(requests(&mock).await, ["foip_pushtotalk_proximity", "v_invoke_ping", "v_lights"]);
-    assert_eq!(mock.counters().trigger_holds, [Some(5000), None, None], "one request each, push to talk held by the game");
-    link.stop().await;
-}
-
-#[tokio::test]
-async fn a_held_action_is_a_plain_tap_when_the_game_does_not_list_it_holdable() {
-    let mock = game(steady_flight()).start().await;
-    let link = connect_ready(&mock).await;
-    assert_eq!(link.tap(ControlId::PushToTalk, PlayerInput::Tap).await.outcome, Outcome::Sent);
-    assert_eq!(requests(&mock).await, ["foip_pushtotalk_proximity"]);
+    assert_eq!(link.tap(ControlId::RadarPing, PlayerInput::Tap).await.outcome, Outcome::Sent);
+    assert_eq!(requests(&mock).await, ["v_invoke_ping"]);
     assert_eq!(mock.counters().trigger_holds, [None]);
     link.stop().await;
 }
@@ -389,7 +385,7 @@ fn control_names_serialise_as_the_ui_writes_them() {
     assert!(names.contains(&"quantumEngage".to_owned()));
     for name in [
         "navMode", "scmMode", "quantumNav", "starmap", "atcRequest", "loadingArea", "dockingRequest", "doors", "doorLock",
-        "miningMode", "module1", "radarPing", "salvageFocusAll", "spacingAxis", "pushToTalk", "emoteWave", "emoteAtEase",
+        "miningMode", "module1", "radarPing", "salvageFocusAll", "spacingAxis", "visorWipe", "emoteWave", "emoteAtEase",
     ] {
         assert!(names.contains(&name.to_owned()), "{name}");
     }

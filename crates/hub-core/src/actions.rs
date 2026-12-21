@@ -93,7 +93,6 @@ pub enum ControlId {
     Flashlight,
     Inventory,
     VisorWipe,
-    PushToTalk,
     EmoteAgree,
     EmoteAngry,
     EmoteAtEase,
@@ -146,7 +145,7 @@ enum Seat {
 impl ControlId {
     /// Every control: the Flight page, then what the Quantum, Landing, Mining, Salvage and On foot
     /// pages add.
-    pub const ALL: [ControlId; 88] = [
+    pub const ALL: [ControlId; 87] = [
         ControlId::Gear,
         ControlId::Vtol,
         ControlId::Lights,
@@ -200,7 +199,6 @@ impl ControlId {
         ControlId::Flashlight,
         ControlId::Inventory,
         ControlId::VisorWipe,
-        ControlId::PushToTalk,
         ControlId::EmoteAgree,
         ControlId::EmoteAngry,
         ControlId::EmoteAtEase,
@@ -302,10 +300,6 @@ impl ControlId {
             ControlId::Flashlight => ("toggle_flashlight", "player"),
             ControlId::Inventory => ("pc_pit_inventory", "player_choice"),
             ControlId::VisorWipe => ("visor_wipe", "player"),
-            // Proximity voice, to players nearby: the channel version (`foip_pushtotalk`) did
-            // nothing in Martin's test, and he says the other channels have not worked in the
-            // game for a long time (B-002).
-            ControlId::PushToTalk => ("foip_pushtotalk_proximity", "player_input_optical_tracking"),
             ControlId::EmoteAgree => ("emote_agree", "player_emotes"),
             ControlId::EmoteAngry => ("emote_angry", "player_emotes"),
             ControlId::EmoteAtEase => ("emote_atease", "player_emotes"),
@@ -340,19 +334,6 @@ impl ControlId {
             ControlId::EmoteWait => ("emote_wait", "player_emotes"),
             ControlId::EmoteWave => ("emote_wave", "player_emotes"),
             ControlId::EmoteWhistle => ("emote_whistle", "player_emotes"),
-        }
-    }
-
-    /// How long the game holds the key for one tap, in milliseconds, for the actions the game
-    /// lists as holdable. The API has one request with a hold time and no release, so a finger on
-    /// the screen cannot be passed on as a held key: a tap sends at once and the game holds the
-    /// key this long (Martin's choice of a fixed hold time). Starting values, to be checked in the
-    /// game. Sent only when the game's own list marks the action holdable; otherwise a plain tap.
-    /// Radar ping is a plain tap (Martin, PR 12 review: "its a tap action").
-    pub fn hold_ms(self) -> Option<u32> {
-        match self {
-            ControlId::PushToTalk => Some(5000),
-            _ => None,
         }
     }
 
@@ -391,8 +372,7 @@ impl ControlId {
             | ControlId::Helmet
             | ControlId::Flashlight
             | ControlId::Inventory
-            | ControlId::VisorWipe
-            | ControlId::PushToTalk => Seat::Player,
+            | ControlId::VisorWipe => Seat::Player,
             control if control.is_emote() => Seat::Player,
             _ => Seat::Pilot,
         }
@@ -558,8 +538,7 @@ pub fn preview(panel: &PanelState) -> ActionsView {
     view(true, true, Some(&simulator_actions()), panel)
 }
 
-/// The actions the simulator offers: exactly the ones the panel can send, the held ones marked
-/// holdable as in the game's list.
+/// The actions the simulator offers: exactly the ones the panel can send.
 pub fn simulator_actions() -> Vec<TriggerableAction> {
     ControlId::ALL
         .into_iter()
@@ -568,7 +547,7 @@ pub fn simulator_actions() -> Vec<TriggerableAction> {
             TriggerableAction {
                 action_name: name.to_owned(),
                 category: category.to_owned(),
-                holdable: control.hold_ms().is_some(),
+                holdable: false,
             }
         })
         .collect()
@@ -629,13 +608,10 @@ impl Link {
         if !lock(&self.in_flight.0).insert(control) {
             return result(Outcome::Busy, false, "not sent, the previous tap is still waiting for its answer");
         }
-        // A held action is held by the game, and only when the game lists it as holdable.
-        let holdable = offered
-            .as_deref()
-            .is_some_and(|list| list.iter().any(|action| action.action_name == name && action.holdable));
-        let hold = control.hold_ms().filter(|_| holdable);
-        // Exactly one request. Whatever the answer is, it is not sent again.
-        let answer = trigger_game_action(&channel, name, hold).await;
+        // Exactly one request, a plain press: never held, even for an action the game lists as
+        // holdable (radar ping is a tap, Martin's review of pull request 12). Whatever the answer
+        // is, it is not sent again.
+        let answer = trigger_game_action(&channel, name, None).await;
         lock(&self.in_flight.0).remove(&control);
 
         match answer {

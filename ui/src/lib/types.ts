@@ -137,7 +137,7 @@ export type ControlId =
   | 'radarPing' | 'focusDown' | 'focusUp'
   | 'salvageGimbal' | 'salvageResetGimbal' | 'salvageFocusLeft' | 'salvageFocusAll' | 'salvageFocusRight'
   | 'fracture' | 'disintegrate' | 'salvageModifier' | 'spacingDown' | 'spacingUp' | 'spacingAxis'
-  | 'mobiglas' | 'helmet' | 'flashlight' | 'inventory' | 'visorWipe' | 'pushToTalk'
+  | 'mobiglas' | 'helmet' | 'flashlight' | 'inventory' | 'visorWipe'
   | EmoteId;
 
 export interface ActionsView {

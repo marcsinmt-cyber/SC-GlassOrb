@@ -22,8 +22,10 @@
     { key: 'starmap', label: 'STARMAP', icon: 'starmap', kind: 'press' },
     { key: 'inventory', label: 'INVENTORY', icon: 'inventory', kind: 'press', state: 'playerPress' },
     { key: 'visorWipe', label: 'VISOR WIPE', icon: 'visorWipe', kind: 'press', state: 'playerPress' },
-    { key: 'pushToTalk', label: 'PUSH TO TALK', icon: 'pushToTalk', kind: 'press', state: 'playerPress' },
   ];
+
+  // No PUSH TO TALK: the game does not offer the voice actions to the API (B-002); Martin chose to
+  // drop the tile (2026-12-21). LAST EMOTE takes two cells instead.
 
   // All 34 emotes of the game's action list, most used first, 9 per page (mockup).
   const EMOTE_PAGES: Emote[][] = [
@@ -102,16 +104,18 @@
     <Section title="PERSONAL CONTROLS">
       <div class="grid9">
         <ControlGrid items={PERSONAL_CONTROLS} {deck} />
-        <Tile
-          label="LAST EMOTE"
-          icon="emote"
-          control={word(emoteName(lastEmote))}
-          kind="press"
-          tappable={deck.tappable.has(emoteId(lastEmote))}
-          displayOnly={deck.displayOnly}
-          feedback={deck.feedback[emoteId(lastEmote)] ?? null}
-          ontap={() => deck.tap(emoteId(lastEmote))}
-        />
+        <div class="wide">
+          <Tile
+            label="LAST EMOTE"
+            icon="emote"
+            control={word(emoteName(lastEmote))}
+            kind="press"
+            tappable={deck.tappable.has(emoteId(lastEmote))}
+            displayOnly={deck.displayOnly}
+            feedback={deck.feedback[emoteId(lastEmote)] ?? null}
+            ontap={() => deck.tap(emoteId(lastEmote))}
+          />
+        </div>
         <Tile label="EMOTES" icon="emotes" control={OPEN} kind="press" tappable ontap={() => ((emotePage = 0), (picking = true))} />
       </div>
     </Section>
@@ -166,7 +170,7 @@
 </div>
 
 <style>
-  /* ControlGrid brings its own 3 × 3 grid; here it fills the first seven cells of this one. */
+  /* ControlGrid brings its own 3 × 3 grid; here it fills the first six cells of this one. */
   .grid9 {
     flex: 1;
     min-height: 0;
@@ -177,6 +181,12 @@
   }
   .grid9 > :global(.grid9) {
     display: contents;
+  }
+  .wide {
+    grid-column: span 2;
+    display: grid;
+    min-width: 0;
+    min-height: 0;
   }
   .picker {
     flex: 1;

@@ -56,7 +56,6 @@ export const ICONS = {
   inventory: '<rect x="5" y="8" width="14" height="13"/><path d="M9 8V5h6v3"/>',
   emote: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c2 2 5 2 7 0M9 9.5h.01M15 9.5h.01"/>',
   emotes: '<circle cx="10" cy="11" r="7"/><path d="M7 13c1.5 1.5 4.5 1.5 6 0M8 9h.01M12 9h.01M17 7.5a7 7 0 0 1 0 9M20 5.5a10 10 0 0 1 0 13"/>',
-  pushToTalk: '<path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/>',
   heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.2A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
   oxygen: '<circle cx="9" cy="14" r="5"/><circle cx="17" cy="7" r="3"/><circle cx="19" cy="15" r="1.5"/>',
   bodyTemp: '<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0zM12 10v7"/>',
