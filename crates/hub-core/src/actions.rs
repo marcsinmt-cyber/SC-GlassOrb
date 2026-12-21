@@ -242,9 +242,9 @@ impl ControlId {
     /// official action list (`sc-stardeck-plugin`, `actions.toml`): quantum engage, the master
     /// modes, quantum navigation mode, starmap, the three requests, and everything the Mining,
     /// Salvage and On foot pages send. The master modes and the seat's operator modes are
-    /// set, not toggled, so a tap on the mode the ship or seat is already in changes nothing.
-    /// `v_set_quantum_mode` is the seat's "quantum mode" key; whether a second tap leaves the mode
-    /// is to be checked in the game (the mining, scan and salvage modes likewise).
+    /// set, not toggled, so a tap on the mode the ship or seat is already in changes nothing;
+    /// [`action_now`](Self::action_now) turns a tap on an active mining, scan or salvage mode
+    /// into leaving it.
     pub fn action(self) -> (&'static str, &'static str) {
         match self {
             ControlId::Gear => ("v_toggle_landing_system", "spaceship_movement"),
@@ -384,6 +384,26 @@ impl ControlId {
 
     /// The game reports a state for this control right now. Without one (no ship, or the ship
     /// has no such system) the tile reads N/A and a tap sends nothing.
+    /// The action a tap sends right now. The mining, scan and salvage modes are set, not toggled:
+    /// in Martin's test a second tap left the seat in the mode (review of pull request 12). So a
+    /// tap on the mode the seat is in sets the seat's base mode instead, the one the game itself
+    /// returns to in the recording when the player leaves scanning: gunnery in SCM, quantum
+    /// navigation in NAV.
+    pub fn action_now(self, panel: &PanelState) -> (&'static str, &'static str) {
+        let c = &panel.controls;
+        let mode = match self {
+            ControlId::MiningMode => &c.mining_mode,
+            ControlId::ScanMode => &c.scan_mode,
+            ControlId::SalvageMode => &c.salvage_mode,
+            _ => return self.action(),
+        };
+        match mode {
+            Some(mode) if mode.on && panel.flight.master_mode == Some("NAV") => ControlId::QuantumNav.action(),
+            Some(mode) if mode.on => GUNS_MODE,
+            _ => self.action(),
+        }
+    }
+
     fn has_state(self, panel: &PanelState) -> bool {
         let c = &panel.controls;
         match self {
@@ -497,7 +517,7 @@ fn refusal(
     let Some(offered) = offered.filter(|_| connected) else {
         return Some((Outcome::Off, "not connected"));
     };
-    let (name, _) = control.action();
+    let (name, _) = control.action_now(panel);
     if !offered.iter().any(|action| action.action_name == name) {
         return Some((Outcome::Unavailable, "the game does not offer this action"));
     }
@@ -538,17 +558,23 @@ pub fn preview(panel: &PanelState) -> ActionsView {
     view(true, true, Some(&simulator_actions()), panel)
 }
 
+/// The seat's gunnery mode, sent to leave the mining, scan or salvage mode in SCM.
+const GUNS_MODE: (&str, &str) = ("v_set_guns_mode", "seat_general");
+
+/// Every action the panel can send: the action of each control, and the gunnery mode for leaving
+/// a mode.
+pub fn sendable_actions() -> Vec<(&'static str, &'static str)> {
+    ControlId::ALL.into_iter().map(ControlId::action).chain([GUNS_MODE]).collect()
+}
+
 /// The actions the simulator offers: exactly the ones the panel can send.
 pub fn simulator_actions() -> Vec<TriggerableAction> {
-    ControlId::ALL
+    sendable_actions()
         .into_iter()
-        .map(|control| {
-            let (name, category) = control.action();
-            TriggerableAction {
-                action_name: name.to_owned(),
-                category: category.to_owned(),
-                holdable: false,
-            }
+        .map(|(name, category)| TriggerableAction {
+            action_name: name.to_owned(),
+            category: category.to_owned(),
+            holdable: false,
         })
         .collect()
 }
@@ -573,14 +599,6 @@ impl Link {
             PlayerInput::Tap => false,
             PlayerInput::ConfirmedHold => true,
         };
-        let (name, _) = control.action();
-        let result = |outcome, requested, message: &str| TapResult {
-            control,
-            outcome,
-            requested,
-            message: format!("{name}: {message}"),
-        };
-
         // Take what is needed and let go of the lock before waiting for the game.
         let (channel, offered, frame): (_, _, Option<TelemetryStreamResponse>) = {
             let session = lock(&self.session);
@@ -593,10 +611,17 @@ impl Link {
                 None => (None, None, None),
             }
         };
+        let panel = frame.as_ref().map_or_else(PanelState::empty, PanelState::from_frame);
+        let (name, _) = control.action_now(&panel);
+        let result = |outcome, requested, message: &str| TapResult {
+            control,
+            outcome,
+            requested,
+            message: format!("{name}: {message}"),
+        };
         if control.needs_confirm() && !confirmed {
             return result(Outcome::Off, false, "not sent, hold the tile to confirm");
         }
-        let panel = frame.as_ref().map_or_else(PanelState::empty, PanelState::from_frame);
         let sending = self.sending.load(Ordering::SeqCst);
         if let Some((outcome, why)) = refusal(control, sending, channel.is_some(), offered.as_deref(), &panel) {
             return result(outcome, false, &format!("not sent, {why}"));

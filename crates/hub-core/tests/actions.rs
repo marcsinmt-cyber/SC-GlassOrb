@@ -12,7 +12,8 @@ use std::time::{Duration, Instant};
 use glassorb_hub_core::{actions, demo, ControlId, Link, LinkState, Outcome, PlayerInput, Source};
 use sc_telemetry_mock::{ListActions, MockServer, MockServerBuilder};
 use sc_telemetry_proto::v1::{
-    ActorCrewRole, ActorLocomotionState, TelemetryStreamResponse, TriggerGameActionStatus,
+    ActorCrewRole, ActorLocomotionState, ActorOperatorMode, TelemetryStreamResponse, TriggerGameActionStatus,
+    VehicleMasterMode,
 };
 use tonic::Code;
 
@@ -28,7 +29,7 @@ fn steady_flight() -> Vec<TelemetryStreamResponse> {
 }
 
 fn all_actions() -> Vec<(&'static str, &'static str)> {
-    ControlId::ALL.into_iter().map(ControlId::action).collect()
+    actions::sendable_actions()
 }
 
 fn game(frames: Vec<TelemetryStreamResponse>) -> MockServerBuilder {
@@ -301,6 +302,61 @@ async fn on_foot_the_personal_controls_and_emotes_send() {
     assert_eq!(link.tap(ControlId::EmoteWave, PlayerInput::Tap).await.outcome, Outcome::Sent);
     assert_eq!(link.tap(ControlId::Mobiglas, PlayerInput::Tap).await.outcome, Outcome::Sent);
     assert_eq!(requests(&mock).await, ["emote_wave", "mobiglas"]);
+    link.stop().await;
+}
+
+// ---------------------------------------------------------------- operator modes
+
+/// The demo flight with the seat in `seat` mode and the ship in `master` mode.
+fn seat_in(seat: ActorOperatorMode, master: VehicleMasterMode) -> Vec<TelemetryStreamResponse> {
+    let mut frames = steady_flight();
+    for frame in &mut frames {
+        let actor = frame.actor.as_mut().and_then(|a| a.state.as_mut()).expect("the demo flight has an actor");
+        actor.operator_mode = Some(seat.into());
+        let vehicle = frame.vehicle.as_mut().and_then(|v| v.state.as_mut()).expect("the demo flight has a ship");
+        vehicle.master_mode.as_mut().expect("the demo flight has a master mode").mode = master.into();
+    }
+    frames
+}
+
+#[tokio::test]
+async fn a_tap_on_an_inactive_mode_sets_it() {
+    let mock = game(seat_in(ActorOperatorMode::Combat, VehicleMasterMode::Scm)).start().await;
+    let link = connect_ready(&mock).await;
+    for control in [ControlId::MiningMode, ControlId::ScanMode, ControlId::SalvageMode] {
+        assert_eq!(link.tap(control, PlayerInput::Tap).await.outcome, Outcome::Sent, "{control:?}");
+    }
+    assert_eq!(requests(&mock).await, ["v_set_mining_mode", "v_set_scan_mode", "v_set_salvage_mode"]);
+    link.stop().await;
+}
+
+#[tokio::test]
+async fn a_tap_on_the_active_mode_leaves_it_for_the_base_mode() {
+    // Martin's test: a second tap left the seat in the mode. The game's own base mode in the
+    // recording is gunnery in SCM and quantum navigation in NAV.
+    for (seat, control) in [
+        (ActorOperatorMode::Mining, ControlId::MiningMode),
+        (ActorOperatorMode::Scanning, ControlId::ScanMode),
+        (ActorOperatorMode::Salvage, ControlId::SalvageMode),
+    ] {
+        for (master, leave) in [(VehicleMasterMode::Scm, "v_set_guns_mode"), (VehicleMasterMode::Navigation, "v_set_quantum_mode")] {
+            let mock = game(seat_in(seat, master)).start().await;
+            let link = connect_ready(&mock).await;
+            assert_eq!(link.tap(control, PlayerInput::Tap).await.outcome, Outcome::Sent, "{control:?} in {master:?}");
+            assert_eq!(requests(&mock).await, [leave], "{control:?} in {master:?}");
+            link.stop().await;
+        }
+    }
+}
+
+#[tokio::test]
+async fn leaving_a_mode_needs_the_game_to_offer_the_base_mode() {
+    let offered: Vec<_> = actions::sendable_actions().into_iter().filter(|(name, _)| *name != "v_set_guns_mode").collect();
+    let mock = game(seat_in(ActorOperatorMode::Mining, VehicleMasterMode::Scm)).actions(offered).start().await;
+    let link = connect_ready(&mock).await;
+    assert!(!link.state().actions.tappable.contains(&ControlId::MiningMode));
+    assert_eq!(link.tap(ControlId::MiningMode, PlayerInput::Tap).await.outcome, Outcome::Unavailable);
+    assert!(requests(&mock).await.is_empty());
     link.stop().await;
 }
 
