@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The lower right panel of the Flight and Scan pages: QUANTUM in NAV, DEFENCE in SCM and
+  // The lower right panel of the Flight page: QUANTUM in NAV, DEFENCE in SCM and
   // stealth (decision U5).
   import Chip from '../lib/Chip.svelte';
   import Section from '../lib/Section.svelte';

@@ -22,7 +22,7 @@ export type ControlKey =
   | 'gear' | 'vtol' | 'lights' | 'coupled' | 'gSafe' | 'esp' | 'speedLimiter' | 'gravityComp'
   | 'proxAssist' | 'power' | 'engines' | 'shields' | 'weapons' | 'gimbals' | 'pip' | 'stagger'
   | 'navMode' | 'scmMode' | 'quantumNav' | 'starmap' | 'atcRequest' | 'loadingArea' | 'dockingRequest'
-  | 'doors' | 'doorLock' | 'miningMode' | 'scanMode' | 'salvageMode' | 'lightAmp'
+  | 'doors' | 'doorLock' | 'miningMode' | 'scanMode' | 'salvageMode'
   /** `TAP` while the player controls a vehicle: mining, scanning and salvage actions without data. */
   | 'seatPress'
   /** `TAP` while there is a player character: the personal actions and the emotes. */
@@ -134,7 +134,7 @@ export type ControlId =
   | Exclude<ControlKey, 'seatPress' | 'playerPress'>
   | 'quantumEngage'
   | 'laserType' | 'module1' | 'module2' | 'module3' | 'jettison'
-  | 'scan' | 'radarPing' | 'focusDown' | 'focusUp' | 'hail'
+  | 'scan' | 'radarPing' | 'focusDown' | 'focusUp'
   | 'salvageGimbal' | 'salvageResetGimbal' | 'salvageFocusLeft' | 'salvageFocusAll' | 'salvageFocusRight'
   | 'fracture' | 'disintegrate' | 'salvageModifier' | 'spacingDown' | 'spacingUp' | 'spacingAxis'
   | 'mobiglas' | 'helmet' | 'flashlight' | 'inventory' | 'visorWipe' | 'pushToTalk'

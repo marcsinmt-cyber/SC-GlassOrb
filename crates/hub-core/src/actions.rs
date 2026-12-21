@@ -69,14 +69,12 @@ pub enum ControlId {
     Module2,
     Module3,
     Jettison,
-    // Scan page (scan, ping and focus also on the Mining page)
+    // Scanning (Mining page)
     ScanMode,
     Scan,
     RadarPing,
     FocusDown,
     FocusUp,
-    Hail,
-    LightAmp,
     // Salvage page
     SalvageMode,
     SalvageGimbal,
@@ -147,9 +145,9 @@ enum Seat {
 }
 
 impl ControlId {
-    /// Every control: the Flight page, then what the Quantum, Landing, Mining, Scan, Salvage and
-    /// On foot pages add.
-    pub const ALL: [ControlId; 91] = [
+    /// Every control: the Flight page, then what the Quantum, Landing, Mining, Salvage and On foot
+    /// pages add.
+    pub const ALL: [ControlId; 89] = [
         ControlId::Gear,
         ControlId::Vtol,
         ControlId::Lights,
@@ -187,8 +185,6 @@ impl ControlId {
         ControlId::RadarPing,
         ControlId::FocusDown,
         ControlId::FocusUp,
-        ControlId::Hail,
-        ControlId::LightAmp,
         ControlId::SalvageMode,
         ControlId::SalvageGimbal,
         ControlId::SalvageResetGimbal,
@@ -249,7 +245,7 @@ impl ControlId {
     /// for the data field the tile shows (doors and door lock too). The others are from the
     /// official action list (`sc-stardeck-plugin`, `actions.toml`): quantum engage, the master
     /// modes, quantum navigation mode, starmap, the three requests, and everything the Mining,
-    /// Scan, Salvage and On foot pages send. The master modes and the seat's operator modes are
+    /// Salvage and On foot pages send. The master modes and the seat's operator modes are
     /// set, not toggled, so a tap on the mode the ship or seat is already in changes nothing.
     /// `v_set_quantum_mode` is the seat's "quantum mode" key; whether a second tap leaves the mode
     /// is to be checked in the game (the mining, scan and salvage modes likewise).
@@ -292,8 +288,6 @@ impl ControlId {
             ControlId::RadarPing => ("v_invoke_ping", "spaceship_radar"),
             ControlId::FocusDown => ("v_dec_scan_focus_level", "spaceship_scanning"),
             ControlId::FocusUp => ("v_inc_scan_focus_level", "spaceship_scanning"),
-            ControlId::Hail => ("v_target_hail", "spaceship_target_hailing"),
-            ControlId::LightAmp => ("v_light_amplification_toggle", "seat_general"),
             ControlId::SalvageMode => ("v_set_salvage_mode", "seat_general"),
             ControlId::SalvageGimbal => ("v_salvage_toggle_gimbal_mode", "spaceship_salvage"),
             ControlId::SalvageResetGimbal => ("v_salvage_reset_gimbal", "spaceship_salvage"),
@@ -382,8 +376,6 @@ impl ControlId {
             | ControlId::RadarPing
             | ControlId::FocusDown
             | ControlId::FocusUp
-            | ControlId::Hail
-            | ControlId::LightAmp
             | ControlId::SalvageMode
             | ControlId::SalvageGimbal
             | ControlId::SalvageResetGimbal
@@ -446,7 +438,6 @@ impl ControlId {
             ControlId::MiningMode => c.mining_mode.is_some(),
             ControlId::ScanMode => c.scan_mode.is_some(),
             ControlId::SalvageMode => c.salvage_mode.is_some(),
-            ControlId::LightAmp => c.light_amp.is_some(),
             control => match control.seat() {
                 Seat::Player => c.player_press.is_some(),
                 Seat::Any | Seat::Pilot => c.seat_press.is_some(),

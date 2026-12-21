@@ -57,7 +57,6 @@
     "miningMode": null,
     "scanMode": null,
     "salvageMode": null,
-    "lightAmp": null,
     "seatPress": null,
     "playerPress": {
      "text": "TAP",

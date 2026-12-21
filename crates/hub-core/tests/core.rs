@@ -14,7 +14,7 @@ use sc_telemetry_proto::v1::{
     vehicle_annunciator::AnnunciatorState,
     vehicle_door_state::{DoorLockState, DoorOpenState},
     ActorLocomotionState, ActorOperatorMode, ActorState, Availability, Gauge, TelemetryStreamResponse,
-    TurretFrame, VehicleDoorState, VehicleMasterMode, VehicleState,
+    VehicleDoorState, VehicleMasterMode, VehicleState,
 };
 
 const WAIT: Duration = Duration::from_secs(15);
@@ -203,7 +203,6 @@ fn actions_without_data_show_tap_where_they_apply() {
         controls.docking_request,
         controls.seat_press,
         controls.player_press,
-        controls.light_amp,
     ] {
         assert_eq!(control, tap);
     }
@@ -212,7 +211,7 @@ fn actions_without_data_show_tap_where_they_apply() {
     frame.vehicle = None;
     let controls = PanelState::from_frame(&frame).controls;
     assert!(controls.atc_request.is_none() && controls.doors.is_none() && controls.seat_press.is_none());
-    assert!(controls.nav_mode.is_none() && controls.quantum_nav.is_none() && controls.light_amp.is_none());
+    assert!(controls.nav_mode.is_none() && controls.quantum_nav.is_none());
     assert_eq!((controls.starmap, controls.player_press), (tap.clone(), tap));
     // Without a player character (menus, loading) nothing applies.
     frame.actor = None;
@@ -236,15 +235,6 @@ fn mining_scan_and_salvage_modes_follow_the_operator_mode_of_the_seat() {
     assert_eq!(modes(&frame), [Some("OFF"), Some("OFF"), Some("ON")]);
     actor(&mut frame).operator_mode = None;
     assert_eq!(modes(&frame), [None; 3], "not seated: no state");
-}
-
-#[test]
-fn light_amp_shows_its_state_in_a_turret() {
-    let mut frame = demo_frame(10.0);
-    frame.turret = Some(TurretFrame { light_amplification: true });
-    assert_eq!(PanelState::from_frame(&frame).controls.light_amp, Some(Control { text: "ON", on: true, switchable: true }));
-    frame.turret = Some(TurretFrame { light_amplification: false });
-    assert_eq!(text(PanelState::from_frame(&frame).controls.light_amp), Some("OFF"));
 }
 
 #[test]

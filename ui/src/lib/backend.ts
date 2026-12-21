@@ -29,7 +29,7 @@ export const IDLE: LinkState = {
       gravityComp: null, proxAssist: null, power: null, engines: null, shields: null, weapons: null,
       gimbals: null, pip: null, stagger: null, navMode: null, scmMode: null, quantumNav: null,
       starmap: null, atcRequest: null, loadingArea: null, dockingRequest: null, doors: null, doorLock: null,
-      miningMode: null, scanMode: null, salvageMode: null, lightAmp: null, seatPress: null, playerPress: null,
+      miningMode: null, scanMode: null, salvageMode: null, seatPress: null, playerPress: null,
     },
     flight: {
       speed: null, masterMode: null, modeReady: false, gForce: null, verticalSpeed: null, heading: null,

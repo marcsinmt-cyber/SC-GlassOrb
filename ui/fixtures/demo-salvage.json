@@ -168,11 +168,6 @@
      "on": true,
      "switchable": true
     },
-    "lightAmp": {
-     "text": "TAP",
-     "on": false,
-     "switchable": true
-    },
     "seatPress": {
      "text": "TAP",
      "on": false,
@@ -347,8 +342,6 @@
     "radarPing",
     "focusDown",
     "focusUp",
-    "hail",
-    "lightAmp",
     "salvageMode",
     "salvageGimbal",
     "salvageResetGimbal",

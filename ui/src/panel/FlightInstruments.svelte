@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The flight instruments in the centre of the Flight page, shared with the Mining, Scan and
+  // The flight instruments in the centre of the Flight page, shared with the Mining and
   // Salvage pages (boards "Layout A · …": the same instruments on every ship page).
   import Bar from '../lib/Bar.svelte';
   import Chip from '../lib/Chip.svelte';

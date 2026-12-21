@@ -28,7 +28,7 @@ export const ICONS = {
   dockingRequest: '<path d="M3 8h6v8H3M21 8h-6v8h6M9 12h6"/>',
   doors: '<rect x="5" y="3" width="14" height="18"/><path d="M12 3v18M9 12h.01M15 12h.01"/>',
   doorLock: '<rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
-  // Mining, Scan, Salvage and On foot pages, and the symbols of the vitals (same drawings as the mockups).
+  // Mining, Salvage and On foot pages, and the symbols of the vitals (same drawings as the mockups).
   miningMode: '<path d="M4 20l3-6 5-1 4 3 1 4zM20 3l-7 8"/>',
   laserType: '<path d="M3 12h7M10 12l10-5M10 12l10 5"/>',
   module: '<path d="M12 3l7 4v10l-7 4-7-4V7zM12 9v6M9 12h6"/>',
@@ -38,8 +38,6 @@ export const ICONS = {
   radarPing: '<circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="9"/>',
   focusUp: '<circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7.5 10h5M10 7.5v5"/>',
   focusDown: '<circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7.5 10h5"/>',
-  hail: '<path d="M4 5h16v10H10l-6 5z"/>',
-  lightAmp: '<path d="M2 12c3-6 17-6 20 0-3 6-17 6-20 0z"/><circle cx="12" cy="12" r="3"/>',
   salvageMode: '<path d="M3 21l7-7M10 14l7-11 4 4-11 7z"/>',
   salvageGimbal: '<circle cx="12" cy="9" r="4"/><path d="M12 2v3M12 13v4M8 21l4-4 4 4M5 21h14"/>',
   resetGimbal: '<path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/>',

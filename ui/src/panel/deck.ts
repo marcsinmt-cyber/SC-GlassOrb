@@ -41,7 +41,7 @@ export function controlState(deck: Deck, item: ControlItem): Control | null {
   return deck.controls[key] ?? null;
 }
 
-export type PageId = 'flight' | 'quantum' | 'landing' | 'mining' | 'salvage' | 'scan' | 'onfoot';
+export type PageId = 'flight' | 'quantum' | 'landing' | 'mining' | 'salvage' | 'onfoot';
 
 export const PAGES: { id: PageId; title: string }[] = [
   { id: 'flight', title: 'FLIGHT' },
@@ -49,6 +49,5 @@ export const PAGES: { id: PageId; title: string }[] = [
   { id: 'landing', title: 'LANDING' },
   { id: 'mining', title: 'MINING' },
   { id: 'salvage', title: 'SALVAGE' },
-  { id: 'scan', title: 'SCAN' },
   { id: 'onfoot', title: 'ON FOOT' },
 ];

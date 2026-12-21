@@ -23,7 +23,6 @@
   import OnFootPage from './OnFootPage.svelte';
   import QuantumPage from './QuantumPage.svelte';
   import SalvagePage from './SalvagePage.svelte';
-  import ScanPage from './ScanPage.svelte';
 
   const W = 1920;
   const H = 720;
@@ -161,8 +160,6 @@
         <MiningPage {panel} {deck} />
       {:else if page === 'salvage'}
         <SalvagePage {panel} {deck} />
-      {:else if page === 'scan'}
-        <ScanPage {panel} {deck} />
       {:else if page === 'onfoot'}
         <OnFootPage {panel} {deck} />
       {:else}

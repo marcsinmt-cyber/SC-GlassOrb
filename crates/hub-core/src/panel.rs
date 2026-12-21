@@ -12,8 +12,8 @@ use sc_telemetry_proto::v1::{
     vehicle_door_state::{DoorLockState, DoorOpenState},
     ActorCrewRole, ActorEnvironment, ActorFrame, ActorLocomotionState, ActorOperatorMode, ActorState,
     ActorVitals, Availability, ContractDetails, Gauge, LocationName, QuantumTravelState,
-    TelemetryStreamResponse, TurretFrame, VehicleComponentDeploymentState, VehicleMasterMode,
-    VehicleState, WeaponsFrame,
+    TelemetryStreamResponse, VehicleComponentDeploymentState, VehicleMasterMode, VehicleState,
+    WeaponsFrame,
 };
 use serde::Serialize;
 
@@ -131,9 +131,6 @@ pub struct Controls {
     pub mining_mode: Option<Control>,
     pub scan_mode: Option<Control>,
     pub salvage_mode: Option<Control>,
-    /// Light amplification: its state in a manned turret (`turret.light_amplification`), `TAP`
-    /// in other seats, where the game reports no state for it.
-    pub light_amp: Option<Control>,
     /// `TAP` while the player controls a vehicle: the mining, scanning and salvage actions, which
     /// have no data field (the API has no mining or salvage telemetry).
     pub seat_press: Option<Control>,
@@ -316,7 +313,7 @@ impl PanelState {
             }),
             crew: crew(actor),
             place: actor.map(place).unwrap_or_default(),
-            controls: controls(vehicle, weapons, actor, frame.turret.as_ref(), frame.actor.is_some()),
+            controls: controls(vehicle, weapons, actor, frame.actor.is_some()),
             flight: vehicle.map(flight).unwrap_or_default(),
             shields: vehicle.map(shields).unwrap_or_default(),
             quantum: vehicle.map(quantum).unwrap_or_default(),
@@ -414,7 +411,6 @@ fn controls(
     vehicle: Option<&VehicleState>,
     weapons: Option<&WeaponsFrame>,
     actor: Option<&ActorState>,
-    turret: Option<&TurretFrame>,
     player: bool,
 ) -> Controls {
     let mut out = Controls::default();
@@ -426,10 +422,6 @@ fn controls(
         out.lights = Some(on_off(v.lights_enabled));
         out.starmap = press();
         out.seat_press = press();
-        out.light_amp = match turret {
-            Some(t) => Some(on_off(t.light_amplification)),
-            None => press(),
-        };
         out.atc_request = press();
         out.loading_area = press();
         out.docking_request = press();
