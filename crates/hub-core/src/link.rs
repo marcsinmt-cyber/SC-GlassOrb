@@ -14,8 +14,8 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use sc_telemetry_client::{stream, ConnectionStatus, Passphrase};
-use sc_telemetry_mock::{capture, MockServer};
-use sc_telemetry_proto::v1::TelemetryStreamResponse;
+use sc_telemetry_mock::{capture, ListActions, MockServer};
+use sc_telemetry_proto::v1::{ContractDetails, TelemetryStreamResponse};
 use serde::Serialize;
 use tokio::task::JoinHandle;
 
@@ -114,6 +114,9 @@ struct Shared {
     connected_since: Option<Instant>,
     /// The newest frame, kept while the simulator starts its flight again.
     last_frame: Option<TelemetryStreamResponse>,
+    /// The details of the tracked contract. The game sends them once per revision and leaves them
+    /// out of the other frames, so they are kept here while the player tracks the contract.
+    contract: Option<ContractDetails>,
 }
 
 /// The connection to the game or the simulator.
@@ -351,7 +354,9 @@ impl Link {
                 silent_secs,
                 detail,
             },
-            panel: frame.as_ref().map_or_else(PanelState::empty, PanelState::from_frame),
+            panel: frame
+                .as_ref()
+                .map_or_else(PanelState::empty, |f| PanelState::from_frame_with(f, shared.contract.as_ref())),
             actions,
         }
     }
@@ -368,7 +373,7 @@ async fn simulator(frames: Vec<TelemetryStreamResponse>, interval: Duration, rep
         .interval(interval)
         .passphrase(SIMULATOR_PASSPHRASE)
         // The simulator takes taps like the game does, but its data does not react to them.
-        .actions(actions::simulator_actions());
+        .list_actions(ListActions::Ok(actions::simulator_actions()));
     // At the end: either end the stream, so that the SDK task connects again and the flight
     // starts over, or keep sending the last frame.
     if repeat { builder.end_stream() } else { builder.freeze() }.start().await
@@ -383,6 +388,16 @@ async fn pump(mut receivers: stream::Receivers, shared: Arc<Mutex<Shared>>) {
                 let frame = receivers.frames.borrow_and_update().clone();
                 let mut shared = lock(&shared);
                 if let Some(frame) = frame {
+                    if let Some(state) = frame.actor.as_ref().and_then(|a| a.state.as_ref()) {
+                        match state.tracked_contract.as_ref() {
+                            None => shared.contract = None,
+                            Some(tracked) => {
+                                if let Some(details) = tracked.details.as_ref() {
+                                    shared.contract = Some(details.clone());
+                                }
+                            }
+                        }
+                    }
                     let now = Instant::now();
                     shared.arrivals.push_back(now);
                     shared.trim(now);
@@ -401,6 +416,7 @@ async fn pump(mut receivers: stream::Receivers, shared: Arc<Mutex<Shared>>) {
                     }
                     ConnectionStatus::Unauthenticated => shared.rejected = true,
                     ConnectionStatus::Disconnected { .. } => {
+                        shared.contract = None;
                         shared.connected_since = None;
                         shared.last_arrival = None;
                         shared.arrivals.clear();

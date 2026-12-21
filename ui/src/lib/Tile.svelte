@@ -2,6 +2,9 @@
   // One control tile. It shows the state the game reports (never an assumed one).
   // A tap calls `ontap` once; the tile itself sends nothing. What became of the tap comes back
   // as `feedback`: a short flash when the game took the input, a word when it did not.
+  // A `hold` tile (an action that cannot be taken back) ignores taps: it calls `onconfirm` once,
+  // after the finger stayed on it for `holdMs`. Lifting or sliding off earlier cancels.
+  import { onDestroy } from 'svelte';
   import Icon from './Icon.svelte';
   import type { IconName } from './icons';
   import type { Feedback } from './taps';
@@ -16,22 +19,54 @@
     tappable = false,
     displayOnly = false,
     feedback = null,
+    holdMs = 2000,
     ontap,
+    onconfirm,
   }: {
     label: string;
-    icon: IconName;
+    icon?: IconName;
     /** null: the game sends no state for this control. */
     control: Control | null;
     size?: 's' | 'm';
-    /** toggle: on/off with indicator bar. press: a momentary button that shows a word. */
-    kind?: 'toggle' | 'press';
+    /** toggle: on/off with indicator bar. press: a momentary button that shows a word.
+     *  hold: hold to confirm. */
+    kind?: 'toggle' | 'press' | 'hold';
     /** A tap would send the action right now. */
     tappable?: boolean;
     /** The whole panel only displays (actions off or no connection): no tile looks locked for it. */
     displayOnly?: boolean;
     feedback?: Feedback | null;
+    holdMs?: number;
     ontap?: () => void;
+    onconfirm?: () => void;
   } = $props();
+
+  // Hold to confirm: 0 to 1 while the finger is on the tile.
+  let progress = $state(0);
+  let holding: { start: number; frame: number } | null = null;
+
+  function step(now: number) {
+    if (holding === null) return;
+    progress = Math.min(1, (now - holding.start) / holdMs);
+    if (progress >= 1) {
+      holding = null;
+      progress = 0;
+      onconfirm?.();
+    } else {
+      holding.frame = requestAnimationFrame(step);
+    }
+  }
+  function startHold(event: PointerEvent) {
+    if (kind !== 'hold' || !tappable || holding !== null) return;
+    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+    holding = { start: performance.now(), frame: requestAnimationFrame(step) };
+  }
+  function cancelHold() {
+    if (holding !== null) cancelAnimationFrame(holding.frame);
+    holding = null;
+    progress = 0;
+  }
+  onDestroy(cancelHold);
 
   let look = $derived(
     control === null
@@ -43,6 +78,8 @@
           : 'off',
   );
   let refused = $derived(feedback !== null && feedback.word !== null);
+  // A hold tile says how long to hold, as long as the game reports the action.
+  let stateText = $derived(control === null ? 'N/A' : kind === 'hold' ? `HOLD ${holdMs / 1000} s` : control.text);
   let long = $derived(size === 'm' && Math.max(...label.split(' ').map((word) => word.length)) >= 9);
   // A long state word (UNLOCKED, RETRACTING) gets a smaller size, so it stays inside the tile.
   let longState = $derived(size === 'm' && (control?.text.length ?? 0) > 7);
@@ -50,20 +87,26 @@
 
 <button
   type="button"
-  class={["tile cut", size, look, { lit: control?.on && kind === 'toggle', long, longState, sent: feedback?.word === null, refused }]}
+  class={["tile cut", size, look, { lit: control?.on && kind === 'toggle', long, longState, sent: feedback?.word === null, refused, hold: kind === 'hold' && control !== null }]}
   disabled={!tappable}
-  aria-label="{label}: {control?.text ?? 'not available'}"
+  aria-label="{label}: {stateText}"
   title={feedback?.message}
-  onclick={ontap}
+  onclick={kind === 'hold' ? undefined : ontap}
+  onpointerdown={startHold}
+  onpointerup={cancelHold}
+  onpointercancel={cancelHold}
+  onlostpointercapture={cancelHold}
+  oncontextmenu={(event) => kind === 'hold' && event.preventDefault()}
 >
+  {#if progress > 0}<span class="fill" aria-hidden="true" style:width="{progress * 100}%"></span>{/if}
   <span class="top">
     <span class="name">{label}</span>
-    {#if size === 'm'}<Icon name={icon} size={32} />{/if}
+    {#if size === 'm' && icon}<Icon name={icon} size={32} />{/if}
   </span>
   <span class="bottom">
     {#if feedback?.word}<span class="state answer" role="status">{feedback.word}</span>
-    {:else}<span class="state">{control?.text ?? 'N/A'}</span>{/if}
-    {#if size === 's' && !refused}<Icon name={icon} size={24} />{/if}
+    {:else}<span class="state">{stateText}</span>{/if}
+    {#if size === 's' && !refused && icon}<Icon name={icon} size={24} />{/if}
   </span>
   {#if control !== null && kind === 'toggle'}<span class="led" aria-hidden="true"></span>{/if}
 </button>
@@ -88,6 +131,30 @@
   }
   .tile:enabled {
     cursor: pointer;
+  }
+  .tile {
+    position: relative;
+  }
+  .top,
+  .bottom,
+  .led {
+    position: relative;
+  }
+  /* Hold to confirm: red border and word (mockup), a bar fills while the finger stays on it. */
+  .tile.hold {
+    --bc: var(--crit);
+  }
+  .tile.hold .state {
+    color: var(--crit);
+  }
+  .fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background: var(--crit);
+    opacity: 0.28;
+    pointer-events: none;
   }
   .tile:enabled:active {
     filter: brightness(1.35);

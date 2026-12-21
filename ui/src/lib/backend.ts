@@ -29,6 +29,7 @@ export const IDLE: LinkState = {
       gravityComp: null, proxAssist: null, power: null, engines: null, shields: null, weapons: null,
       gimbals: null, pip: null, stagger: null, navMode: null, scmMode: null, quantumNav: null,
       starmap: null, atcRequest: null, loadingArea: null, dockingRequest: null, doors: null, doorLock: null,
+      miningMode: null, scanMode: null, salvageMode: null, seatPress: null, playerPress: null,
     },
     flight: {
       speed: null, masterMode: null, modeReady: false, gForce: null, verticalSpeed: null, heading: null,
@@ -39,6 +40,7 @@ export const IDLE: LinkState = {
     quantum: { state: null, spool: null, calibration: null, destination: null, etaSeconds: null, distanceM: null },
     defence: { decoy: null, noise: null },
     lamps: EMPTY_LAMPS,
+    player: { name: null, vitals: null, environment: null, balance: null, crimeStat: null, contract: null },
   },
   actions: { status: 'idle', tappable: [] },
 };
@@ -68,10 +70,12 @@ export async function watchState(onState: (state: LinkState) => void): Promise<(
 
 /**
  * A tap on a control: asks the app to send its action, once. Call this only from a tap handler.
+ * `confirmed`: the player held the tile until its confirm time was up (actions that cannot be
+ * taken back; the app sends those only then).
  * In a plain browser nothing is sent; the fixture can name an answer per control (`taps`).
  */
-export async function tapControl(control: ControlId): Promise<TapResult> {
-  if (inTauri) return invoke<TapResult>('tap_control', { control });
+export async function tapControl(control: ControlId, confirmed = false): Promise<TapResult> {
+  if (inTauri) return invoke<TapResult>('tap_control', { control, confirmed });
   const taps = await fixture<Partial<Record<ControlId, Outcome>>>({}, 'taps');
   return { control, outcome: taps[control] ?? 'sent', requested: false, message: 'browser preview, nothing sent' };
 }

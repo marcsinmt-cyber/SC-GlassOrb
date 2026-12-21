@@ -145,3 +145,32 @@ export function versionLabel(version: string | null | undefined, short = false):
   if (!version) return 'dev build';
   return short ? `v${version}` : `Version ${version}`;
 }
+
+/**
+ * The location as the On foot page lists it. The API names the levels "system, planet, moon, then
+ * the local location", outermost first. The recorded flight had the system twice
+ * ("Stanton System › Stanton › microTech"); the second one is left out. Moons and local places
+ * share the PLACE line, since the data does not say which level an entry is.
+ */
+export function locationLines(path: string[]): { system: string; body: string; place: string } {
+  const names = [...path];
+  if (names.length > 1 && names[0] === `${names[1]} System`) names.splice(1, 1);
+  return {
+    system: names[0] ?? DASH,
+    body: names[1] ?? DASH,
+    place: names.length > 2 ? names.slice(2).join(' · ') : DASH,
+  };
+}
+
+/** Intoxication as the game grades it (0 to 3). */
+export function intoxication(level: number | null): string {
+  if (level === null) return DASH;
+  return ['SOBER', 'MILD', 'INTOXICATED', 'OVERDOSED'][level] ?? DASH;
+}
+
+/** A temperature in whole degrees with a real minus sign, for example −12. */
+export function temperature(celsius: number | null, digits = 0): Shown {
+  if (celsius === null || !Number.isFinite(celsius)) return NONE;
+  const text = celsius.toFixed(digits);
+  return { text: text.startsWith('-') && Number(text) !== 0 ? `−${text.slice(1)}` : text.replace('-', ''), unit: '°C' };
+}
