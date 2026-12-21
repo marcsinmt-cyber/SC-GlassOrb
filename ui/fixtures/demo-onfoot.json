@@ -1,0 +1,229 @@
+{
+ "state": {
+  "conn": {
+   "state": "live",
+   "source": "demo",
+   "rateHz": 19.2,
+   "silentSecs": null,
+   "detail": ""
+  },
+  "panel": {
+   "ship": null,
+   "crew": {
+    "role": null,
+    "locomotion": "ON FOOT",
+    "location": "Demo Outpost"
+   },
+   "place": {
+    "path": [
+     "Simulator System",
+     "Demo Planet",
+     "Demo Field",
+     "Demo Outpost"
+    ],
+    "jurisdiction": "Demo Authority",
+    "armistice": true
+   },
+   "controls": {
+    "gear": null,
+    "vtol": null,
+    "lights": null,
+    "coupled": null,
+    "gSafe": null,
+    "esp": null,
+    "speedLimiter": null,
+    "gravityComp": null,
+    "proxAssist": null,
+    "power": null,
+    "engines": null,
+    "shields": null,
+    "weapons": null,
+    "gimbals": null,
+    "pip": null,
+    "stagger": null,
+    "navMode": null,
+    "scmMode": null,
+    "quantumNav": null,
+    "starmap": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    },
+    "atcRequest": null,
+    "loadingArea": null,
+    "dockingRequest": null,
+    "doors": null,
+    "doorLock": null,
+    "miningMode": null,
+    "scanMode": null,
+    "salvageMode": null,
+    "lightAmp": null,
+    "seatPress": null,
+    "playerPress": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    }
+   },
+   "flight": {
+    "speed": null,
+    "masterMode": null,
+    "modeReady": false,
+    "gForce": null,
+    "verticalSpeed": null,
+    "heading": null,
+    "altitude": null,
+    "radarAltitude": null,
+    "atmosphere": null,
+    "boost": null,
+    "hydrogen": null,
+    "quantumFuel": null,
+    "landed": null
+   },
+   "shields": {
+    "powered": false,
+    "level": null,
+    "faces": []
+   },
+   "quantum": {
+    "state": null,
+    "spool": null,
+    "calibration": null,
+    "destination": null,
+    "etaSeconds": null,
+    "distanceM": null
+   },
+   "defence": {
+    "decoy": null,
+    "noise": null
+   },
+   "lamps": [
+    {
+     "code": "PWR",
+     "level": "none",
+     "flashing": false
+    },
+    {
+     "code": "WPN",
+     "level": "none",
+     "flashing": false
+    },
+    {
+     "code": "THR",
+     "level": "none",
+     "flashing": false
+    },
+    {
+     "code": "SHLD",
+     "level": "none",
+     "flashing": false
+    },
+    {
+     "code": "COOL",
+     "level": "none",
+     "flashing": false
+    },
+    {
+     "code": "QDRV",
+     "level": "none",
+     "flashing": false
+    },
+    {
+     "code": "RADR",
+     "level": "none",
+     "flashing": false
+    },
+    {
+     "code": "PROX",
+     "level": "none",
+     "flashing": false
+    },
+    {
+     "code": "HIT",
+     "level": "none",
+     "flashing": false
+    },
+    {
+     "code": "MISL",
+     "level": "none",
+     "flashing": false
+    }
+   ],
+   "player": {
+    "name": "Simulator",
+    "vitals": {
+     "health": 1.0,
+     "oxygen": 0.98,
+     "hunger": 0.72,
+     "thirst": 0.64,
+     "bodyTemp": 37.0,
+     "heartRate": 78.0,
+     "gravity": 1.0,
+     "pressure": 1.0,
+     "intoxication": 0
+    },
+    "environment": {
+     "externalTemp": -12.0,
+     "radiation": 0.0,
+     "breathable": true
+    },
+    "balance": 184250,
+    "crimeStat": 0,
+    "contract": {
+     "title": "Demo delivery to Demo Field",
+     "giver": "Demo Authority",
+     "objective": "Deliver 2/3 boxes to Demo Field",
+     "completed": 1,
+     "total": 3,
+     "endsAtMs": null
+    }
+   }
+  },
+  "actions": {
+   "status": "on",
+   "tappable": [
+    "starmap",
+    "mobiglas",
+    "helmet",
+    "flashlight",
+    "inventory",
+    "visorWipe",
+    "pushToTalk",
+    "emoteAgree",
+    "emoteAngry",
+    "emoteAtEase",
+    "emoteAttention",
+    "emoteBlah",
+    "emoteBored",
+    "emoteBow",
+    "emoteBurp",
+    "emoteCheer",
+    "emoteChicken",
+    "emoteClap",
+    "emoteCome",
+    "emoteCry",
+    "emoteDance",
+    "emoteDisagree",
+    "emoteFailure",
+    "emoteFlex",
+    "emoteFlirt",
+    "emoteGasp",
+    "emoteGloat",
+    "emoteGreet",
+    "emoteLaugh",
+    "emoteLaunch",
+    "emotePoint",
+    "emoteRude",
+    "emoteSalute",
+    "emoteSit",
+    "emoteSleep",
+    "emoteSmell",
+    "emoteTaunt",
+    "emoteThreaten",
+    "emoteWait",
+    "emoteWave",
+    "emoteWhistle"
+   ]
+  }
+ }
+}

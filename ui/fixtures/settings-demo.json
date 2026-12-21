@@ -98,6 +98,36 @@
      "text": "OFF",
      "on": false,
      "switchable": true
+    },
+    "miningMode": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "scanMode": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "salvageMode": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "lightAmp": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    },
+    "seatPress": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    },
+    "playerPress": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
     }
    },
    "flight": {
@@ -192,7 +222,36 @@
      "level": "nominal",
      "flashing": false
     }
-   ]
+   ],
+   "player": {
+    "name": "Simulator",
+    "vitals": {
+     "health": 1.0,
+     "oxygen": 0.98,
+     "hunger": 0.71760005,
+     "thirst": 0.6364,
+     "bodyTemp": 37.0,
+     "heartRate": 86.0,
+     "gravity": 1.0,
+     "pressure": 1.0,
+     "intoxication": 0
+    },
+    "environment": {
+     "externalTemp": 21.0,
+     "radiation": 0.0,
+     "breathable": true
+    },
+    "balance": 184250,
+    "crimeStat": 0,
+    "contract": {
+     "title": "Demo delivery to Demo Field",
+     "giver": "Demo Authority",
+     "objective": "Deliver 2/3 boxes to Demo Field",
+     "completed": 1,
+     "total": 3,
+     "endsAtMs": null
+    }
+   }
   },
   "actions": {
    "status": "on",
@@ -213,7 +272,72 @@
     "gimbals",
     "pip",
     "stagger",
-    "quantumEngage"
+    "quantumEngage",
+    "miningMode",
+    "laserType",
+    "module1",
+    "module2",
+    "module3",
+    "jettison",
+    "scanMode",
+    "scan",
+    "radarPing",
+    "focusDown",
+    "focusUp",
+    "hail",
+    "lightAmp",
+    "salvageMode",
+    "salvageGimbal",
+    "salvageResetGimbal",
+    "salvageFocusLeft",
+    "salvageFocusAll",
+    "salvageFocusRight",
+    "fracture",
+    "disintegrate",
+    "salvageModifier",
+    "spacingDown",
+    "spacingUp",
+    "spacingAxis",
+    "mobiglas",
+    "helmet",
+    "flashlight",
+    "inventory",
+    "visorWipe",
+    "pushToTalk",
+    "emoteAgree",
+    "emoteAngry",
+    "emoteAtEase",
+    "emoteAttention",
+    "emoteBlah",
+    "emoteBored",
+    "emoteBow",
+    "emoteBurp",
+    "emoteCheer",
+    "emoteChicken",
+    "emoteClap",
+    "emoteCome",
+    "emoteCry",
+    "emoteDance",
+    "emoteDisagree",
+    "emoteFailure",
+    "emoteFlex",
+    "emoteFlirt",
+    "emoteGasp",
+    "emoteGloat",
+    "emoteGreet",
+    "emoteLaugh",
+    "emoteLaunch",
+    "emotePoint",
+    "emoteRude",
+    "emoteSalute",
+    "emoteSit",
+    "emoteSleep",
+    "emoteSmell",
+    "emoteTaunt",
+    "emoteThreaten",
+    "emoteWait",
+    "emoteWave",
+    "emoteWhistle"
    ]
   }
  },
@@ -236,11 +360,11 @@
   "screens": [
    {
     "name": "DISPLAY1",
-    "label": "Display 1 \u00b7 3440 \u00d7 1440"
+    "label": "Display 1 · 3440 × 1440"
    },
    {
     "name": "DISPLAY2",
-    "label": "Display 2 \u00b7 1920 \u00d7 720"
+    "label": "Display 2 · 1920 × 720"
    }
   ],
   "replay": null,

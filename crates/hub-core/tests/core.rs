@@ -13,8 +13,8 @@ use sc_telemetry_mock::{capture, MockServer};
 use sc_telemetry_proto::v1::{
     vehicle_annunciator::AnnunciatorState,
     vehicle_door_state::{DoorLockState, DoorOpenState},
-    ActorOperatorMode, ActorState, Availability, TelemetryStreamResponse, VehicleDoorState,
-    VehicleMasterMode, VehicleState,
+    ActorLocomotionState, ActorOperatorMode, ActorState, Availability, Gauge, TelemetryStreamResponse,
+    TurretFrame, VehicleDoorState, VehicleMasterMode, VehicleState,
 };
 
 const WAIT: Duration = Duration::from_secs(15);
@@ -193,16 +193,105 @@ fn doors_and_lock_show_what_the_game_reports() {
 }
 
 #[test]
-fn actions_without_data_show_tap_in_a_ship_only() {
+fn actions_without_data_show_tap_where_they_apply() {
+    let tap = Some(Control { text: "TAP", on: false, switchable: true });
     let controls = PanelState::from_frame(&demo_frame(40.0)).controls;
-    for control in [controls.starmap, controls.atc_request, controls.loading_area, controls.docking_request] {
-        assert_eq!(control, Some(Control { text: "TAP", on: false, switchable: true }));
+    for control in [
+        controls.starmap,
+        controls.atc_request,
+        controls.loading_area,
+        controls.docking_request,
+        controls.seat_press,
+        controls.player_press,
+        controls.light_amp,
+    ] {
+        assert_eq!(control, tap);
     }
+    // On foot: the vehicle's actions are gone, the player's stay (starmap and mobiGlas work anywhere).
     let mut frame = demo_frame(40.0);
     frame.vehicle = None;
     let controls = PanelState::from_frame(&frame).controls;
-    assert!(controls.starmap.is_none() && controls.atc_request.is_none() && controls.doors.is_none());
-    assert!(controls.nav_mode.is_none() && controls.quantum_nav.is_none());
+    assert!(controls.atc_request.is_none() && controls.doors.is_none() && controls.seat_press.is_none());
+    assert!(controls.nav_mode.is_none() && controls.quantum_nav.is_none() && controls.light_amp.is_none());
+    assert_eq!((controls.starmap, controls.player_press), (tap.clone(), tap));
+    // Without a player character (menus, loading) nothing applies.
+    frame.actor = None;
+    let controls = PanelState::from_frame(&frame).controls;
+    assert!(controls.starmap.is_none() && controls.player_press.is_none());
+}
+
+#[test]
+fn mining_scan_and_salvage_modes_follow_the_operator_mode_of_the_seat() {
+    let mut frame = demo_frame(10.0);
+    let modes = |frame: &TelemetryStreamResponse| {
+        let c = PanelState::from_frame(frame).controls;
+        [text(c.mining_mode), text(c.scan_mode), text(c.salvage_mode)]
+    };
+    assert_eq!(modes(&frame), [Some("OFF"); 3]);
+    actor(&mut frame).operator_mode = Some(ActorOperatorMode::Mining.into());
+    assert_eq!(modes(&frame), [Some("ON"), Some("OFF"), Some("OFF")]);
+    actor(&mut frame).operator_mode = Some(ActorOperatorMode::Scanning.into());
+    assert_eq!(modes(&frame), [Some("OFF"), Some("ON"), Some("OFF")]);
+    actor(&mut frame).operator_mode = Some(ActorOperatorMode::Salvage.into());
+    assert_eq!(modes(&frame), [Some("OFF"), Some("OFF"), Some("ON")]);
+    actor(&mut frame).operator_mode = None;
+    assert_eq!(modes(&frame), [None; 3], "not seated: no state");
+}
+
+#[test]
+fn light_amp_shows_its_state_in_a_turret() {
+    let mut frame = demo_frame(10.0);
+    frame.turret = Some(TurretFrame { light_amplification: true });
+    assert_eq!(PanelState::from_frame(&frame).controls.light_amp, Some(Control { text: "ON", on: true, switchable: true }));
+    frame.turret = Some(TurretFrame { light_amplification: false });
+    assert_eq!(text(PanelState::from_frame(&frame).controls.light_amp), Some("OFF"));
+}
+
+#[test]
+fn vitals_are_shares_of_their_maximum_and_absent_without_data() {
+    let mut frame = demo_frame(10.0);
+    {
+        let actor = frame.actor.as_mut().unwrap();
+        let vitals = actor.vitals.as_mut().unwrap();
+        vitals.health = Some(Gauge { current: 50.0, max: 200.0 });
+        vitals.oxygen = Some(Gauge { current: 3.0, max: 0.0 });
+        vitals.thirst = None;
+        vitals.intoxication_level = 2;
+        actor.state.as_mut().unwrap().locomotion = ActorLocomotionState::OnFoot.into();
+    }
+    let player = PanelState::from_frame(&frame).player;
+    let vitals = player.vitals.expect("the demo sends vitals");
+    assert_eq!(vitals.health, Some(0.25));
+    assert_eq!(vitals.oxygen, None, "a maximum of 0 is no reading");
+    assert_eq!(vitals.thirst, None);
+    assert_eq!(vitals.body_temp, Some(37.0));
+    assert_eq!(vitals.intoxication, 2);
+    assert_eq!(player.name.as_deref(), Some("Simulator"));
+    assert_eq!(player.balance, Some(184_250));
+    assert!(player.environment.is_some_and(|e| e.breathable));
+
+    frame.actor.as_mut().unwrap().vitals = None;
+    assert!(PanelState::from_frame(&frame).player.vitals.is_none());
+    frame.actor = None;
+    let player = PanelState::from_frame(&frame).player;
+    assert!(player.name.is_none() && player.balance.is_none() && player.contract.is_none());
+}
+
+#[test]
+fn the_tracked_contract_uses_kept_details_only_while_it_is_tracked() {
+    let mut frame = demo_frame(10.0);
+    let details = actor(&mut frame).tracked_contract.as_ref().unwrap().details.clone().unwrap();
+    let contract = PanelState::from_frame(&frame).player.contract.expect("details in this frame");
+    assert_eq!(contract.title, "Demo delivery to Demo Field");
+    assert_eq!(contract.objective.as_deref(), Some("Deliver 2/3 boxes to Demo Field"));
+    assert_eq!((contract.completed, contract.total, contract.ends_at_ms), (1, 3, None));
+
+    actor(&mut frame).tracked_contract.as_mut().unwrap().details = None;
+    assert!(PanelState::from_frame(&frame).player.contract.is_none(), "no details in this frame");
+    let kept = PanelState::from_frame_with(&frame, Some(&details)).player.contract;
+    assert_eq!(kept.map(|c| c.title), Some(details.title.clone()));
+    actor(&mut frame).tracked_contract = None;
+    assert!(PanelState::from_frame_with(&frame, Some(&details)).player.contract.is_none(), "no longer tracked");
 }
 
 #[test]
@@ -266,6 +355,15 @@ fn the_state_serialises_with_the_names_the_ui_reads() {
     assert!(json["place"]["path"].is_array());
     assert!(json["place"]["armistice"].is_boolean());
     assert_eq!(json["ship"]["className"], "SIM_DemoShip");
+    assert!(json["controls"]["miningMode"]["on"].is_boolean());
+    assert!(json["controls"]["seatPress"]["text"].is_string());
+    assert!(json["controls"]["playerPress"]["text"].is_string());
+    assert!(json["player"]["vitals"]["heartRate"].is_number());
+    assert!(json["player"]["vitals"]["bodyTemp"].is_number());
+    assert!(json["player"]["environment"]["externalTemp"].is_number());
+    assert!(json["player"]["crimeStat"].is_number());
+    assert_eq!(json["player"]["contract"]["title"], "Demo delivery to Demo Field");
+    assert!(json["player"]["contract"]["endsAtMs"].is_null());
 }
 
 // ---------------------------------------------------------------- link
@@ -377,6 +475,34 @@ async fn a_silent_connection_turns_stale_and_keeps_the_last_values() {
     assert_eq!(later.conn.state, "stale");
     assert!(later.conn.silent_secs.is_some_and(|secs| secs >= STALE_AFTER.as_secs()));
     assert!(later.panel.ship.is_some(), "stale values stay on the panel");
+    link.stop().await;
+}
+
+#[tokio::test]
+async fn the_link_keeps_the_contract_details_the_game_sends_once() {
+    // The game sends the details in the first frame of a revision only. Later frames (here with a
+    // different balance, to see when they arrive) leave them out.
+    let first: Vec<_> = demo::flight().into_iter().take(20).collect();
+    let mut later = first.clone();
+    for frame in &mut later {
+        let state = actor(frame);
+        state.uec_balance = 1;
+        state.tracked_contract.as_mut().unwrap().details = None;
+    }
+    let mock = MockServer::builder()
+        .frames(first.into_iter().chain(later))
+        .interval(Duration::from_millis(10))
+        .passphrase("test-passphrase")
+        .freeze()
+        .start()
+        .await;
+    let link = Link::new();
+    link.start(Source::Game { port: mock.addr().port(), passphrase: "test-passphrase".to_owned() })
+        .await
+        .expect("connect starts");
+    wait_for(&link, "the contract", |s| s.panel.player.contract.is_some()).await;
+    let state = wait_for(&link, "the frames without details", |s| s.panel.player.balance == Some(1)).await;
+    assert_eq!(state.panel.player.contract.map(|c| c.title).as_deref(), Some("Demo delivery to Demo Field"));
     link.stop().await;
 }
 

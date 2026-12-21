@@ -10,6 +10,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - **Ship models in the shield overview:** the shield ring shows a top view of the ship the player sits in, for 15 RSI ships (Polaris, Galaxy, Perseus, Constellation Mk V Centaurus, Hermes, Apollo Medivac, Constellation Andromeda, Zeus Mk II CL, Meteor, Mantis, Scorpius, Aurora Mk I CL, Salvation, Ursa Rover, Skylark). Own greybox models in the flat outline look, coloured with the theme; no game artwork. Other ships keep the generic shape.
 - The settings window shows the class name the game sends for the current ship and whether a ship model exists for it.
+- **Four more pages**, after the mockups: MINING, SALVAGE, SCAN and ON FOOT. The tab row now has seven tabs; a long ship name in the top bar ends in "…".
+  - **Mining:** MINING MODE and SCAN MODE (the seat's operator mode), LASER TYPE, MODULE 1–3, RADAR PING, LIGHTS and JETTISON CARGO; the flight instruments; SCAN, FOCUS − and FOCUS + in the lower right.
+  - **Scan:** SCAN MODE, SCAN, RADAR PING, FOCUS − / +, HAIL TARGET, LIGHT AMP, LIGHTS and COUPLED; the flight instruments; QUANTUM or DEFENCE in the lower right as on the Flight page.
+  - **Salvage:** SALVAGE MODE, GIMBAL, RESET GIMBAL, FOCUS LEFT / ALL / RIGHT, FRACTURE, DISINTEGRATE and MODIFIER; the flight instruments; beam SPACING − / + and AXIS in the lower right.
+  - **On foot:** mobiGlas, helmet, flashlight, starmap, inventory, visor wipe, push to talk, the last emote and an emote picker with all 34 emotes on four pages; the vitals around a suit figure (health, running ECG at the reported heart rate, oxygen, hunger, thirst, body temperature, intoxication, outside temperature, gravity, pressure, radiation, breathable air); the location as a list, credits, CrimeStat and the tracked contract. No lamp row on this page.
+- **65 more tap actions** (91 in all). The game has no mining or salvage data, so those tiles show TAP while the player controls a vehicle. Mining, scanning and salvage controls work from any seat of the vehicle; the personal controls and emotes work anywhere.
+- **Held actions:** RADAR PING (2 s), SCAN (3 s) and PUSH TO TALK (5 s) are held by the game for a fixed time after one tap, when the game lists the action as holdable. Still one request per tap.
+- **Hold to confirm:** JETTISON CARGO is sent only after its tile was held for 2 seconds; a plain tap sends nothing.
+- The demo flight now has player vitals, credits and a tracked contract.
+
+### Changed
+
+- The flight instruments and the QUANTUM / DEFENCE panel are shared parts now; the Flight page looks the same.
 
 ## [0.1.0] - not released yet
 

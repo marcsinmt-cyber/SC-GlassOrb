@@ -12,21 +12,43 @@ export interface Deck {
   /** The whole panel only displays (actions off or no connection). */
   displayOnly: boolean;
   feedback: Partial<Record<ControlId, Feedback>>;
-  tap: (control: ControlId) => void;
+  /** `confirmed`: the player held a `hold` tile until its confirm time was up. */
+  tap: (control: ControlId, confirmed?: boolean) => void;
 }
 
-/** One tile of a page. `press`: a momentary button without an on/off state. */
+/**
+ * One tile of a page.
+ * - `press`: a momentary button without an on/off state.
+ * - `hold`: an action that cannot be taken back; it is sent only after the tile was held for
+ *   `HOLD_TO_CONFIRM_MS`.
+ */
 export interface ControlItem {
-  key: ControlKey;
+  /** The control a tap sends. */
+  key: ControlId;
   label: string;
   icon: IconName;
-  kind?: 'toggle' | 'press';
+  kind?: 'toggle' | 'press' | 'hold';
+  /** Where the tile's state comes from, when the control has no state of its own. */
+  state?: ControlKey;
 }
 
-export type PageId = 'flight' | 'quantum' | 'landing';
+/** How long a `hold` tile must be held before its action is sent. */
+export const HOLD_TO_CONFIRM_MS = 2000;
+
+/** The state shown on a tile. */
+export function controlState(deck: Deck, item: ControlItem): Control | null {
+  const key = item.state ?? (item.key as ControlKey);
+  return deck.controls[key] ?? null;
+}
+
+export type PageId = 'flight' | 'quantum' | 'landing' | 'mining' | 'salvage' | 'scan' | 'onfoot';
 
 export const PAGES: { id: PageId; title: string }[] = [
   { id: 'flight', title: 'FLIGHT' },
   { id: 'quantum', title: 'QUANTUM' },
   { id: 'landing', title: 'LANDING' },
+  { id: 'mining', title: 'MINING' },
+  { id: 'salvage', title: 'SALVAGE' },
+  { id: 'scan', title: 'SCAN' },
+  { id: 'onfoot', title: 'ON FOOT' },
 ];

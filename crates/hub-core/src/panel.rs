@@ -10,9 +10,10 @@ use sc_telemetry_proto::v1::{
     countermeasures::CountermeasureType,
     vehicle_annunciator::AnnunciatorState,
     vehicle_door_state::{DoorLockState, DoorOpenState},
-    ActorCrewRole, ActorLocomotionState, ActorOperatorMode, ActorState, Availability, LocationName,
-    QuantumTravelState, TelemetryStreamResponse, VehicleComponentDeploymentState,
-    VehicleMasterMode, VehicleState, WeaponsFrame,
+    ActorCrewRole, ActorEnvironment, ActorFrame, ActorLocomotionState, ActorOperatorMode, ActorState,
+    ActorVitals, Availability, ContractDetails, Gauge, LocationName, QuantumTravelState,
+    TelemetryStreamResponse, TurretFrame, VehicleComponentDeploymentState, VehicleMasterMode,
+    VehicleState, WeaponsFrame,
 };
 use serde::Serialize;
 
@@ -39,6 +40,8 @@ pub struct PanelState {
     pub quantum: Quantum,
     pub defence: Defence,
     pub lamps: Vec<Lamp>,
+    /// The player character: vitals, surroundings, credits, tracked contract (On foot page).
+    pub player: Player,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -124,6 +127,18 @@ pub struct Controls {
     /// All doors of the ship: `OPEN`, `CLOSED`, or a dash when the game reports neither.
     pub doors: Option<Control>,
     pub door_lock: Option<Control>,
+    /// The seat's operator modes (`actor.state.operator_mode`), like `quantum_nav`.
+    pub mining_mode: Option<Control>,
+    pub scan_mode: Option<Control>,
+    pub salvage_mode: Option<Control>,
+    /// Light amplification: its state in a manned turret (`turret.light_amplification`), `TAP`
+    /// in other seats, where the game reports no state for it.
+    pub light_amp: Option<Control>,
+    /// `TAP` while the player controls a vehicle: the mining, scanning and salvage actions, which
+    /// have no data field (the API has no mining or salvage telemetry).
+    pub seat_press: Option<Control>,
+    /// `TAP` while the game reports a player character: the personal actions and the emotes.
+    pub player_press: Option<Control>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -209,6 +224,69 @@ pub struct Lamp {
     pub flashing: bool,
 }
 
+/// The player character. The game sends it in a seat too, not only on foot.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Player {
+    /// The player's handle; `None` until the server sends it.
+    pub name: Option<String>,
+    pub vitals: Option<Vitals>,
+    pub environment: Option<Environment>,
+    /// aUEC. `None` while the game sends no player state.
+    pub balance: Option<i64>,
+    /// In the jurisdiction the player is in; 0 when none.
+    pub crime_stat: Option<u32>,
+    /// Only while the player tracks a contract.
+    pub contract: Option<Contract>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Vitals {
+    /// 0 to 1 of the maximum. `None` when the game sends no gauge or a maximum of 0.
+    pub health: Option<f32>,
+    /// Blood oxygen, 0 to 1.
+    pub oxygen: Option<f32>,
+    /// 0 to 1; goes down over time and up by eating, so 1 is not hungry at all.
+    pub hunger: Option<f32>,
+    /// 0 to 1; goes down over time and up by drinking.
+    pub thirst: Option<f32>,
+    /// Degrees Celsius.
+    pub body_temp: Option<f32>,
+    /// Beats per minute.
+    pub heart_rate: f32,
+    /// G (1.0 is Earth gravity).
+    pub gravity: f32,
+    /// Atmospheres.
+    pub pressure: f32,
+    /// 0 sober, 1 mildly intoxicated, 2 intoxicated, 3 overdosed.
+    pub intoxication: i32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Environment {
+    /// Degrees Celsius outside the suit, as the player feels it.
+    pub external_temp: f32,
+    /// The game's radiation exposure rate at the player's position (no unit documented).
+    pub radiation: f32,
+    /// Safe to breathe without a helmet.
+    pub breathable: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Contract {
+    pub title: String,
+    pub giver: Option<String>,
+    /// The top objective of the HUD list.
+    pub objective: Option<String>,
+    pub completed: u32,
+    pub total: u32,
+    /// UTC milliseconds since the Unix epoch; `None` without a time limit.
+    pub ends_at_ms: Option<i64>,
+}
+
 impl PanelState {
     /// The state without any data: every value a dash, every lamp without state.
     pub fn empty() -> Self {
@@ -220,6 +298,13 @@ impl PanelState {
 
     /// The state for one frame.
     pub fn from_frame(frame: &TelemetryStreamResponse) -> Self {
+        Self::from_frame_with(frame, None)
+    }
+
+    /// The state for one frame, with the details of the tracked contract kept from an earlier
+    /// frame. The game sends the details once per revision only and leaves them out of the other
+    /// frames ("keep the last details received", `types.proto`); [`Link`](crate::Link) keeps them.
+    pub fn from_frame_with(frame: &TelemetryStreamResponse, kept_contract: Option<&ContractDetails>) -> Self {
         let vehicle = frame.vehicle.as_ref().and_then(|v| v.state.as_ref());
         let weapons = frame.weapons.as_ref();
         let actor = frame.actor.as_ref().and_then(|a| a.state.as_ref());
@@ -231,12 +316,13 @@ impl PanelState {
             }),
             crew: crew(actor),
             place: actor.map(place).unwrap_or_default(),
-            controls: controls(vehicle, weapons, actor),
+            controls: controls(vehicle, weapons, actor, frame.turret.as_ref(), frame.actor.is_some()),
             flight: vehicle.map(flight).unwrap_or_default(),
             shields: vehicle.map(shields).unwrap_or_default(),
             quantum: vehicle.map(quantum).unwrap_or_default(),
             defence: weapons.map(defence).unwrap_or_default(),
             lamps: lamps(vehicle),
+            player: frame.actor.as_ref().map(|a| player(a, kept_contract)).unwrap_or_default(),
         }
     }
 }
@@ -324,11 +410,26 @@ fn master_mode(mode: VehicleMasterMode, spooled: bool, tile: VehicleMasterMode) 
     }
 }
 
-fn controls(vehicle: Option<&VehicleState>, weapons: Option<&WeaponsFrame>, actor: Option<&ActorState>) -> Controls {
+fn controls(
+    vehicle: Option<&VehicleState>,
+    weapons: Option<&WeaponsFrame>,
+    actor: Option<&ActorState>,
+    turret: Option<&TurretFrame>,
+    player: bool,
+) -> Controls {
     let mut out = Controls::default();
+    if player {
+        out.player_press = press();
+        out.starmap = press();
+    }
     if let Some(v) = vehicle {
         out.lights = Some(on_off(v.lights_enabled));
         out.starmap = press();
+        out.seat_press = press();
+        out.light_amp = match turret {
+            Some(t) => Some(on_off(t.light_amplification)),
+            None => press(),
+        };
         out.atc_request = press();
         out.loading_area = press();
         out.docking_request = press();
@@ -342,6 +443,9 @@ fn controls(vehicle: Option<&VehicleState>, weapons: Option<&WeaponsFrame>, acto
         // The operator mode is only set while seated; the recording shows it in every seat it has.
         if let Some(seat) = actor.and_then(|a| a.operator_mode.map(|_| a.operator_mode())) {
             out.quantum_nav = Some(on_off(seat == ActorOperatorMode::QuantumNavigation));
+            out.mining_mode = Some(on_off(seat == ActorOperatorMode::Mining));
+            out.scan_mode = Some(on_off(seat == ActorOperatorMode::Scanning));
+            out.salvage_mode = Some(on_off(seat == ActorOperatorMode::Salvage));
         }
         if let Some(doors) = v.doors.as_ref() {
             out.doors = Some(match doors.open_state() {
@@ -391,6 +495,62 @@ fn controls(vehicle: Option<&VehicleState>, weapons: Option<&WeaponsFrame>, acto
         out.stagger = Some(on_off(s.staggered_fire));
     }
     out
+}
+
+fn fraction(gauge: Option<&Gauge>) -> Option<f32> {
+    gauge
+        .filter(|g| g.max > 0.0 && g.current.is_finite())
+        .map(|g| (g.current / g.max).clamp(0.0, 1.0))
+}
+
+fn vitals(v: &ActorVitals) -> Vitals {
+    Vitals {
+        health: fraction(v.health.as_ref()),
+        oxygen: fraction(v.oxygen.as_ref()),
+        hunger: fraction(v.hunger.as_ref()),
+        thirst: fraction(v.thirst.as_ref()),
+        body_temp: v.body_temperature.as_ref().and_then(|g| reading(g.current)),
+        heart_rate: v.heart_rate,
+        gravity: v.gravity,
+        pressure: v.pressure,
+        intoxication: v.intoxication_level,
+    }
+}
+
+fn environment(e: &ActorEnvironment) -> Environment {
+    Environment {
+        external_temp: e.external_temperature,
+        radiation: e.ambient_radiation_rate,
+        breathable: e.breathable_atmosphere,
+    }
+}
+
+fn contract(d: &ContractDetails) -> Contract {
+    let text = |s: &str| Some(s.to_owned()).filter(|s| !s.is_empty());
+    Contract {
+        title: d.title.clone(),
+        giver: text(&d.giver_name),
+        objective: d.current_objective.as_ref().and_then(|o| text(&o.text)),
+        completed: d.objectives_completed,
+        total: d.objectives_total,
+        ends_at_ms: d.ends_at_unix_ms,
+    }
+}
+
+fn player(a: &ActorFrame, kept_contract: Option<&ContractDetails>) -> Player {
+    let state = a.state.as_ref();
+    Player {
+        name: state.map(|s| s.player_name.clone()).filter(|n| !n.is_empty()),
+        vitals: a.vitals.as_ref().map(vitals),
+        environment: a.environment.as_ref().map(environment),
+        balance: state.map(|s| s.uec_balance),
+        crime_stat: state.map(|s| s.crime_stat),
+        // Only while the player tracks a contract; the details of this frame, else the kept ones.
+        contract: state
+            .and_then(|s| s.tracked_contract.as_ref())
+            .and_then(|c| c.details.as_ref().or(kept_contract))
+            .map(contract),
+    }
 }
 
 fn reading(value: f32) -> Option<f32> {

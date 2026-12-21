@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DASH, degrees, distance, duration, engageHint, fixed, minutes, percent, placePath, quantumStatus, signed, versionLabel,
-  whole,
+  DASH, degrees, distance, duration, engageHint, fixed, intoxication, locationLines, minutes, percent, placePath,
+  quantumStatus, signed, temperature, versionLabel, whole,
 } from './format';
 
 describe('numbers', () => {
@@ -113,5 +113,37 @@ describe('versionLabel', () => {
     expect(versionLabel('0.1.0', true)).toBe('v0.1.0');
     expect(versionLabel(null)).toBe('dev build');
     expect(versionLabel(undefined, true)).toBe('dev build');
+  });
+});
+
+describe('locationLines', () => {
+  it('lists system, body and the places below', () => {
+    expect(locationLines(['Stanton', 'Crusader', 'Orison', 'Providence Platform'])).toEqual({
+      system: 'Stanton',
+      body: 'Crusader',
+      place: 'Orison · Providence Platform',
+    });
+  });
+  it('leaves out the system named twice, as in the recording', () => {
+    expect(locationLines(['Stanton System', 'Stanton', 'microTech'])).toEqual({
+      system: 'Stanton System',
+      body: 'microTech',
+      place: DASH,
+    });
+  });
+  it('shows dashes while the location is unknown', () => {
+    expect(locationLines([])).toEqual({ system: DASH, body: DASH, place: DASH });
+  });
+});
+
+describe('vitals', () => {
+  it('names the intoxication levels', () => {
+    expect([0, 1, 2, 3, 7, null].map(intoxication)).toEqual(['SOBER', 'MILD', 'INTOXICATED', 'OVERDOSED', DASH, DASH]);
+  });
+  it('writes temperatures with a real minus sign and no minus zero', () => {
+    expect(temperature(-12.3)).toEqual({ text: '−12', unit: '°C' });
+    expect(temperature(-0.2)).toEqual({ text: '0', unit: '°C' });
+    expect(temperature(37, 1)).toEqual({ text: '37.0', unit: '°C' });
+    expect(temperature(null)).toEqual({ text: DASH, unit: '' });
   });
 });

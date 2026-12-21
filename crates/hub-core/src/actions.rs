@@ -9,6 +9,9 @@
 //!   reported on the tile and never repeated.
 //! - Nothing is sent while "send actions to the game" is off, without a connection, for an action
 //!   the game does not list, or for a control the game reports no state for.
+//! - An action that cannot be taken back (jettisoning the cargo) is only sent after the player
+//!   held its tile for the confirm time ([`PlayerInput::ConfirmedHold`]); a plain tap sends
+//!   nothing.
 //!
 //! The tests in `tests/actions.rs` guard these rules, including that this file holds the only
 //! call of the SDK's send function.
@@ -59,11 +62,94 @@ pub enum ControlId {
     DockingRequest,
     Doors,
     DoorLock,
+    // Mining page
+    MiningMode,
+    LaserType,
+    Module1,
+    Module2,
+    Module3,
+    Jettison,
+    // Scan page (scan, ping and focus also on the Mining page)
+    ScanMode,
+    Scan,
+    RadarPing,
+    FocusDown,
+    FocusUp,
+    Hail,
+    LightAmp,
+    // Salvage page
+    SalvageMode,
+    SalvageGimbal,
+    SalvageResetGimbal,
+    SalvageFocusLeft,
+    SalvageFocusAll,
+    SalvageFocusRight,
+    Fracture,
+    Disintegrate,
+    SalvageModifier,
+    SpacingDown,
+    SpacingUp,
+    SpacingAxis,
+    // On foot page
+    Mobiglas,
+    Helmet,
+    Flashlight,
+    Inventory,
+    VisorWipe,
+    PushToTalk,
+    EmoteAgree,
+    EmoteAngry,
+    EmoteAtEase,
+    EmoteAttention,
+    EmoteBlah,
+    EmoteBored,
+    EmoteBow,
+    EmoteBurp,
+    EmoteCheer,
+    EmoteChicken,
+    EmoteClap,
+    EmoteCome,
+    EmoteCry,
+    EmoteDance,
+    EmoteDisagree,
+    EmoteFailure,
+    EmoteFlex,
+    EmoteFlirt,
+    EmoteGasp,
+    EmoteGloat,
+    EmoteGreet,
+    EmoteLaugh,
+    EmoteLaunch,
+    EmotePoint,
+    EmoteRude,
+    EmoteSalute,
+    EmoteSit,
+    EmoteSleep,
+    EmoteSmell,
+    EmoteTaunt,
+    EmoteThreaten,
+    EmoteWait,
+    EmoteWave,
+    EmoteWhistle,
+}
+
+/// Where the player must be for a control's action to be sent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Seat {
+    /// In the pilot seat: the flight, power, weapon and landing controls.
+    Pilot,
+    /// In any seat of a vehicle: the mining, scanning and salvage controls, which belong to the
+    /// seat that operates them (in larger ships an operator seat, not the pilot's).
+    Any,
+    /// Anywhere, as long as the game reports a player character: the personal controls and the
+    /// emotes. The game answers itself when one does not apply (for example an emote while seated).
+    Player,
 }
 
 impl ControlId {
-    /// Every control: the Flight page, then what the Quantum and Landing pages add.
-    pub const ALL: [ControlId; 26] = [
+    /// Every control: the Flight page, then what the Quantum, Landing, Mining, Scan, Salvage and
+    /// On foot pages add.
+    pub const ALL: [ControlId; 91] = [
         ControlId::Gear,
         ControlId::Vtol,
         ControlId::Lights,
@@ -90,6 +176,71 @@ impl ControlId {
         ControlId::DockingRequest,
         ControlId::Doors,
         ControlId::DoorLock,
+        ControlId::MiningMode,
+        ControlId::LaserType,
+        ControlId::Module1,
+        ControlId::Module2,
+        ControlId::Module3,
+        ControlId::Jettison,
+        ControlId::ScanMode,
+        ControlId::Scan,
+        ControlId::RadarPing,
+        ControlId::FocusDown,
+        ControlId::FocusUp,
+        ControlId::Hail,
+        ControlId::LightAmp,
+        ControlId::SalvageMode,
+        ControlId::SalvageGimbal,
+        ControlId::SalvageResetGimbal,
+        ControlId::SalvageFocusLeft,
+        ControlId::SalvageFocusAll,
+        ControlId::SalvageFocusRight,
+        ControlId::Fracture,
+        ControlId::Disintegrate,
+        ControlId::SalvageModifier,
+        ControlId::SpacingDown,
+        ControlId::SpacingUp,
+        ControlId::SpacingAxis,
+        ControlId::Mobiglas,
+        ControlId::Helmet,
+        ControlId::Flashlight,
+        ControlId::Inventory,
+        ControlId::VisorWipe,
+        ControlId::PushToTalk,
+        ControlId::EmoteAgree,
+        ControlId::EmoteAngry,
+        ControlId::EmoteAtEase,
+        ControlId::EmoteAttention,
+        ControlId::EmoteBlah,
+        ControlId::EmoteBored,
+        ControlId::EmoteBow,
+        ControlId::EmoteBurp,
+        ControlId::EmoteCheer,
+        ControlId::EmoteChicken,
+        ControlId::EmoteClap,
+        ControlId::EmoteCome,
+        ControlId::EmoteCry,
+        ControlId::EmoteDance,
+        ControlId::EmoteDisagree,
+        ControlId::EmoteFailure,
+        ControlId::EmoteFlex,
+        ControlId::EmoteFlirt,
+        ControlId::EmoteGasp,
+        ControlId::EmoteGloat,
+        ControlId::EmoteGreet,
+        ControlId::EmoteLaugh,
+        ControlId::EmoteLaunch,
+        ControlId::EmotePoint,
+        ControlId::EmoteRude,
+        ControlId::EmoteSalute,
+        ControlId::EmoteSit,
+        ControlId::EmoteSleep,
+        ControlId::EmoteSmell,
+        ControlId::EmoteTaunt,
+        ControlId::EmoteThreaten,
+        ControlId::EmoteWait,
+        ControlId::EmoteWave,
+        ControlId::EmoteWhistle,
     ];
 
     /// The game action a tap sends, with its category in the game's action list.
@@ -97,10 +248,11 @@ impl ControlId {
     /// The toggle actions are the ones the SDK field catalog (`fields.toml`, tag `sc-5.0.4`) names
     /// for the data field the tile shows (doors and door lock too). The others are from the
     /// official action list (`sc-stardeck-plugin`, `actions.toml`): quantum engage, the master
-    /// modes, quantum navigation mode, starmap and the three requests. The master modes are set,
-    /// not toggled, so a tap on the mode the ship is already in changes nothing.
+    /// modes, quantum navigation mode, starmap, the three requests, and everything the Mining,
+    /// Scan, Salvage and On foot pages send. The master modes and the seat's operator modes are
+    /// set, not toggled, so a tap on the mode the ship or seat is already in changes nothing.
     /// `v_set_quantum_mode` is the seat's "quantum mode" key; whether a second tap leaves the mode
-    /// is to be checked in the game.
+    /// is to be checked in the game (the mining, scan and salvage modes likewise).
     pub fn action(self) -> (&'static str, &'static str) {
         match self {
             ControlId::Gear => ("v_toggle_landing_system", "spaceship_movement"),
@@ -129,7 +281,135 @@ impl ControlId {
             ControlId::DockingRequest => ("v_toggle_docking_request", "spaceship_docking"),
             ControlId::Doors => ("v_toggle_all_doors", "seat_general"),
             ControlId::DoorLock => ("v_toggle_all_doorlocks", "seat_general"),
+            ControlId::MiningMode => ("v_set_mining_mode", "seat_general"),
+            ControlId::LaserType => ("v_toggle_mining_laser_type", "spaceship_mining"),
+            ControlId::Module1 => ("v_mining_use_consumable1", "spaceship_mining"),
+            ControlId::Module2 => ("v_mining_use_consumable2", "spaceship_mining"),
+            ControlId::Module3 => ("v_mining_use_consumable3", "spaceship_mining"),
+            ControlId::Jettison => ("v_jettison_volatile_cargo", "spaceship_mining"),
+            ControlId::ScanMode => ("v_set_scan_mode", "seat_general"),
+            ControlId::Scan => ("v_scanning_trigger_scan", "spaceship_scanning"),
+            ControlId::RadarPing => ("v_invoke_ping", "spaceship_radar"),
+            ControlId::FocusDown => ("v_dec_scan_focus_level", "spaceship_scanning"),
+            ControlId::FocusUp => ("v_inc_scan_focus_level", "spaceship_scanning"),
+            ControlId::Hail => ("v_target_hail", "spaceship_target_hailing"),
+            ControlId::LightAmp => ("v_light_amplification_toggle", "seat_general"),
+            ControlId::SalvageMode => ("v_set_salvage_mode", "seat_general"),
+            ControlId::SalvageGimbal => ("v_salvage_toggle_gimbal_mode", "spaceship_salvage"),
+            ControlId::SalvageResetGimbal => ("v_salvage_reset_gimbal", "spaceship_salvage"),
+            ControlId::SalvageFocusLeft => ("v_salvage_focus_left", "spaceship_salvage"),
+            ControlId::SalvageFocusAll => ("v_salvage_focus_all_heads", "spaceship_salvage"),
+            ControlId::SalvageFocusRight => ("v_salvage_focus_right", "spaceship_salvage"),
+            ControlId::Fracture => ("v_salvage_focus_fracture", "spaceship_salvage"),
+            ControlId::Disintegrate => ("v_salvage_focus_disintegrate", "spaceship_salvage"),
+            ControlId::SalvageModifier => ("v_salvage_cycle_modifiers_focused", "spaceship_salvage"),
+            ControlId::SpacingDown => ("v_salvage_decrease_beam_spacing", "spaceship_salvage"),
+            ControlId::SpacingUp => ("v_salvage_increase_beam_spacing", "spaceship_salvage"),
+            ControlId::SpacingAxis => ("v_salvage_toggle_beam_spacing_axis", "spaceship_salvage"),
+            ControlId::Mobiglas => ("mobiglas", "player"),
+            ControlId::Helmet => ("toggleEquipHelmet", "player"),
+            ControlId::Flashlight => ("toggle_flashlight", "player"),
+            ControlId::Inventory => ("pc_pit_inventory", "player_choice"),
+            ControlId::VisorWipe => ("visor_wipe", "player"),
+            ControlId::PushToTalk => ("foip_pushtotalk", "player_input_optical_tracking"),
+            ControlId::EmoteAgree => ("emote_agree", "player_emotes"),
+            ControlId::EmoteAngry => ("emote_angry", "player_emotes"),
+            ControlId::EmoteAtEase => ("emote_atease", "player_emotes"),
+            ControlId::EmoteAttention => ("emote_attention", "player_emotes"),
+            ControlId::EmoteBlah => ("emote_blah", "player_emotes"),
+            ControlId::EmoteBored => ("emote_bored", "player_emotes"),
+            ControlId::EmoteBow => ("emote_bow", "player_emotes"),
+            ControlId::EmoteBurp => ("emote_burp", "player_emotes"),
+            ControlId::EmoteCheer => ("emote_cheer", "player_emotes"),
+            ControlId::EmoteChicken => ("emote_chicken", "player_emotes"),
+            ControlId::EmoteClap => ("emote_clap", "player_emotes"),
+            ControlId::EmoteCome => ("emote_come", "player_emotes"),
+            ControlId::EmoteCry => ("emote_cry", "player_emotes"),
+            ControlId::EmoteDance => ("emote_dance", "player_emotes"),
+            ControlId::EmoteDisagree => ("emote_disagree", "player_emotes"),
+            ControlId::EmoteFailure => ("emote_failure", "player_emotes"),
+            ControlId::EmoteFlex => ("emote_flex", "player_emotes"),
+            ControlId::EmoteFlirt => ("emote_flirt", "player_emotes"),
+            ControlId::EmoteGasp => ("emote_gasp", "player_emotes"),
+            ControlId::EmoteGloat => ("emote_gloat", "player_emotes"),
+            ControlId::EmoteGreet => ("emote_greet", "player_emotes"),
+            ControlId::EmoteLaugh => ("emote_laugh", "player_emotes"),
+            ControlId::EmoteLaunch => ("emote_launch", "player_emotes"),
+            ControlId::EmotePoint => ("emote_point", "player_emotes"),
+            ControlId::EmoteRude => ("emote_rude", "player_emotes"),
+            ControlId::EmoteSalute => ("emote_salute", "player_emotes"),
+            ControlId::EmoteSit => ("emote_sit", "player_emotes"),
+            ControlId::EmoteSleep => ("emote_sleep", "player_emotes"),
+            ControlId::EmoteSmell => ("emote_smell", "player_emotes"),
+            ControlId::EmoteTaunt => ("emote_taunt", "player_emotes"),
+            ControlId::EmoteThreaten => ("emote_threaten", "player_emotes"),
+            ControlId::EmoteWait => ("emote_wait", "player_emotes"),
+            ControlId::EmoteWave => ("emote_wave", "player_emotes"),
+            ControlId::EmoteWhistle => ("emote_whistle", "player_emotes"),
         }
+    }
+
+    /// How long the game holds the key for one tap, in milliseconds, for the actions the game
+    /// lists as holdable. The API has one request with a hold time and no release, so a finger on
+    /// the screen cannot be passed on as a held key: a tap sends at once and the game holds the
+    /// key this long (Martin's choice of a fixed hold time). Starting values, to be checked in the
+    /// game. Sent only when the game's own list marks the action holdable; otherwise a plain tap.
+    pub fn hold_ms(self) -> Option<u32> {
+        match self {
+            ControlId::RadarPing => Some(2000),
+            ControlId::Scan => Some(3000),
+            ControlId::PushToTalk => Some(5000),
+            _ => None,
+        }
+    }
+
+    /// The action cannot be taken back, so it is sent only after the player held the tile for the
+    /// confirm time (the official StarDeck plugin does the same for jettisoning cargo).
+    pub fn needs_confirm(self) -> bool {
+        matches!(self, ControlId::Jettison)
+    }
+
+    fn seat(self) -> Seat {
+        match self {
+            ControlId::MiningMode
+            | ControlId::LaserType
+            | ControlId::Module1
+            | ControlId::Module2
+            | ControlId::Module3
+            | ControlId::Jettison
+            | ControlId::ScanMode
+            | ControlId::Scan
+            | ControlId::RadarPing
+            | ControlId::FocusDown
+            | ControlId::FocusUp
+            | ControlId::Hail
+            | ControlId::LightAmp
+            | ControlId::SalvageMode
+            | ControlId::SalvageGimbal
+            | ControlId::SalvageResetGimbal
+            | ControlId::SalvageFocusLeft
+            | ControlId::SalvageFocusAll
+            | ControlId::SalvageFocusRight
+            | ControlId::Fracture
+            | ControlId::Disintegrate
+            | ControlId::SalvageModifier
+            | ControlId::SpacingDown
+            | ControlId::SpacingUp
+            | ControlId::SpacingAxis => Seat::Any,
+            ControlId::Starmap
+            | ControlId::Mobiglas
+            | ControlId::Helmet
+            | ControlId::Flashlight
+            | ControlId::Inventory
+            | ControlId::VisorWipe
+            | ControlId::PushToTalk => Seat::Player,
+            control if control.is_emote() => Seat::Player,
+            _ => Seat::Pilot,
+        }
+    }
+
+    fn is_emote(self) -> bool {
+        self.action().1 == "player_emotes"
     }
 
     /// The game reports a state for this control right now. Without one (no ship, or the ship
@@ -163,6 +443,14 @@ impl ControlId {
             ControlId::DockingRequest => c.docking_request.is_some(),
             ControlId::Doors => c.doors.is_some(),
             ControlId::DoorLock => c.door_lock.is_some(),
+            ControlId::MiningMode => c.mining_mode.is_some(),
+            ControlId::ScanMode => c.scan_mode.is_some(),
+            ControlId::SalvageMode => c.salvage_mode.is_some(),
+            ControlId::LightAmp => c.light_amp.is_some(),
+            control => match control.seat() {
+                Seat::Player => c.player_press.is_some(),
+                Seat::Any | Seat::Pilot => c.seat_press.is_some(),
+            },
         }
     }
 }
@@ -173,6 +461,9 @@ impl ControlId {
 pub enum PlayerInput {
     /// A tap or click on a control of the panel.
     Tap,
+    /// The player held the tile of an action that cannot be taken back until the confirm time
+    /// was up ([`ControlId::needs_confirm`]). Still one request.
+    ConfirmedHold,
 }
 
 /// What became of a tap.
@@ -183,16 +474,17 @@ pub enum Outcome {
     Sent,
     /// The game blocks actions right now: menu, cutscene or pilot incapacitated (`FILTERED`).
     Blocked,
-    /// Sent again within 200 ms (`RATE_LIMITED`).
+    /// Sent again within 200 ms, or while the game still holds the key of the last tap (`RATE_LIMITED`).
     TooFast,
     /// The action does not apply in the current situation (`MAP_INACTIVE`), or the player is not
-    /// in the pilot seat.
+    /// in the seat the action needs.
     NotNow,
     /// The game does not offer this action, or reports no state for the control.
     Unavailable,
     /// The game could not run the action, or the request did not get through.
     Failed,
-    /// "Send actions to the game" is off, or there is no connection. Nothing was sent.
+    /// "Send actions to the game" is off, there is no connection, or an action that cannot be
+    /// taken back was tapped instead of held. Nothing was sent.
     Off,
     /// The previous tap on the same control is still waiting for its answer. Nothing was sent.
     Busy,
@@ -243,10 +535,11 @@ fn refusal(
     if !control.has_state(panel) {
         return Some((Outcome::Unavailable, "the game reports no state for this control"));
     }
-    if panel.crew.role != Some("PILOT") {
-        return Some((Outcome::NotNow, "only from the pilot seat"));
+    match control.seat() {
+        Seat::Pilot if panel.crew.role != Some("PILOT") => Some((Outcome::NotNow, "only from the pilot seat")),
+        Seat::Any if panel.crew.role.is_none() => Some((Outcome::NotNow, "only from a seat of the vehicle")),
+        _ => None,
     }
-    None
 }
 
 pub(crate) fn view(
@@ -273,20 +566,23 @@ pub(crate) fn view(
 /// The view for a state made without a connection (fixtures of the UI, `examples/dump_state`):
 /// sending on and every action of the panel offered.
 pub fn preview(panel: &PanelState) -> ActionsView {
-    let offered: Vec<TriggerableAction> = simulator_actions()
-        .into_iter()
-        .map(|(name, category)| TriggerableAction {
-            action_name: name.to_owned(),
-            category: category.to_owned(),
-            holdable: false,
-        })
-        .collect();
-    view(true, true, Some(&offered), panel)
+    view(true, true, Some(&simulator_actions()), panel)
 }
 
-/// The actions the simulator offers: exactly the ones the panel can send.
-pub(crate) fn simulator_actions() -> Vec<(&'static str, &'static str)> {
-    ControlId::ALL.into_iter().map(ControlId::action).collect()
+/// The actions the simulator offers: exactly the ones the panel can send, the held ones marked
+/// holdable as in the game's list.
+pub fn simulator_actions() -> Vec<TriggerableAction> {
+    ControlId::ALL
+        .into_iter()
+        .map(|control| {
+            let (name, category) = control.action();
+            TriggerableAction {
+                action_name: name.to_owned(),
+                category: category.to_owned(),
+                holdable: control.hold_ms().is_some(),
+            }
+        })
+        .collect()
 }
 
 /// Taps that wait for the game's answer.
@@ -304,8 +600,11 @@ impl Link {
     /// One call sends at most one `TriggerGameAction` request, and none when the gateway refuses
     /// the tap. The answer is reported and the request is never repeated.
     pub async fn tap(&self, control: ControlId, input: PlayerInput) -> TapResult {
-        // The only input there is. A new kind of input must be a deliberate act of the player.
-        let PlayerInput::Tap = input;
+        // Both inputs are deliberate acts of the player. A new kind of input must be one too.
+        let confirmed = match input {
+            PlayerInput::Tap => false,
+            PlayerInput::ConfirmedHold => true,
+        };
         let (name, _) = control.action();
         let result = |outcome, requested, message: &str| TapResult {
             control,
@@ -326,6 +625,9 @@ impl Link {
                 None => (None, None, None),
             }
         };
+        if control.needs_confirm() && !confirmed {
+            return result(Outcome::Off, false, "not sent, hold the tile to confirm");
+        }
         let panel = frame.as_ref().map_or_else(PanelState::empty, PanelState::from_frame);
         let sending = self.sending.load(Ordering::SeqCst);
         if let Some((outcome, why)) = refusal(control, sending, channel.is_some(), offered.as_deref(), &panel) {
@@ -338,8 +640,13 @@ impl Link {
         if !lock(&self.in_flight.0).insert(control) {
             return result(Outcome::Busy, false, "not sent, the previous tap is still waiting for its answer");
         }
+        // A held action is held by the game, and only when the game lists it as holdable.
+        let holdable = offered
+            .as_deref()
+            .is_some_and(|list| list.iter().any(|action| action.action_name == name && action.holdable));
+        let hold = control.hold_ms().filter(|_| holdable);
         // Exactly one request. Whatever the answer is, it is not sent again.
-        let answer = trigger_game_action(&channel, name, None).await;
+        let answer = trigger_game_action(&channel, name, hold).await;
         lock(&self.in_flight.0).remove(&control);
 
         match answer {
@@ -349,9 +656,11 @@ impl Link {
                 true,
                 "the game blocks actions right now (menu, cutscene or pilot incapacitated)",
             ),
-            Ok(TriggerGameActionStatus::RateLimited) => {
-                result(Outcome::TooFast, true, "sent again too quickly (the game allows one per 200 ms)")
-            }
+            Ok(TriggerGameActionStatus::RateLimited) => result(
+                Outcome::TooFast,
+                true,
+                "sent again too quickly (the game allows one per 200 ms, and none while it still holds the key)",
+            ),
             Ok(TriggerGameActionStatus::MapInactive) => {
                 result(Outcome::NotNow, true, "the action does not apply in the current situation")
             }

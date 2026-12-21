@@ -22,7 +22,11 @@ export type ControlKey =
   | 'gear' | 'vtol' | 'lights' | 'coupled' | 'gSafe' | 'esp' | 'speedLimiter' | 'gravityComp'
   | 'proxAssist' | 'power' | 'engines' | 'shields' | 'weapons' | 'gimbals' | 'pip' | 'stagger'
   | 'navMode' | 'scmMode' | 'quantumNav' | 'starmap' | 'atcRequest' | 'loadingArea' | 'dockingRequest'
-  | 'doors' | 'doorLock';
+  | 'doors' | 'doorLock' | 'miningMode' | 'scanMode' | 'salvageMode' | 'lightAmp'
+  /** `TAP` while the player controls a vehicle: mining, scanning and salvage actions without data. */
+  | 'seatPress'
+  /** `TAP` while there is a player character: the personal actions and the emotes. */
+  | 'playerPress';
 
 export interface Flight {
   speed: number | null;
@@ -66,6 +70,41 @@ export interface Place {
   armistice: boolean | null;
 }
 
+/** The player character (On foot page). The game sends it in a seat too. */
+export interface Player {
+  name: string | null;
+  vitals: {
+    /** 0 to 1 of the maximum; null without a reading. */
+    health: number | null;
+    oxygen: number | null;
+    /** 1 is not hungry at all (goes down over time). */
+    hunger: number | null;
+    thirst: number | null;
+    /** °C */
+    bodyTemp: number | null;
+    /** bpm */
+    heartRate: number;
+    /** G */
+    gravity: number;
+    /** atm */
+    pressure: number;
+    /** 0 sober, 1 mildly intoxicated, 2 intoxicated, 3 overdosed. */
+    intoxication: number;
+  } | null;
+  environment: { externalTemp: number; radiation: number; breathable: boolean } | null;
+  /** aUEC */
+  balance: number | null;
+  crimeStat: number | null;
+  contract: {
+    title: string;
+    giver: string | null;
+    objective: string | null;
+    completed: number;
+    total: number;
+    endsAtMs: number | null;
+  } | null;
+}
+
 export interface PanelState {
   /** `className` is the game's internal name, for example `RSI_Constellation_Mk5_Centaurus`. */
   ship: { name: string; manufacturer: string; className: string } | null;
@@ -77,10 +116,29 @@ export interface PanelState {
   quantum: Quantum;
   defence: { decoy: number | null; noise: number | null };
   lamps: Lamp[];
+  player: Player;
 }
 
+/** The 34 emotes of the game's action list, as control ids (`emoteWave` sends `emote_wave`). */
+export const EMOTES = [
+  'agree', 'angry', 'atEase', 'attention', 'blah', 'bored', 'bow', 'burp', 'cheer', 'chicken', 'clap',
+  'come', 'cry', 'dance', 'disagree', 'failure', 'flex', 'flirt', 'gasp', 'gloat', 'greet', 'laugh',
+  'launch', 'point', 'rude', 'salute', 'sit', 'sleep', 'smell', 'taunt', 'threaten', 'wait', 'wave',
+  'whistle',
+] as const;
+export type Emote = (typeof EMOTES)[number];
+export type EmoteId = `emote${Capitalize<Emote>}`;
+
 /** A control that sends an action when tapped (crates/hub-core: actions.rs). */
-export type ControlId = ControlKey | 'quantumEngage';
+export type ControlId =
+  | Exclude<ControlKey, 'seatPress' | 'playerPress'>
+  | 'quantumEngage'
+  | 'laserType' | 'module1' | 'module2' | 'module3' | 'jettison'
+  | 'scan' | 'radarPing' | 'focusDown' | 'focusUp' | 'hail'
+  | 'salvageGimbal' | 'salvageResetGimbal' | 'salvageFocusLeft' | 'salvageFocusAll' | 'salvageFocusRight'
+  | 'fracture' | 'disintegrate' | 'salvageModifier' | 'spacingDown' | 'spacingUp' | 'spacingAxis'
+  | 'mobiglas' | 'helmet' | 'flashlight' | 'inventory' | 'visorWipe' | 'pushToTalk'
+  | EmoteId;
 
 export interface ActionsView {
   /** on: taps are sent. off: switched off in the settings. unlisted: the game offers no actions. idle: no connection. */

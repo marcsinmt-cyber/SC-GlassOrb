@@ -9,9 +9,11 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use glassorb_hub_core::{demo, ControlId, Link, LinkState, Outcome, PlayerInput, Source};
-use sc_telemetry_mock::{MockServer, MockServerBuilder};
-use sc_telemetry_proto::v1::{ActorCrewRole, TelemetryStreamResponse, TriggerGameActionStatus};
+use glassorb_hub_core::{actions, demo, ControlId, Link, LinkState, Outcome, PlayerInput, Source};
+use sc_telemetry_mock::{ListActions, MockServer, MockServerBuilder};
+use sc_telemetry_proto::v1::{
+    ActorCrewRole, ActorLocomotionState, TelemetryStreamResponse, TriggerGameActionStatus,
+};
 use tonic::Code;
 
 const WAIT: Duration = Duration::from_secs(15);
@@ -217,15 +219,36 @@ async fn outside_the_pilot_seat_a_tap_sends_nothing() {
     let mock = game(frames).start().await;
     let link = connect(&mock).await;
     let state = wait_for(&link, "the action list", |s| s.actions.status == "on").await;
-    assert!(state.actions.tappable.is_empty());
+    for control in PILOT_CONTROLS {
+        assert!(!state.actions.tappable.contains(&control), "{control:?}");
+    }
     assert!(state.panel.controls.gear.is_some(), "the state is still shown");
 
     let result = link.tap(ControlId::Gear, PlayerInput::Tap).await;
     assert_eq!(result.outcome, Outcome::NotNow);
     assert!(!result.requested);
     assert!(requests(&mock).await.is_empty());
+
+    // The seat's own controls (scanning, mining, salvage) and the player's work in any seat.
+    for control in [ControlId::ScanMode, ControlId::RadarPing, ControlId::SalvageFocusAll, ControlId::Mobiglas] {
+        assert!(state.actions.tappable.contains(&control), "{control:?}");
+    }
+    assert_eq!(link.tap(ControlId::ScanMode, PlayerInput::Tap).await.outcome, Outcome::Sent);
+    assert_eq!(requests(&mock).await, ["v_set_scan_mode"]);
     link.stop().await;
 }
+
+/// Controls of the Flight, Quantum and Landing pages: only from the pilot seat.
+const PILOT_CONTROLS: [ControlId; 8] = [
+    ControlId::Gear,
+    ControlId::Lights,
+    ControlId::Power,
+    ControlId::Gimbals,
+    ControlId::QuantumEngage,
+    ControlId::NavMode,
+    ControlId::AtcRequest,
+    ControlId::Doors,
+];
 
 #[tokio::test]
 async fn without_a_ship_a_tap_sends_nothing() {
@@ -244,10 +267,82 @@ async fn without_a_ship_a_tap_sends_nothing() {
         s.conn.state == "live" && s.actions.status == "on"
     })
     .await;
-    assert!(state.actions.tappable.is_empty());
+    for control in PILOT_CONTROLS.into_iter().chain([ControlId::MiningMode, ControlId::Jettison, ControlId::Scan]) {
+        assert!(!state.actions.tappable.contains(&control), "{control:?}");
+    }
     let result = link.tap(ControlId::Lights, PlayerInput::Tap).await;
     assert_eq!(result.outcome, Outcome::Unavailable);
     assert!(requests(&mock).await.is_empty());
+    link.stop().await;
+}
+
+#[tokio::test]
+async fn on_foot_the_personal_controls_and_emotes_send() {
+    let mut frames = steady_flight();
+    for frame in &mut frames {
+        frame.vehicle = None;
+        frame.weapons = None;
+        let actor = frame.actor.as_mut().and_then(|a| a.state.as_mut()).expect("the demo flight has an actor");
+        actor.locomotion = ActorLocomotionState::OnFoot.into();
+        actor.crew_role = ActorCrewRole::Unspecified.into();
+        actor.operator_mode = None;
+    }
+    let mock = game(frames).start().await;
+    let link = Link::new();
+    link.set_sending(true);
+    link.start(Source::Game { port: mock.addr().port(), passphrase: PASSPHRASE.to_owned() })
+        .await
+        .expect("connect starts");
+    let state = wait_for(&link, "tappable personal controls", |s| s.actions.tappable.contains(&ControlId::Mobiglas)).await;
+    for control in [ControlId::Helmet, ControlId::Starmap, ControlId::PushToTalk, ControlId::EmoteWave, ControlId::EmoteAtEase] {
+        assert!(state.actions.tappable.contains(&control), "{control:?}");
+    }
+    assert!(!state.actions.tappable.contains(&ControlId::ScanMode));
+    assert_eq!(link.tap(ControlId::EmoteWave, PlayerInput::Tap).await.outcome, Outcome::Sent);
+    assert_eq!(link.tap(ControlId::Mobiglas, PlayerInput::Tap).await.outcome, Outcome::Sent);
+    assert_eq!(requests(&mock).await, ["emote_wave", "mobiglas"]);
+    link.stop().await;
+}
+
+// ---------------------------------------------------------------- held and confirmed actions
+
+#[tokio::test]
+async fn jettisoning_the_cargo_needs_the_held_tile() {
+    let mock = game(steady_flight()).start().await;
+    let link = connect_ready(&mock).await;
+    assert!(link.state().actions.tappable.contains(&ControlId::Jettison));
+
+    let result = link.tap(ControlId::Jettison, PlayerInput::Tap).await;
+    assert_eq!(result.outcome, Outcome::Off);
+    assert!(!result.requested);
+    assert!(requests(&mock).await.is_empty(), "a plain tap sends nothing");
+
+    let result = link.tap(ControlId::Jettison, PlayerInput::ConfirmedHold).await;
+    assert_eq!(result.outcome, Outcome::Sent);
+    assert_eq!(requests(&mock).await, ["v_jettison_volatile_cargo"]);
+    assert_eq!(mock.counters().trigger_holds, [None]);
+    link.stop().await;
+}
+
+#[tokio::test]
+async fn a_held_action_is_held_by_the_game_when_the_game_lists_it_holdable() {
+    let mock = game(steady_flight()).list_actions(ListActions::Ok(actions::simulator_actions())).start().await;
+    let link = connect_ready(&mock).await;
+    for control in [ControlId::RadarPing, ControlId::Scan, ControlId::Lights] {
+        assert_eq!(link.tap(control, PlayerInput::Tap).await.outcome, Outcome::Sent, "{control:?}");
+    }
+    assert_eq!(requests(&mock).await, ["v_invoke_ping", "v_scanning_trigger_scan", "v_lights"]);
+    assert_eq!(mock.counters().trigger_holds, [Some(2000), Some(3000), None], "one request each, held by the game");
+    link.stop().await;
+}
+
+#[tokio::test]
+async fn a_held_action_is_a_plain_tap_when_the_game_does_not_list_it_holdable() {
+    let mock = game(steady_flight()).start().await;
+    let link = connect_ready(&mock).await;
+    assert_eq!(link.tap(ControlId::RadarPing, PlayerInput::Tap).await.outcome, Outcome::Sent);
+    assert_eq!(requests(&mock).await, ["v_invoke_ping"]);
+    assert_eq!(mock.counters().trigger_holds, [None]);
     link.stop().await;
 }
 
@@ -267,7 +362,8 @@ async fn every_tappable_control_sends_its_own_action() {
 
     let mut expected = Vec::new();
     for control in tappable {
-        let result = link.tap(control, PlayerInput::Tap).await;
+        let input = if control.needs_confirm() { PlayerInput::ConfirmedHold } else { PlayerInput::Tap };
+        let result = link.tap(control, input).await;
         assert_eq!(result.outcome, Outcome::Sent, "{control:?}");
         expected.push(control.action().0.to_owned());
     }
@@ -291,7 +387,10 @@ fn control_names_serialise_as_the_ui_writes_them() {
     assert!(names.contains(&"gSafe".to_owned()));
     assert!(names.contains(&"speedLimiter".to_owned()));
     assert!(names.contains(&"quantumEngage".to_owned()));
-    for name in ["navMode", "scmMode", "quantumNav", "starmap", "atcRequest", "loadingArea", "dockingRequest", "doors", "doorLock"] {
+    for name in [
+        "navMode", "scmMode", "quantumNav", "starmap", "atcRequest", "loadingArea", "dockingRequest", "doors", "doorLock",
+        "miningMode", "module1", "radarPing", "salvageFocusAll", "spacingAxis", "pushToTalk", "emoteWave", "emoteAtEase",
+    ] {
         assert!(names.contains(&name.to_owned()), "{name}");
     }
     let back: ControlId = serde_json::from_str("\"proxAssist\"").unwrap();

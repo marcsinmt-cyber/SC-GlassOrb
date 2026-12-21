@@ -207,17 +207,21 @@ async fn get_state(app: Shared<'_>) -> Result<LinkState, ()> {
 }
 
 /// A tap on a control of the panel: hands it to the action gateway, which sends at most one
-/// action for it. Only the panel window may call this; nothing else in the app does.
+/// action for it. `confirmed`: the player held the tile until the confirm time was up (for an
+/// action that cannot be taken back). Only the panel window may call this; nothing else in the
+/// app does.
 #[tauri::command]
 async fn tap_control(
     window: WebviewWindow,
     app: Shared<'_>,
     control: ControlId,
+    confirmed: Option<bool>,
 ) -> Result<glassorb_hub_core::TapResult, String> {
     if window.label() != "panel" {
         return Err("Only the panel sends actions.".to_owned());
     }
-    Ok(app.link.tap(control, PlayerInput::Tap).await)
+    let input = if confirmed == Some(true) { PlayerInput::ConfirmedHold } else { PlayerInput::Tap };
+    Ok(app.link.tap(control, input).await)
 }
 
 #[tauri::command]

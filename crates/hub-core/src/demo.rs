@@ -9,7 +9,8 @@ use std::time::Duration;
 
 use sc_telemetry_proto::v1::{
     countermeasures::CountermeasureType, vehicle_annunciator::AnnunciatorState, ActorCrewRole,
-    ActorFrame, ActorLocation, ActorLocomotionState, ActorOperatorMode, ActorState, Availability,
+    ActorContract, ActorEnvironment, ActorFrame, ActorLocation, ActorLocomotionState,
+    ActorOperatorMode, ActorState, ActorVitals, Availability, ContractDetails, ContractObjective,
     Countermeasures, FrameHeader, GameFrame, GameState, Gauge, LocationName, QuantumTravelState,
     TelemetryStreamResponse, VehicleAnnunciator, VehicleComponentDeploymentState, VehicleFlight,
     VehicleFlightInstruments, VehicleFlightSettings, VehicleFlightState, VehicleFrame,
@@ -215,9 +216,39 @@ fn frame(index: u64) -> TelemetryStreamResponse {
                 armistice_zone: !(8.0..80.0).contains(&t),
             }),
             player_name: "Simulator".to_owned(),
+            uec_balance: 184_250,
+            tracked_contract: Some(ActorContract {
+                revision: 1,
+                details: Some(ContractDetails {
+                    contract_id: "sim_delivery".to_owned(),
+                    title: "Demo delivery to Demo Field".to_owned(),
+                    giver_name: "Demo Authority".to_owned(),
+                    current_objective: Some(ContractObjective { text: "Deliver 2/3 boxes to Demo Field".to_owned() }),
+                    objectives_completed: 1,
+                    objectives_total: 3,
+                    ends_at_unix_ms: None,
+                }),
+            }),
             ..ActorState::default()
         }),
-        ..ActorFrame::default()
+        // The pulse goes up with the take-off and the jump and settles after the landing.
+        vitals: Some(ActorVitals {
+            health: Some(Gauge { current: 100.0, max: 100.0 }),
+            oxygen: Some(Gauge { current: 98.0, max: 100.0 }),
+            hunger: Some(Gauge { current: 72.0 - t * 0.02, max: 100.0 }),
+            thirst: Some(Gauge { current: 64.0 - t * 0.03, max: 100.0 }),
+            body_temperature: Some(Gauge { current: 37.0, max: 42.0 }),
+            heart_rate: 68.0 + 18.0 * (ramp(t, 3.0, 8.0) - ramp(t, 14.0, 24.0)) + 14.0 * (ramp(t, 33.0, 36.0) - ramp(t, 52.0, 58.0)),
+            // In the cabin: the ship's gravity and air.
+            gravity: 1.0,
+            pressure: 1.0,
+            intoxication_level: 0,
+        }),
+        environment: Some(ActorEnvironment {
+            external_temperature: 21.0,
+            ambient_radiation_rate: 0.0,
+            breathable_atmosphere: true,
+        }),
     };
 
     TelemetryStreamResponse {

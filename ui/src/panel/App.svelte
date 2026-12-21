@@ -1,6 +1,7 @@
 <script lang="ts">
   // The touch panel in layout A, designed for 1920 × 720: top bar with the page tabs, the page in
-  // three zones, shields and power on the right of every page, the lamp row at the bottom.
+  // three zones, shields and power on the right of every ship page, the lamp row at the bottom.
+  // The On foot page fills the right column itself and has no lamp row (Martin, 2026-12-21).
   import { onMount } from 'svelte';
   import Chip from '../lib/Chip.svelte';
   import Lamp from '../lib/Lamp.svelte';
@@ -18,7 +19,11 @@
   import { PAGES, type ControlItem, type Deck, type PageId } from './deck';
   import FlightPage from './FlightPage.svelte';
   import LandingPage from './LandingPage.svelte';
+  import MiningPage from './MiningPage.svelte';
+  import OnFootPage from './OnFootPage.svelte';
   import QuantumPage from './QuantumPage.svelte';
+  import SalvagePage from './SalvagePage.svelte';
+  import ScanPage from './ScanPage.svelte';
 
   const W = 1920;
   const H = 720;
@@ -26,7 +31,7 @@
   let link: LinkState = $state(IDLE);
   let scale = $state(1);
   // The player changes the page with the tabs. A tab only changes what the panel shows.
-  let page: PageId = $state('flight');
+  let page = $state<PageId>('flight');
   // "dev build" until the app answers, and in every build that is not a release.
   let version = $state('dev build');
 
@@ -50,10 +55,10 @@
     }[actions.status],
   );
 
-  async function tap(control: ControlId) {
+  async function tap(control: ControlId, confirmed = false) {
     let shown: Feedback | null;
     try {
-      shown = feedbackFor(await tapControl(control));
+      shown = feedbackFor(await tapControl(control, confirmed));
     } catch (error) {
       shown = { word: 'FAILED', message: String(error) };
     }
@@ -76,12 +81,16 @@
   ];
   const FACES = ['FRONT', 'REAR', 'LEFT', 'RIGHT'];
 
+  let onFoot = $derived(page === 'onfoot');
   let shipTop = $derived(
     panel.ship
       ? [panel.ship.manufacturer.toUpperCase(), panel.crew.role].filter(Boolean).join(' · ')
-      : ['NO SHIP', panel.crew.locomotion].filter(Boolean).join(' · '),
+      : (panel.crew.locomotion ?? 'NO SHIP'),
   );
-  let shipName = $derived(panel.ship ? panel.ship.name.toUpperCase() : (panel.crew.location ?? DASH).toUpperCase());
+  // Without a ship: the player's handle (On foot mockup), else the place.
+  let shipName = $derived(
+    panel.ship ? panel.ship.name.toUpperCase() : (panel.player.name ?? panel.crew.location ?? DASH).toUpperCase(),
+  );
 
   // Own greybox top view of the ship in the shield overview, when there is one for this class name.
   let shipModel = $derived(modelFor(panel.ship?.className));
@@ -143,15 +152,24 @@
       <button type="button" class="tab cut" onclick={openSettings}>SETUP</button>
     </header>
 
-    <main class={{ stale }}>
+    <main class={{ stale, foot: onFoot }}>
       {#if page === 'quantum'}
         <QuantumPage {panel} {deck} />
       {:else if page === 'landing'}
         <LandingPage {panel} {deck} />
+      {:else if page === 'mining'}
+        <MiningPage {panel} {deck} />
+      {:else if page === 'salvage'}
+        <SalvagePage {panel} {deck} />
+      {:else if page === 'scan'}
+        <ScanPage {panel} {deck} />
+      {:else if page === 'onfoot'}
+        <OnFootPage {panel} {deck} />
       {:else}
         <FlightPage {panel} {deck} />
       {/if}
 
+      {#if !onFoot}
       <div class="shields">
         <Section title="SHIELDS">
           {#snippet right()}
@@ -178,13 +196,16 @@
           </div>
         </Section>
       </div>
+      {/if}
     </main>
 
-    <footer aria-label="Annunciators" class={{ stale }}>
-      {#each panel.lamps as lamp (lamp.code)}
-        <Lamp {lamp} />
-      {/each}
-    </footer>
+    {#if !onFoot}
+      <footer aria-label="Annunciators" class={{ stale }}>
+        {#each panel.lamps as lamp (lamp.code)}
+          <Lamp {lamp} />
+        {/each}
+      </footer>
+    {/if}
   </div>
 </div>
 
@@ -251,10 +272,15 @@
     color: var(--dim);
     white-space: nowrap;
   }
+  /* Seven tabs leave little room: the ship name takes what is left and ends in "…". */
   .ship {
     max-width: 620px;
     min-width: 0;
-    flex: 0 1 auto;
+    flex: 1 1 0;
+  }
+  .ship .small {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .shipname {
     font-size: 22px;
@@ -265,11 +291,9 @@
     text-overflow: ellipsis;
   }
   nav {
-    flex: 1;
+    flex: none;
     display: flex;
-    justify-content: center;
     gap: 6px;
-    min-width: 0;
   }
   .tab {
     --c: 8px;
@@ -280,13 +304,13 @@
     -webkit-tap-highlight-color: transparent;
     --bg-fill: transparent;
     height: 48px;
-    padding: 0 14px;
+    padding: 0 10px;
     display: flex;
     align-items: center;
     color: var(--txt);
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     white-space: nowrap;
     flex: none;
   }
@@ -360,11 +384,18 @@
     grid-column: 2;
     grid-row: 1 / -1;
   }
-  .shields {
+  /* On foot: a narrower right column (Martin's resize, 456 px) and no lamp row below. */
+  main.foot {
+    grid-template-columns: 568px minmax(0, 1fr) 456px;
+    padding: 12px;
+  }
+  .shields,
+  main > :global(.zone-shields) {
     grid-column: 3;
     grid-row: 1;
   }
-  .power {
+  .power,
+  main > :global(.zone-power) {
     grid-column: 3;
     grid-row: 2;
   }
