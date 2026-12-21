@@ -305,7 +305,10 @@ impl ControlId {
             ControlId::Flashlight => ("toggle_flashlight", "player"),
             ControlId::Inventory => ("pc_pit_inventory", "player_choice"),
             ControlId::VisorWipe => ("visor_wipe", "player"),
-            ControlId::PushToTalk => ("foip_pushtotalk", "player_input_optical_tracking"),
+            // Proximity voice, to players nearby: the channel version (`foip_pushtotalk`) did
+            // nothing in Martin's test, and he says the other channels have not worked in the
+            // game for a long time (B-002).
+            ControlId::PushToTalk => ("foip_pushtotalk_proximity", "player_input_optical_tracking"),
             ControlId::EmoteAgree => ("emote_agree", "player_emotes"),
             ControlId::EmoteAngry => ("emote_angry", "player_emotes"),
             ControlId::EmoteAtEase => ("emote_atease", "player_emotes"),
