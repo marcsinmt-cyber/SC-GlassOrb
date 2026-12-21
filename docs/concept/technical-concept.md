@@ -57,7 +57,7 @@ Martin decides. Each item has a recommendation. D1–D4 are decided as recommend
 | P4 | Code signing | Start unsigned (Windows SmartScreen warns on first start); revisit before a public release | Buy a signing certificate (yearly cost, allowed by the licence as long as the app stays free) |
 | P5 | Updates | Manual download for the first versions; in-app updater from GitHub Releases later | Updater from the start |
 | P6 | Version scheme | SemVer `0.x.y` until the first public release, `CHANGELOG.md` in "Keep a Changelog" form, `WHATS_NEW.md` per version, release only after Martin's approval | – |
-| P7 | One tap = one action | No sequences or macros in the first versions (see 6.2) | Ask CIG whether a player-started sequence is acceptable |
+| P7 | One tap = one action | No sequences or macros in the first versions (see 6.2) | None. Sequences are not pursued further (Martin, 2026-12-21; idea I-002 rejected) |
 
 ---
 
@@ -373,7 +373,7 @@ Martin starts with a 12.3-inch touchscreen with 1920×720 pixels connected to th
 - Hardware for tablets, once they come into play: iPad model and Android tablet.
 - Whether he wants to work in the code himself, and in which languages (affects D2).
 - A support and privacy contact for the app, and later the app name.
-- A clarification request to CIG on §5 (tablets) and on player-started sequences (§4).
+- A clarification request to CIG on §5 (tablets). The question on player-started sequences (§4) is dropped: sequences are not pursued further (Martin, 2026-12-21).
 
 ---
 

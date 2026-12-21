@@ -7,7 +7,7 @@ Ideas for the app, collected over time. An idea is not a commitment; it moves in
 | ID | Date | Idea | Source | Status | Notes |
 |---|---|---|---|---|---|
 | I-001 | 2026-12-19 | Alert with a suggested action that the player confirms with one tap | Technical concept, D3 | planned (version open) | Compliant form of "automatic reactions"; chosen by Martin in decision D3 on 2026-12-19 |
-| I-002 | 2026-12-19 | Player-started sequences (one tap sends several actions) | Technical concept, 6.2 | needs clarification | Licence §4 "prohibited macros" – ask CIG first |
+| I-002 | 2026-12-19 | Player-started sequences (one tap sends several actions) | Technical concept, 6.2 | rejected | Martin, 2026-12-21: not pursued further. Was: licence §4 "prohibited macros", would have needed a question to CIG. One tap = one action stays the rule |
 | I-003 | 2026-12-19 | Optional HTTPS mode for tablets (encrypted, screen stays awake) | Technical concept, 5.3 | planned (version open) | Martin chose "pairing now, HTTPS later" in decision D4 on 2026-12-19 |
 | I-004 | 2026-12-19 | Native tablet shells (iPadOS, Android) around the same UI | Technical concept, 3.5 | new | Only if browser limits become annoying |
 | I-005 | 2026-12-19 | Automatic page switching by situation (flight, mining, salvage, scanning, on foot) | StarDeck profiles | new | Display update, allowed by the licence |
