@@ -1,21 +1,35 @@
-# SC GlassOrb: development build
+# SC GlassOrb
 
-A portable test build of the app: no installer, no version number. It is an unofficial fan-made
-tool, neither endorsed nor supported by RSI or CIG.
+The Windows app (win64). It is an unofficial fan-made tool, neither endorsed nor supported by
+RSI or CIG.
 
-The controls on the Flight page **send their action to the game with one tap**. Nothing is sent
+The controls on the panel **send their action to the game with one tap**. Nothing is sent
 without a tap. Switch "Send actions to the game" off in the settings window to make the panel
 display only.
 
+A development build shows "dev build" and its commit in the top bar and under About. Only a
+released version shows its version number.
+
+## Install
+
+- **Installer:** start `SC-GlassOrb-<version>-setup.exe` (in a development build
+  `SC-GlassOrb-dev-<commit>-setup.exe`). It installs for the current Windows user, without
+  administrator rights, into `%LOCALAPPDATA%\SC GlassOrb` and adds a Start menu entry. A newer
+  installer replaces the installed version and keeps the settings.
+- **Portable:** start `SC-GlassOrb-...-portable.exe` from any folder. Nothing is installed.
+- Windows may warn because the files are not signed: choose "More info", then "Run anyway".
+- The app needs the WebView2 runtime, which Windows 11 already has. The installer fetches it if
+  it is missing.
+- **Uninstall:** Windows Settings › Apps › SC GlassOrb. Tick "Delete the application data" to
+  remove the settings too. The passphrase stays in the Credential Manager until you press
+  FORGET in the settings window before uninstalling.
+
 ## Start
 
-1. Unpack the folder and start `sc-glassorb.exe`. Windows may warn because the file is not
-   signed: choose "More info", then "Run anyway". The app needs the WebView2 runtime, which
-   Windows 11 already has.
-2. The **panel** opens (1920 × 720, without a frame) and the **settings** window opens on the
+1. The **panel** opens (1920 × 720, without a frame) and the **settings** window opens on the
    first start. The panel goes to a 1920 × 720 screen if there is one, otherwise to a second
    screen, otherwise to the main screen. Choose another one under "Panel display".
-3. The first start shows the built-in demo flight (invented values, 90 seconds, repeating).
+2. The first start shows the built-in demo flight (invented values, 90 seconds, repeating).
 
 The panel never takes the keyboard focus. It has no close button: use the tray icon
 (Settings, Show panel, Hide panel, Quit) or "QUIT SC GLASSORB" in the settings window.
@@ -50,15 +64,14 @@ The panel never takes the keyboard focus. It has no close button: use the tray i
 The tabs FLIGHT, QUANTUM and LANDING in the top bar change the page. Shields, power and the lamp
 row are the same on every page. A tab sends nothing to the game.
 
-To check in the game (development build):
+ENGAGE on the Quantum page reads "Waiting for calibration" until the drive is calibrated, then
+fills. The game names the destination only once the jump starts (aligning), so DESTINATION
+shows a dash while the drive calibrates.
 
-- QUANTUM NAV: does a second tap leave quantum navigation mode, or does it stay on?
-- ENGAGE on the Quantum page: "Waiting for calibration" until the drive is calibrated, then filled.
-  The game names the destination only once the jump starts (aligning), so DESTINATION shows a
-  dash while the drive calibrates.
-- DOORS and DOOR LOCK switch all doors and follow the game; ATC REQUEST and LOADING AREA at a
-  station or outpost; DOCKING REQ near a station.
-- LOCATION: place, jurisdiction and armistice zone as in the game's HUD.
+## Known issues
+
+- DOOR LOCK on the Landing page does not work in the game (B-001 in `docs/backlog/BUGS.md`,
+  found on the RSI Constellation Mk V). DOORS works.
 
 ## Where settings are kept
 
@@ -71,7 +84,17 @@ start. Remove the passphrase with FORGET in the settings window.
 cd ui && npm ci && npm run build      # the web UI (must exist before the app is built)
 cargo test -p glassorb-hub-core       # core tests against the SDK mock server (needs protoc)
 cargo build --release -p sc-glassorb  # the app (Windows)
+node scripts/check-version.mjs        # all files name the version in Cargo.toml
 ```
+
+The app and the NSIS installer together (Windows, PowerShell, in `ui/`):
+
+```
+$env:TAURI_APP_PATH = "../apps/desktop"; npx tauri build -- --locked
+```
+
+The installer is written to `target/release/bundle/nsis/`. How a version is released is in
+`docs/releases/RELEASING.md`.
 
 In the browser, `npm run dev` in `ui/` shows the panel with a fixture:
 `http://127.0.0.1:5173/?fixture=demo-nav` (also `demo-scm`, `demo-hit`, `demo-landing`, `demo-pad`;

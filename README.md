@@ -2,7 +2,7 @@
 
 A free, unofficial touch cockpit for Star Citizen. SC GlassOrb shows live ship and player data and offers cockpit controls on a touchscreen next to the gaming PC, and later on iPad and Android tablets. It uses the Telemetry API that Cloud Imperium Games released with Star Citizen 5.0.
 
-> **Status:** in development for version 0.1.0. The app skeleton exists: a panel window that never takes the focus, a settings window, a simulator mode and the Flight, Quantum and Landing pages with live data and tap actions. No version has been released. How to run a development build: [apps/desktop/README.md](apps/desktop/README.md).
+> **Status:** version 0.1.0 is prepared and waits for the touch test and the acceptance. It has a panel window that never takes the focus, a settings window, a simulator mode and the Flight, Quantum and Landing pages with live data and tap actions. No version has been released yet. How to install and run it: [apps/desktop/README.md](apps/desktop/README.md).
 
 ## What it will do
 
@@ -36,17 +36,18 @@ docs/tests/       plans and results of the technical tests
 docs/concept/      technical concept and UI concept
 docs/research/     research notes on the Telemetry API and StarDeck
 docs/backlog/      IDEAS.md (idea list) and BUGS.md (bug list)
-docs/releases/     scope of each version
+docs/releases/     scope of each version, how to release (RELEASING.md)
+scripts/          check-version.mjs: all files name the same version
 design/            mockup generator for the UI concept
 CHANGELOG.md       all changes per version
 WHATS_NEW.md       short overview of the latest version
 ```
 
-The app code follows the layout proposed in the technical concept. Every push that touches the app runs the workflow "App - development build (win64)", which tests it and builds a portable EXE without a version number.
+The app code follows the layout proposed in the technical concept. Every push that touches the app runs the workflow "App - build (win64)", which tests it and builds the installer and a portable EXE as a development build (marked "dev build", no version number).
 
 ## Versions
 
-Versions follow [Semantic Versioning](https://semver.org/) as `0.x.y` until the first public release. Every version gets an entry in [CHANGELOG.md](CHANGELOG.md) and a short overview in [WHATS_NEW.md](WHATS_NEW.md). A version is created only after the project owner has approved it.
+Versions follow [Semantic Versioning](https://semver.org/) as `0.x.y` until the first public release. Every version gets an entry in [CHANGELOG.md](CHANGELOG.md) and a short overview in [WHATS_NEW.md](WHATS_NEW.md). A version is created only after the project owner has approved it, with the workflow "Release (win64)": see [docs/releases/RELEASING.md](docs/releases/RELEASING.md).
 
 ## Rules this project follows
 

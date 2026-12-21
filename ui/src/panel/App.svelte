@@ -8,8 +8,8 @@
   import Section from '../lib/Section.svelte';
   import ShieldDiagram from '../lib/ShieldDiagram.svelte';
   import Stat from '../lib/Stat.svelte';
-  import { IDLE, openSettings, tapControl, watchState } from '../lib/backend';
-  import { DASH, percent } from '../lib/format';
+  import { getInfo, IDLE, openSettings, tapControl, watchState } from '../lib/backend';
+  import { DASH, percent, versionLabel } from '../lib/format';
   import { feedbackFor, FLASH_MS, WORD_MS, type Feedback } from '../lib/taps';
   import type { ControlId, LinkState } from '../lib/types';
   import ConnChip from './ConnChip.svelte';
@@ -26,6 +26,8 @@
   let scale = $state(1);
   // The player changes the page with the tabs. A tab only changes what the panel shows.
   let page: PageId = $state('flight');
+  // "dev build" until the app answers, and in every build that is not a release.
+  let version = $state('dev build');
 
   let conn = $derived(link.conn);
   let panel = $derived(link.panel);
@@ -100,6 +102,7 @@
     fit();
     let stop = () => {};
     watchState((state) => (link = state)).then((s) => (stop = s));
+    getInfo().then((info) => (version = versionLabel(info.version, true)), () => {});
     return () => stop();
   });
 </script>
@@ -132,7 +135,7 @@
       </nav>
       <ConnChip {conn} />
       <div class={["plain-chip", actionChip.tone]} role="status">
-        <span class="dot" aria-hidden="true"></span><span class="title">{actionChip.title}</span><span class="sub">dev build</span>
+        <span class="dot" aria-hidden="true"></span><span class="title">{actionChip.title}</span><span class="sub">{version}</span>
       </div>
       <button type="button" class="tab cut" onclick={openSettings}>SETUP</button>
     </header>

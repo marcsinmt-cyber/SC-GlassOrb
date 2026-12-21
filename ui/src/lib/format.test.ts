@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DASH, degrees, distance, duration, engageHint, fixed, minutes, percent, placePath, quantumStatus, signed, whole,
+  DASH, degrees, distance, duration, engageHint, fixed, minutes, percent, placePath, quantumStatus, signed, versionLabel,
+  whole,
 } from './format';
 
 describe('numbers', () => {
@@ -103,5 +104,14 @@ describe('minutes', () => {
   it('names short and long recordings', () => {
     expect(minutes(60)).toBe('60 s');
     expect(minutes(1091)).toBe('18 min');
+  });
+});
+
+describe('versionLabel', () => {
+  it('shows a version only in a release build', () => {
+    expect(versionLabel('0.1.0')).toBe('Version 0.1.0');
+    expect(versionLabel('0.1.0', true)).toBe('v0.1.0');
+    expect(versionLabel(null)).toBe('dev build');
+    expect(versionLabel(undefined, true)).toBe('dev build');
   });
 });

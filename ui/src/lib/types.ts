@@ -124,8 +124,8 @@ export interface ReplayInfo {
 }
 
 export interface AppInfo {
-  /** "dev build" until a version is released. */
-  version: string;
+  /** The version number ("0.1.0") in a release build; null in a development build. */
+  version: string | null;
   commit: string;
   buildDate: string;
   sdk: string;

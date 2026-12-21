@@ -1303,7 +1303,7 @@ dependencies = [
 
 [[package]]
 name = "glassorb-hub-core"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "sc-telemetry-client",
  "sc-telemetry-mock",
@@ -2908,7 +2908,7 @@ dependencies = [
 
 [[package]]
 name = "sc-glassorb"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "arboard",
  "glassorb-hub-core",

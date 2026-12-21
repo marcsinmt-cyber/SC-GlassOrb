@@ -139,3 +139,9 @@ export function engageHint(q: { state: string | null; spool: number | null; cali
 export function minutes(seconds: number): string {
   return seconds < 90 ? `${seconds} s` : `${Math.round(seconds / 60)} min`;
 }
+
+/** "Version 0.1.0" (short "v0.1.0") in a release build, "dev build" in any other build (scope R4). */
+export function versionLabel(version: string | null | undefined, short = false): string {
+  if (!version) return 'dev build';
+  return short ? `v${version}` : `Version ${version}`;
+}

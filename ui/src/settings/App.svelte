@@ -8,7 +8,7 @@
     DEFAULT_SETTINGS, IDLE, applySettings, clearPassphrase, getInfo, getSettings, pastePassphrase,
     pickRecording, quitApp, reconnect, setPanelVisible, setPassphrase, watchState,
   } from '../lib/backend';
-  import { minutes } from '../lib/format';
+  import { minutes, versionLabel } from '../lib/format';
   import type { AppInfo, Conn, LinkState, Settings } from '../lib/types';
 
   let settings: Settings = $state({ ...DEFAULT_SETTINGS });
@@ -226,7 +226,7 @@
         <div>
           <div class="appname">SC GLASSORB</div>
           <div class="sub">
-            {[info?.version, info?.commit, info?.buildDate, info?.sdk ? `SDK ${info.sdk}` : ''].filter(Boolean).join(' · ')}
+            {[versionLabel(info?.version), info?.commit, info?.buildDate, info?.sdk ? `SDK ${info.sdk}` : ''].filter(Boolean).join(' · ')}
           </div>
         </div>
       </div>
