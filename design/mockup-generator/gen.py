@@ -135,6 +135,16 @@ ICONS = {
     'wipe': _p('M3 16a9 9 0 0 1 18 0M12 16l5-8'),
     'bag': _r(5, 8, 14, 13) + _p('M9 8V5h6v3'),
     'emote': _c(12, 12, 9) + _p('M8.5 14.5c2 2 5 2 7 0M9 9.5h.01M15 9.5h.01'),
+    # Status symbols for the vitals panel (on foot). Own drawings.
+    'heart': _p('M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.2A4 4 0 0 1 19 10c0 5.5-7 10-7 10z'),
+    'oxygen': _c(9, 14, 5) + _c(17, 7, 3) + _c(19, 15, 1.5),
+    'bodytemp': _p('M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0zM12 10v7'),
+    'exttemp': _p('M7 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0zM9 10v7M15 5h5M15 9h4M15 13h3'),
+    'hunger': _p('M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.5 1.5-3.5 5-3.5 8.5H17'),
+    'thirst': _p('M12 3c4 5 6.5 8.5 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 11.5 8 8 12 3zM9 15a3 3 0 0 0 3 3'),
+    'pressure': _p('M4.5 17a8.5 8.5 0 1 1 15 0zM12 14l4-5M7.5 11.5l1 .5M12 7v1M16.5 11.5l-1 .5'),
+    'radiation': _c(12, 12.5, 1.5, True) + _p('M14.0 9.0L16.8 4.3A9.5 9.5 0 0 0 7.3 4.3L10.0 9.0A4 4 0 0 1 14.0 9.0zM8.0 12.5L2.5 12.5A9.5 9.5 0 0 0 7.2 20.7L10.0 16.0A4 4 0 0 1 8.0 12.5zM14.0 16.0L16.8 20.7A9.5 9.5 0 0 0 21.5 12.5L16.0 12.5A4 4 0 0 1 14.0 16.0z'),
+    'intox': _p('M9.5 3h5M10.5 3v6l-5.5 9.5A1.7 1.7 0 0 0 6.5 21h11a1.7 1.7 0 0 0 1.5-2.5L13.5 9V3M7.5 15h9') + _c(11, 18, 0.6, True) + _c(14, 17, 0.6, True),
 }
 ICON_FOR = {
     'LANDING GEAR': 'gear', 'VTOL': 'vtol', 'LIGHTS': 'lights', 'COUPLED': 'coupled', 'G-SAFE': 'gsafe', 'ESP': 'stick',
@@ -645,19 +655,84 @@ def layout_a_salvage():
                    a_right(panel('BEAM', beam, 'height: 158px; flex: none')), a_quiet(), CALM)
 
 
+# Keyframes for the vitals panel: the ECG trace runs, the heart marker pulses. 78 bpm = 0.77 s per beat.
+VITALS_CSS = ('@keyframes ecgrun{from{stroke-dashoffset:1000}to{stroke-dashoffset:0}}'
+              '@keyframes beat{0%,100%{transform:scale(1);opacity:.85}12%{transform:scale(1.35);opacity:1}30%{transform:scale(1)}}')
+BOARD_CSS = {'A-OnFoot.dc.html': VITALS_CSS}
+
+
+def body_figure(health=100, w=190, h=400):
+    """Own greybox figure, front view. The fill rises with health."""
+    t = T
+    parts = ('<circle cx="50" cy="17" r="13"></circle>'
+             '<rect x="44" y="29" width="12" height="9" rx="3"></rect>'
+             '<rect x="29" y="37" width="42" height="66" rx="10"></rect>'
+             '<rect x="31" y="100" width="38" height="22" rx="8"></rect>'
+             '<rect x="15" y="39" width="12" height="74" rx="6" transform="rotate(8 21 39)"></rect>'
+             '<rect x="73" y="39" width="12" height="74" rx="6" transform="rotate(-8 79 39)"></rect>'
+             '<rect x="32" y="118" width="16" height="92" rx="7"></rect>'
+             '<rect x="52" y="118" width="16" height="92" rx="7"></rect>')
+    fill_y = 212 - 212 * health / 100
+    return (f'<svg role="img" aria-label="Body, health {health} %" viewBox="0 -2 100 216" width="{w}" height="{h}" style="flex: none">'
+            f'<defs><clipPath id="hp"><rect x="0" y="{fill_y:.0f}" width="100" height="220"></rect></clipPath></defs>'
+            f'<g fill="{t["raised"]}" stroke="none">{parts}</g>'
+            f'<g fill="{t["acc"]}" fill-opacity="0.32" stroke="none" clip-path="url(#hp)">{parts}</g>'
+            f'<g fill="none" stroke="{t["acc"]}" stroke-width="1.4">{parts}</g>'
+            f'<g style="transform-origin: 56px 56px; transform-box: view-box; animation: beat 0.77s ease-out infinite">'
+            f'<path d="M56 63s-5-3.2-5-7a2.8 2.8 0 0 1 5-1.6A2.8 2.8 0 0 1 61 56c0 3.8-5 7-5 7z" fill="{t["warn"]}"></path></g></svg>')
+
+
+def ecg(w=470, h=96):
+    """Own ECG trace: three beats, a bright segment runs along it."""
+    t = T
+    beat = 'l40 0 6 -6 6 6 12 0 4 8 7 -62 7 70 5 -16 14 0 9 -10 9 10 22 0'
+    seg = 157
+    d = 'M0 60 ' + ' '.join([beat] * 3)
+    total = seg * 3
+    return (f'<svg aria-hidden="true" viewBox="0 0 {total} 96" preserveAspectRatio="none" width="{w}" height="{h}" style="display: block">'
+            f'<path d="M0 60H{total}" stroke="{t["line"]}" stroke-width="1" stroke-dasharray="2 6" vector-effect="non-scaling-stroke"></path>'
+            f'<path d="{d}" fill="none" stroke="{t["acc"]}" stroke-opacity="0.28" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>'
+            f'<path d="{d}" pathLength="1000" fill="none" stroke="{t["acc"]}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" '
+            f'stroke-dasharray="260 740" vector-effect="non-scaling-stroke" style="animation: ecgrun 2.31s linear infinite"></path></svg>')
+
+
+def vcell(ic, label, val, unit='', pct=None, color=None):
+    """One status value with its symbol; optional bar for levels in percent."""
+    t = T
+    u = f'<span style="font-size: 16px; font-weight: 500; color: {t["dim"]}; margin-left: 4px">{unit}</span>' if unit else ''
+    b = (f'<div style="height: 8px; margin-top: 6px; background: {t["raised"]}; border: 1px solid {t["line"]}; overflow: hidden">'
+         f'<div style="width: {pct}%; height: 100%; background: {color or t["acc"]}"></div></div>') if pct is not None else ''
+    return (f'<div style="display: flex; gap: 10px; align-items: flex-start; min-width: 0">{icon(ic, 32, color or t["acc"])}'
+            f'<div style="display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1">'
+            f'<span style="font-size: 16px; font-weight: 600; letter-spacing: 0.04em; color: {t["dim"]}; white-space: nowrap">{label}</span>'
+            f'<span style="font-size: 26px; font-weight: 600; line-height: 1; color: {color or t["txt"]}; font-variant-numeric: tabular-nums; white-space: nowrap">{val}{u}</span>{b}</div></div>')
+
+
+def vitals_panel():
+    t = T
+    right = (f'<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px">'
+             f'<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px">{big("HEALTH", "100", "%", 96)}'
+             f'<div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-end">'
+             f'<span style="display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; letter-spacing: 0.1em; color: {t["dim"]}">{icon("heart", 24, t["warn"])}HEART RATE</span>'
+             f'<span style="font-size: 56px; font-weight: 700; line-height: 0.85; color: {t["txt"]}; font-variant-numeric: tabular-nums">78'
+             f'<span style="font-size: 18px; font-weight: 500; color: {t["dim"]}; margin-left: 8px">bpm</span></span></div></div>'
+             f'<div style="border: 1px solid {t["line"]}; background: {t["bg"]}; padding: 4px 0">{ecg()}</div>'
+             f'<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 16px">'
+             f'{vcell("oxygen", "OXYGEN", "98", "%", 98)}{vcell("hunger", "HUNGER", "72", "%", 72)}{vcell("thirst", "THIRST", "64", "%", 64)}'
+             f'{vcell("bodytemp", "BODY TEMP", "37.0", "°C")}{vcell("exttemp", "EXT TEMP", "−12", "°C")}{vcell("gravity", "GRAVITY", "1.0", "G")}'
+             f'{vcell("pressure", "PRESSURE", "1.0", "atm")}{vcell("radiation", "RADIATION", "0.0")}{vcell("intox", "INTOXICATION", "0", "%")}'
+             f'</div></div>')
+    return (f'<div style="flex: 1; min-height: 0; display: flex; gap: 22px; align-items: center">'
+            f'{body_figure()}{right}</div>')
+
+
 def layout_a_foot():
     t = T
     left = panel('PERSONAL CONTROLS', ctl([
         ('MOBIGLAS', 'TAP', False, 'press'), ('HELMET', 'TAP', False, 'press'), ('FLASHLIGHT', 'TAP', False, 'press'),
         ('STARMAP', 'TAP', False, 'press'), ('INVENTORY', 'TAP', False, 'press'), ('VISOR WIPE', 'TAP', False, 'press'),
         ('SALUTE', 'TAP', False, 'press'), ('WAVE', 'TAP', False, 'press'), ('CHEER', 'TAP', False, 'press')]), 'width: 568px; flex: none')
-    center_inner = (
-        f'<div style="flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 12px">'
-        f'<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px">{big("HEALTH", "100", "%", 128)}{big("HEART RATE", "78", "bpm", 96)}'
-        f'<div style="display: flex; flex-direction: column; gap: 16px; flex: none">{stat("BODY TEMP", "37.0", "°C", 36)}{stat("EXT TEMP", "−12", "°C", 36)}</div></div>'
-        f'<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">{bar("OXYGEN", 98)}{bar("HUNGER", 72)}{bar("THIRST", 64)}</div>'
-        f'<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; align-items: end">'
-        f'{stat("GRAVITY", "1.0", "G", 40)}{stat("PRESSURE", "1.0", "atm", 40)}{stat("RADIATION", "0.0", "", 40)}{stat("INTOXICATION", "0", "%", 40)}</div></div>')
+    center_inner = vitals_panel()
     wallet = panel('', f'<div style="flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px">'
                        f'{stat("BALANCE", "184,250", "aUEC", 32)}{stat("CRIMESTAT", "0", "", 32)}</div>', 'height: 110px; flex: none')
     contract = panel('TRACKED CONTRACT', f'<div style="flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center">'
@@ -1051,7 +1126,7 @@ def layout_setup_about():
     return setup_frame('ABOUT', about + news + data)
 
 
-def page(title, body, t):
+def page(title, body, t, css=''):
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -1066,7 +1141,7 @@ def page(title, body, t):
 <style>
 body{{margin:0}}
 a{{color:{t['acc']}}}a:hover{{color:{t['txt']}}}
-</style>
+{css}</style>
 </helmet>
 {body}
 </x-dc>
@@ -1110,7 +1185,7 @@ os.makedirs(ROOT, exist_ok=True)
 boards, order = {}, []
 for fn, th, fnc, title, x, y in BOARDS:
     T.clear(); T.update(THEMES[th])
-    html = page(title, fnc(), T)
+    html = page(title, fnc(), T, BOARD_CSS.get(fn, ''))
     with open(os.path.join(ROOT, fn), 'w', encoding='utf-8') as f:
         f.write(html)
     boards[fn] = {'x': x, 'y': y, 'w': 1920, 'h': 720, 'title': title}
