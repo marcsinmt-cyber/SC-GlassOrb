@@ -600,23 +600,26 @@ def big(label, val, unit, fs=128, color=None):
             f'<span style="font-size: {int(fs * 0.26)}px; font-weight: 500; color: {t["dim"]}; margin-left: 10px">{unit}</span></span></div>')
 
 
-def lines(rows):
+def lines(rows, gap=2):
     t = T
     out = []
     for label, val in rows:
-        out.append(f'<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">'
+        out.append(f'<div style="display: flex; flex-direction: column; gap: {gap}px; min-width: 0">'
                    f'<span style="font-size: 16px; font-weight: 600; letter-spacing: 0.1em; color: {t["dim"]}">{label}</span>'
                    f'<span style="font-size: 22px; font-weight: 600; line-height: 1.15; color: {t["txt"]}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{val}</span></div>')
     return ''.join(out)
 
 
 def location_panel(style, compact=True):
+    """compact: two lines for the flight pages; compact=False: the on-foot list, one line pair above the other (Martin, 2026-12-21)."""
     t = T
-    wrap = 'display: flex; flex-direction: column; justify-content: space-between' if compact else 'display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; align-content: center'
-    return panel('LOCATION', f'<div style="flex: 1; min-height: 0; {wrap}">'
-                             f'{lines([("PLACE", "Stanton › Crusader › Orison")] if compact else [("SYSTEM", "Stanton"), ("BODY", "Crusader"), ("PLACE", "Orison · Providence Platform"), ("JURISDICTION", "Crusader Industries")])}'
-                             f'{"" if not compact else lines([("JURISDICTION", "Crusader Industries")])}</div>',
-                 style, chip('ARMISTICE ZONE', t['ok']))
+    if compact:
+        inner = (f'<div style="flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between">'
+                 f'{lines([("PLACE", "Stanton › Crusader › Orison"), ("JURISDICTION", "Crusader Industries")])}</div>')
+    else:
+        inner = (f'<div style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px">'
+                 f'{lines([("SYSTEM", "Stanton"), ("BODY", "Crusader"), ("PLACE", "Orison · Providence Platform"), ("JURISDICTION", "Crusader Industries")], gap=0)}</div>')
+    return panel('LOCATION', inner, style, chip('ARMISTICE ZONE', t['ok']))
 
 
 def layout_a_landing():
@@ -824,7 +827,7 @@ def foot_right():
                        f'{stat("BALANCE", "184,250", "aUEC", 32)}{stat("CRIMESTAT", "0", "", 32)}</div>', 'height: 110px; flex: none')
     contract = panel('TRACKED CONTRACT', f'<div style="flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center">'
                                          f'{lines([("TITLE", "[CONTRACT TITLE FROM GAME]")])}</div>', 'height: 158px; flex: none')
-    return (f'<div style="width: 540px; flex: none; display: flex; flex-direction: column; gap: 12px; min-height: 0">'
+    return (f'<div style="width: 456px; flex: none; display: flex; flex-direction: column; gap: 12px; min-height: 0">'
             + location_panel('flex: 1', False) + wallet + contract + '</div>')
 
 
