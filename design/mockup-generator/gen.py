@@ -773,6 +773,21 @@ def vcell(ic, label, val, unit='', pct=None, color=None, right=False):
             f'<span style="font-size: 26px; font-weight: 600; line-height: 1; color: {color or t["txt"]}; font-variant-numeric: tabular-nums; white-space: nowrap">{val}{u}</span>{b}</div></div>')
 
 
+def suit_render(h=444):
+    """Greybox player in the standard space suit: render of our own Blender model
+    (design/figure/suit.py, Martin 2026-12-21: Blender is the right approach). Heart marker pulses on top."""
+    import base64
+    t = T
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets', 'suit-front.webp')
+    data = base64.b64encode(open(src, 'rb').read()).decode()
+    w = round(h * 399 / 888)
+    heart = (f'<svg aria-hidden="true" viewBox="0 0 12 12" width="18" height="18" style="position: absolute; left: {round(w * 0.6)}px; top: {round(h * 0.255)}px; '
+             f'transform-origin: 50% 50%; animation: beat 0.77s ease-out infinite">'
+             f'<path d="M6 11S1 7.8 1 4.3A2.6 2.6 0 0 1 6 3a2.6 2.6 0 0 1 5 1.3C11 7.8 6 11 6 11z" fill="{t["warn"]}"></path></svg>')
+    return (f'<div style="position: relative; width: {w}px; height: {h}px; flex: none">'
+            f'<img src="data:image/webp;base64,{data}" alt="Player suit, health 100 %" width="{w}" height="{h}" style="display: block">{heart}</div>')
+
+
 def vitals_panel():
     """Martin, 2026-12-21: health, ECG and heart rate in one row at the top; the suit figure in the middle
     of the tile with the values at its sides (left: the body, right: the surroundings)."""
@@ -793,7 +808,7 @@ def vitals_panel():
     env = (f'<div style="{col}">{vcell("exttemp", "EXT TEMP", "−12", "°C", right=True)}{vcell("gravity", "GRAVITY", "1.0", "G", right=True)}'
            f'{vcell("pressure", "PRESSURE", "1.0", "atm", right=True)}{vcell("radiation", "RADIATION", "0.0", right=True)}</div>')
     figure = (f'<div style="flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center">'
-              f'{suit_figure(t["acc"], t["warn"], t["bg"], w=226, h=444)}</div>')
+              f'{suit_render()}</div>')
     return f'{top}<div style="flex: 1; min-height: 0; display: flex; gap: 8px">{body}{figure}{env}</div>'
 
 
