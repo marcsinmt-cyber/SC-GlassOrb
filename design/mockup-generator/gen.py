@@ -667,47 +667,83 @@ VITALS_CSS = ('@keyframes ecgrun{from{stroke-dashoffset:1000}to{stroke-dashoffse
 BOARD_CSS = {'A-OnFoot.dc.html': VITALS_CSS, 'A-OnFoot-Emotes.dc.html': VITALS_CSS}
 
 
-def _mirror(x, w):
-    return 100 - x - w
+SUIT_W = 120
 
 
-def body_figure(health=100, w=190, h=400):
-    """Own greybox figure of a player in an armoured space suit, front view (Martin, 2026-12-21:
-    should look like armour or a space suit). Fill rises with health. Own drawing, no game artwork."""
-    t = T
-    rects = []
-    def pair(x, y, rw, rh, rx):
-        rects.append(f'<rect x="{x}" y="{y}" width="{rw}" height="{rh}" rx="{rx}"></rect>')
-        rects.append(f'<rect x="{_mirror(x, rw)}" y="{y}" width="{rw}" height="{rh}" rx="{rx}"></rect>')
-    pair(18, 52, 13, 30, 5)    # upper arms
-    pair(16, 82, 15, 27, 5)    # gauntlets
-    pair(17, 109, 12, 11, 4)   # gloves
-    pair(32, 116, 16, 38, 5)   # thigh plates
-    pair(31, 153, 18, 11, 4)   # knee pads
-    pair(33, 164, 14, 32, 4)   # shins
-    pair(29, 196, 20, 13, 3)   # boots
-    pair(18, 36, 22, 17, 8)    # shoulder pads
-    parts = (''.join(rects)
-             + '<rect x="42" y="30" width="16" height="7" rx="2"></rect>'              # neck seal
-             + '<path d="M30 42h40l-2 36-8 10H40l-8-10z"></path>'                     # chest plate
-             + '<rect x="34" y="88" width="32" height="8" rx="2"></rect>'              # abdomen segment 1
-             + '<rect x="35" y="97" width="30" height="8" rx="2"></rect>'              # abdomen segment 2
-             + '<rect x="29" y="106" width="42" height="9" rx="2"></rect>'             # belt
-             + '<rect x="35" y="1" width="30" height="31" rx="13"></rect>')            # helmet
-    details = ('<path d="M50 44v32M36 52h10M54 52h10"></path>'                       # chest plate seams
-               '<rect x="46" y="108" width="8" height="5" rx="1"></rect>'              # belt buckle
-               '<path d="M33 159h14M53 159h14M20 96h10M70 96h10"></path>')            # knee and gauntlet lines
-    fill_y = 212 - 212 * health / 100
-    return (f'<svg role="img" aria-label="Suit, health {health} %" viewBox="0 -2 100 216" width="{w}" height="{h}" style="flex: none">'
-            f'<defs><clipPath id="hp"><rect x="0" y="{fill_y:.0f}" width="100" height="220"></rect></clipPath></defs>'
-            f'<g fill="{t["raised"]}" stroke="none">{parts}</g>'
-            f'<g fill="{t["acc"]}" fill-opacity="0.30" stroke="none" clip-path="url(#hp)">{parts}</g>'
-            f'<g fill="none" stroke="{t["acc"]}" stroke-width="1.3" stroke-linejoin="round">{parts}</g>'
-            f'<g fill="none" stroke="{t["acc"]}" stroke-width="0.8" stroke-opacity="0.7">{details}</g>'
-            f'<rect x="39" y="9" width="22" height="11" rx="4" fill="{t["bg"]}" stroke="{t["acc"]}" stroke-width="1.3"></rect>'  # visor
-            f'<path d="M42 12h9" stroke="{t["acc"]}" stroke-width="1" stroke-opacity="0.6"></path>'
-            f'<g style="transform-origin: 58px 60px; transform-box: view-box; animation: beat 0.77s ease-out infinite">'
-            f'<path d="M58 66s-4.5-2.9-4.5-6.3a2.5 2.5 0 0 1 4.5-1.4 2.5 2.5 0 0 1 4.5 1.4c0 3.4-4.5 6.3-4.5 6.3z" fill="{t["warn"]}"></path></g></svg>')
+def _capsule(ax, ay, ar, bx, by, br):
+    """Tapered capsule between two circles, as one closed path."""
+    dx, dy = bx - ax, by - ay
+    L = math.hypot(dx, dy)
+    ux, uy = dx / L, dy / L
+    nx, ny = -uy, ux
+    f = lambda v: f'{v:.1f}'
+    p1 = (ax + nx * ar, ay + ny * ar); p2 = (bx + nx * br, by + ny * br)
+    p3 = (bx - nx * br, by - ny * br); p4 = (ax - nx * ar, ay - ny * ar)
+    return (f'M{f(p1[0])} {f(p1[1])}L{f(p2[0])} {f(p2[1])}A{br} {br} 0 0 0 {f(p3[0])} {f(p3[1])}'
+            f'L{f(p4[0])} {f(p4[1])}A{ar} {ar} 0 0 0 {f(p1[0])} {f(p1[1])}Z')
+
+
+def _capsule2(ax, ay, ar, bx, by, br):
+    return _capsule(ax, ay, ar, bx, by, br), _capsule(SUIT_W - ax, ay, ar, SUIT_W - bx, by, br)
+
+
+def suit_figure(acc='#d2ccf7', warn='#f5a033', bg='#060609', w=220, h=440, health=100, uid='s'):
+    """Own greybox figure in a standard space suit, front view, arms and legs slightly apart.
+    Shaded with gradients for a 3D look. Own drawing, no game artwork."""
+    P = lambda d, g: f'<path d="{d}" fill="url(#{uid}{g})"></path>'
+    suit, plate = [], []
+    # under-suit (dark)
+    suit.append(_capsule(60, 30, 6, 60, 40, 6.5))
+    for d in _capsule2(49.5, 120, 11.5, 46, 164, 8.6): suit.append(d)       # thighs
+    for d in _capsule2(46, 164, 8.6, 43, 206, 6.4): suit.append(d)      # shins
+    torso = 'M40 40Q60 36 80 40Q90 42 92 50L88 74Q85 88 83 98L85 114Q72 125 60 125Q48 125 35 114L37 98Q35 88 32 74L28 50Q30 42 40 40Z'
+    suit.append(torso)
+    for d in _capsule2(33, 50, 8.2, 25, 86, 6.9): suit.append(d)            # upper arms
+    for d in _capsule2(25, 86, 6.9, 19.5, 116, 5.9): suit.append(d)         # forearms
+    for d in _capsule2(19.5, 116, 6.2, 17.5, 130, 5.4): suit.append(d)      # gloves
+    boots = ['M34 203Q43 199 52 203L53.5 221Q53.5 226 48.5 226L34 226Q30 226 31.5 221Z']
+    boots.append('M86 203Q77 199 68 203L66.5 221Q66.5 226 71.5 226L86 226Q90 226 88.5 221Z')
+    # armour plates (light)
+    plate.append('M41 45Q60 40 79 45L77 64Q60 73 43 64Z')                # chest plate
+    plate.append('M50 73L70 73L68 97L52 97Z')                             # front panel
+    for d in _capsule2(24.5, 91, 5.6, 20.5, 111, 5): plate.append(d)        # forearm guards
+    for d in _capsule2(45.6, 174, 6.8, 43.6, 198, 5.4): plate.append(d)       # shin guards
+    plate.append('M37 128h11v19a3 3 0 0 1-3 3h-5a3 3 0 0 1-3-3z')       # thigh pouches
+    plate.append('M83 128h-11v19a3 3 0 0 0 3 3h5a3 3 0 0 0 3-3z')
+    belt = '<rect x="36.5" y="98.5" width="47" height="7" rx="2"></rect>'
+    pouches = ('<rect x="33" y="104" width="9" height="12" rx="2"></rect><rect x="78" y="104" width="9" height="12" rx="2"></rect>')
+    defs = (f'<defs>'
+            f'<linearGradient id="{uid}d" x1="0" y1="0" x2="1" y2="0.25"><stop offset="0" stop-color="#77748f"></stop>'
+            f'<stop offset="0.5" stop-color="#4f4d66"></stop><stop offset="1" stop-color="#2a2939"></stop></linearGradient>'
+            f'<linearGradient id="{uid}p" x1="0" y1="0" x2="1" y2="0.35"><stop offset="0" stop-color="#e6e3f5"></stop>'
+            f'<stop offset="0.45" stop-color="#aeabc6"></stop><stop offset="1" stop-color="#6a6788"></stop></linearGradient>'
+            f'<radialGradient id="{uid}h" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#f1effa"></stop>'
+            f'<stop offset="0.55" stop-color="#a9a6c2"></stop><stop offset="1" stop-color="#55536e"></stop></radialGradient>'
+            f'<linearGradient id="{uid}v" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#3b3a55"></stop>'
+            f'<stop offset="0.5" stop-color="#14131f"></stop><stop offset="1" stop-color="#0a0a10"></stop></linearGradient>'
+            f'<radialGradient id="{uid}g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.7"></stop>'
+            f'<stop offset="1" stop-color="#000" stop-opacity="0"></stop></radialGradient>'
+            f'</defs>')
+    edge = f'stroke="{acc}" stroke-opacity="0.45" stroke-width="0.6" stroke-linejoin="round"'
+    body = (f'<ellipse cx="60" cy="228" rx="34" ry="5" fill="url(#{uid}g)"></ellipse>'
+            f'<g {edge}>' + ''.join(P(d, 'd') for d in suit) + ''.join(P(d, 'd') for d in boots)
+            + ''.join(P(d, 'p') for d in plate)
+            + f'<g fill="url(#{uid}p)">{belt}</g><g fill="url(#{uid}d)">{pouches}</g>'
+            + f'<ellipse cx="33" cy="49" rx="10" ry="7.5" transform="rotate(-22 33 49)" fill="url(#{uid}p)"></ellipse>'
+            + f'<ellipse cx="87" cy="49" rx="10" ry="7.5" transform="rotate(22 87 49)" fill="url(#{uid}p)"></ellipse>'
+            + f'<ellipse cx="46" cy="165" rx="8.6" ry="8.6" fill="url(#{uid}p)"></ellipse>'
+            + f'<ellipse cx="74" cy="165" rx="8.6" ry="8.6" fill="url(#{uid}p)"></ellipse>'
+            + f'<path d="M44 33Q60 41 76 33L78 41Q60 49 42 41Z" fill="url(#{uid}p)"></path>'      # collar
+            + f'<circle cx="60" cy="19" r="16" fill="url(#{uid}h)"></circle>'                     # helmet
+            + f'<path d="M47.5 14Q60 6 72.5 14L71.5 24Q60 31 48.5 24Z" fill="url(#{uid}v)"></path>'  # visor
+            + '</g>'
+            + f'<rect x="55" y="99.5" width="10" height="5" rx="1" fill="#2a2939"></rect>'      # buckle
+            + f'<path d="M51 12.5Q56 9.5 61 9.5" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.2" stroke-linecap="round"></path>'
+            + f'<path d="M60 48v14M60 75v20" stroke="#3a3850" stroke-width="0.7" stroke-opacity="0.8"></path>')
+    heart = (f'<g style="transform-origin: 67px 54px; transform-box: view-box; animation: beat 0.77s ease-out infinite">'
+             f'<path d="M67 59s-4-2.6-4-5.6a2.2 2.2 0 0 1 4-1.3 2.2 2.2 0 0 1 4 1.3c0 3-4 5.6-4 5.6z" fill="{warn}"></path></g>')
+    return (f'<svg role="img" aria-label="Suit, health {health} %" viewBox="0 0 120 236" width="{w}" height="{h}" style="flex: none">'
+            f'{defs}{body}{heart}</svg>')
 
 
 def ecg(w=470, h=96):
@@ -724,21 +760,22 @@ def ecg(w=470, h=96):
             f'stroke-dasharray="260 740" vector-effect="non-scaling-stroke" style="animation: ecgrun 2.31s linear infinite"></path></svg>')
 
 
-def vcell(ic, label, val, unit='', pct=None, color=None):
-    """One status value with its symbol; optional bar for levels in percent."""
+def vcell(ic, label, val, unit='', pct=None, color=None, right=False):
+    """One status value with its symbol; optional bar for levels in percent. right=True mirrors it (symbol on the right)."""
     t = T
     u = f'<span style="font-size: 16px; font-weight: 500; color: {t["dim"]}; margin-left: 4px">{unit}</span>' if unit else ''
-    b = (f'<div style="height: 8px; margin-top: 6px; background: {t["raised"]}; border: 1px solid {t["line"]}; overflow: hidden">'
+    b = (f'<div style="align-self: stretch; height: 8px; margin-top: 6px; background: {t["raised"]}; border: 1px solid {t["line"]}; overflow: hidden">'
          f'<div style="width: {pct}%; height: 100%; background: {color or t["acc"]}"></div></div>') if pct is not None else ''
-    return (f'<div style="display: flex; gap: 10px; align-items: flex-start; min-width: 0">{icon(ic, 32, color or t["acc"])}'
-            f'<div style="display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1">'
+    rd, ra = ('row-reverse', 'flex-end') if right else ('row', 'flex-start')
+    return (f'<div style="display: flex; flex-direction: {rd}; gap: 10px; align-items: flex-start; min-width: 0">{icon(ic, 32, color or t["acc"])}'
+            f'<div style="display: flex; flex-direction: column; align-items: {ra}; gap: 3px; min-width: 0; flex: 1">'
             f'<span style="font-size: 16px; font-weight: 600; letter-spacing: 0.04em; color: {t["dim"]}; white-space: nowrap">{label}</span>'
             f'<span style="font-size: 26px; font-weight: 600; line-height: 1; color: {color or t["txt"]}; font-variant-numeric: tabular-nums; white-space: nowrap">{val}{u}</span>{b}</div></div>')
 
 
 def vitals_panel():
-    """Arrangement as Martin rearranged it on the canvas (2026-12-21): health, ECG and heart rate in one row
-    at the top, the values below on the left, the suit figure centred in the field on the right."""
+    """Martin, 2026-12-21: health, ECG and heart rate in one row at the top; the suit figure in the middle
+    of the tile with the values at its sides (left: the body, right: the surroundings)."""
     t = T
     top = (f'<div style="display: flex; align-items: center; gap: 16px; height: 98px; flex: none">'
            f'<div style="display: flex; flex-direction: column; gap: 4px; flex: none; font-size: 30px; line-height: 1">'
@@ -750,13 +787,14 @@ def vitals_panel():
            f'<span style="display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; letter-spacing: 0.1em; color: {t["dim"]}">{icon("heart", 24, t["warn"])}HEART RATE</span>'
            f'<span style="font-size: 56px; font-weight: 700; line-height: 0.85; color: {t["txt"]}; font-variant-numeric: tabular-nums">78'
            f'<span style="font-size: 18px; font-weight: 500; color: {t["dim"]}; margin-left: 8px">bpm</span></span></div></div>')
-    values = (f'<div style="width: 548px; flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 16px; align-content: center">'
-              f'{vcell("oxygen", "OXYGEN", "98", "%", 98)}{vcell("hunger", "HUNGER", "72", "%", 72)}{vcell("thirst", "THIRST", "64", "%", 64)}'
-              f'{vcell("bodytemp", "BODY TEMP", "37.0", "°C")}{vcell("exttemp", "EXT TEMP", "−12", "°C")}{vcell("gravity", "GRAVITY", "1.0", "G")}'
-              f'{vcell("pressure", "PRESSURE", "1.0", "atm")}{vcell("radiation", "RADIATION", "0.0")}{vcell("intox", "INTOXICATION", "0", "%")}</div>')
-    figure = (f'<div style="flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; justify-content: center">'
-              f'{body_figure(w=190, h=410)}</div>')
-    return f'{top}<div style="flex: 1; min-height: 0; display: flex; gap: 16px">{values}{figure}</div>'
+    col = 'width: 236px; flex: none; display: flex; flex-direction: column; justify-content: center; gap: 22px'
+    body = (f'<div style="{col}">{vcell("oxygen", "OXYGEN", "98", "%", 98)}{vcell("hunger", "HUNGER", "72", "%", 72)}'
+            f'{vcell("thirst", "THIRST", "64", "%", 64)}{vcell("bodytemp", "BODY TEMP", "37.0", "°C")}{vcell("intox", "INTOXICATION", "0", "%")}</div>')
+    env = (f'<div style="{col}">{vcell("exttemp", "EXT TEMP", "−12", "°C", right=True)}{vcell("gravity", "GRAVITY", "1.0", "G", right=True)}'
+           f'{vcell("pressure", "PRESSURE", "1.0", "atm", right=True)}{vcell("radiation", "RADIATION", "0.0", right=True)}</div>')
+    figure = (f'<div style="flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center">'
+              f'{suit_figure(t["acc"], t["warn"], t["bg"], w=226, h=444)}</div>')
+    return f'{top}<div style="flex: 1; min-height: 0; display: flex; gap: 8px">{body}{figure}{env}</div>'
 
 
 EMOTE_PAGES = [  # all 34 emotes of the official action list, most used first, 9 per page
