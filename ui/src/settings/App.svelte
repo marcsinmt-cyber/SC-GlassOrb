@@ -9,6 +9,7 @@
     pickRecording, quitApp, reconnect, setPanelVisible, setPassphrase, watchState,
   } from '../lib/backend';
   import { minutes, versionLabel } from '../lib/format';
+  import { modelFor } from '../lib/shipModels';
   import type { AppInfo, Conn, LinkState, Settings } from '../lib/types';
 
   let settings: Settings = $state({ ...DEFAULT_SETTINGS });
@@ -20,6 +21,9 @@
 
   let conn = $derived(link.conn);
   let simulator = $derived(settings.source !== 'game');
+  // The class name the game sends for the current ship, so names of the ship models can be checked.
+  let ship = $derived(link.panel.ship);
+  let shipModel = $derived(modelFor(ship?.className));
 
   function connText(c: Conn): { text: string; tone: string } {
     switch (c.state) {
@@ -138,6 +142,12 @@
         <button type="button" onclick={() => run(reconnect)}>TEST CONNECTION</button>
         <span class="status {status.tone}" role="status">{status.text}</span>
       </div>
+      {#if ship}
+        <p class="note">
+          Ship class: <span class="mono">{ship.className || '–'}</span> · shield picture:
+          {shipModel ? 'own ship model' : 'generic shape (no model for this ship)'}
+        </p>
+      {/if}
     </section>
 
     <section>
@@ -395,6 +405,10 @@
     background: var(--acc);
     color: var(--acc-txt);
     border-color: var(--acc);
+  }
+  .mono {
+    font-family: ui-monospace, Consolas, monospace;
+    color: var(--txt);
   }
   .note {
     margin: 0;

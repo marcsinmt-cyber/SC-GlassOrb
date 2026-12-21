@@ -6,7 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **Ship models in the shield overview:** the shield ring shows a top view of the ship the player sits in, for 15 RSI ships (Polaris, Galaxy, Perseus, Constellation Mk V Centaurus, Hermes, Apollo Medivac, Constellation Andromeda, Zeus Mk II CL, Meteor, Mantis, Scorpius, Aurora Mk I CL, Salvation, Ursa Rover, Skylark). Own greybox models in the flat outline look, coloured with the theme; no game artwork. Other ships keep the generic shape.
+- The settings window shows the class name the game sends for the current ship and whether a ship model exists for it.
 
 ## [0.1.0] - not released yet
 

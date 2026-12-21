@@ -10,7 +10,8 @@
   "panel": {
    "ship": {
     "name": "GlassOrb Demo Ship",
-    "manufacturer": "Simulator"
+    "manufacturer": "Simulator",
+    "className": "SIM_DemoShip"
    },
    "crew": {
     "role": "PILOT",

@@ -1,0 +1,57 @@
+// Ship models for the shield overview (idea I-023, look C chosen by Martin on 2026-12-21).
+// Each model is our own greybox top view made in design/ships/ (no game artwork). It comes as three
+// greyscale masks that ShieldDiagram.svelte colours with the theme. A ship is found by the class
+// name the game sends, for example `RSI_Constellation_Mk5_Centaurus`; ships without a model keep the
+// generic shape.
+
+export interface ShipModel {
+  /** The class name the model was made for. */
+  id: string;
+  fill: string;
+  lines: string;
+  outline: string;
+}
+
+const FILES = import.meta.glob<string>('./ships/*.png', { eager: true, query: '?url', import: 'default' });
+
+/** All models, by the class name they were made for. */
+export const MODELS: Record<string, ShipModel> = {};
+for (const [path, url] of Object.entries(FILES)) {
+  const match = /\/([^/]+)\.(fill|lines|outline)\.png$/.exec(path);
+  if (!match) continue;
+  const [, id, kind] = match;
+  MODELS[id] ??= { id, fill: '', lines: '', outline: '' };
+  MODELS[id][kind as 'fill' | 'lines' | 'outline'] = url;
+}
+
+function words(name: string): string[] {
+  return name.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+/**
+ * The model id for a class name, or null. An exact match wins. Otherwise a model matches when every
+ * word of its id appears in the class name, so `RSI_Aurora_CL` also covers `RSI_Aurora_Mk1_CL`;
+ * of several matches the one with the most words wins. Only the Centaurus name is confirmed from a
+ * recording so far; the other ids follow the same pattern.
+ */
+export function matchModel(className: string | null | undefined, ids: string[]): string | null {
+  if (!className) return null;
+  if (ids.includes(className)) return className;
+  const have = new Set(words(className));
+  let best: string | null = null;
+  let bestWords = 0;
+  for (const id of ids) {
+    const need = words(id);
+    if (need.length > bestWords && need.every((word) => have.has(word))) {
+      best = id;
+      bestWords = need.length;
+    }
+  }
+  return best;
+}
+
+/** The model for the ship the player sits in, or null for the generic shape. */
+export function modelFor(className: string | null | undefined): ShipModel | null {
+  const id = matchModel(className, Object.keys(MODELS));
+  return id === null ? null : MODELS[id];
+}

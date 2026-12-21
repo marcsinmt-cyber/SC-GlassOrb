@@ -36,7 +36,9 @@ Greybox quality on purpose: each model is a coarse blockout that shows the ship'
 | RSI Ursa Rover (ground vehicle) | `RSI_Ursa_Rover` | 7.6 m | to check in game |
 | RSI Skylark | `RSI_Skylark` | 7 m | to check in game |
 
-All 15 are first drafts in review with Martin (2026-12-21).
+Martin approved all 15 shapes on 2026-12-21 (Mantis and Salvation after one rework).
+The app matches a model by the class name; a model also covers class names that contain all words of its id
+(`RSI_Aurora_CL` covers `RSI_Aurora_Mk1_CL`). The settings window shows the class name of the current ship.
 
 ## Build
 
@@ -46,3 +48,6 @@ All 15 are first drafts in review with Martin (2026-12-21).
    look C masks `<id>-fill.png` and `<id>-lines.png` (512 x 512, same framing as the top view).
    Cycles on the CPU, 48 samples, about 25 s per ship. `SHIP_SAMPLES=16` gives a quick preview,
    `SHIP_SHADED_TOP=0` skips the shaded top view, `SHIP_SAVE_BLEND=1` also saves `<id>.blend`.
+3. `python export.py <out_dir>` (needs Pillow) writes the three masks per ship that the app uses to
+   `ui/src/lib/ships/` (`<id>.fill.png`, `<id>.lines.png`, `<id>.outline.png`, 320 x 320, greyscale).
+   `ui/src/lib/ShieldDiagram.svelte` colours them with the theme: fill `--raised`, lines `--line`, outline `--dim`.
