@@ -777,14 +777,14 @@ def vcell(ic, label, val, unit='', pct=None, color=None, right=False):
 
 
 def suit_render(h=444):
-    """Greybox player in the standard space suit: render of our own Blender model
-    (design/figure/suit.py, Martin 2026-12-21: Blender is the right approach). Heart marker pulses on top."""
+    """Greybox player in a space suit: Blender render (design/figure/suit.py). Body: Blender Studio's CC0
+    Human Base Meshes; suit parts our own (Martin 2026-12-21). Heart marker pulses on top."""
     import base64
     t = T
     src = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets', 'suit-front.webp')
     data = base64.b64encode(open(src, 'rb').read()).decode()
-    w = round(h * 399 / 888)
-    heart = (f'<svg aria-hidden="true" viewBox="0 0 12 12" width="18" height="18" style="position: absolute; left: {round(w * 0.6)}px; top: {round(h * 0.255)}px; '
+    w = round(h * 470 / 888)  # size of assets/suit-front.webp
+    heart = (f'<svg aria-hidden="true" viewBox="0 0 12 12" width="18" height="18" style="position: absolute; left: {round(w * 0.57)}px; top: {round(h * 0.235)}px; '
              f'transform-origin: 50% 50%; animation: beat 0.77s ease-out infinite">'
              f'<path d="M6 11S1 7.8 1 4.3A2.6 2.6 0 0 1 6 3a2.6 2.6 0 0 1 5 1.3C11 7.8 6 11 6 11z" fill="{t["warn"]}"></path></svg>')
     return (f'<div style="position: relative; width: {w}px; height: {h}px; flex: none">'
