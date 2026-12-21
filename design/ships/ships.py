@@ -217,18 +217,24 @@ def rsi_meteor(M):
 
 
 def rsi_mantis(M):
-    """RSI Mantis, 30 m. Blunt canopy nose, angular shoulder plates, narrow waist, two rear engine pods."""
-    prism('fuselage', mirror_x([(0, 15.0), (1.6, 14.6), (2.6, 13.0), (3.6, 8.0), (4.0, -12.0), (3.0, -15.0), (0, -15.0)]),
-          0.0, 3.4, M['hull'], bevel=0.3, top_inset=0.15, ridge=4.4)
-    prism('canopy', mirror_x([(0, 14.8), (1.5, 14.4), (2.2, 12.6), (2.0, 10.4), (0, 10.0)]), 2.8, 4.2, M['glass'], bevel=0.2, top_inset=0.25, ridge=4.6)
-    box('qed', (0, -3.0, 4.4), (4.4, 8.0, 2.2), M['dark'], bevel=0.3)
+    """RSI Mantis, 30 m. Narrow blunt snout, two big angular side plates, slim centre body,
+    a waist behind the plates, two separate engine pods with long struts at the rear."""
+    prism('snout', mirror_x([(0, 15.0), (1.3, 15.0), (2.4, 10.4), (2.6, 9.6), (0, 9.6)]), 0.6, 3.0, M['hull'], bevel=0.2, top_inset=0.2, ridge=3.6)
+    prism('canopy', mirror_x([(0, 14.0), (1.0, 13.9), (1.6, 11.4), (0, 11.0)]), 2.6, 3.7, M['glass'], bevel=0.15, top_inset=0.3, ridge=4.0)
+    prism('body', mirror_x([(0, 10.6), (2.6, 10.6), (3.0, 4.0), (3.0, -8.0), (2.4, -10.8), (0, -10.8)]), 0.0, 3.6, M['dark'], bevel=0.25, top_inset=0.12, ridge=4.4)
+    box('qed', (0, -1.0, 4.4), (3.4, 7.0, 1.6), M['hull'], bevel=0.2)
 
     def side(s, n):
-        plate(f'shoulder_{n}', [(s * 3.4, 10.0), (s * 7.2, 7.5), (s * 8.4, 5.0), (s * 8.4, 0.5), (s * 6.8, -2.5), (s * 3.4, -2.5)], 1.0, 3.8, M['hull'], bevel=0.3)
-        box(f'pod_{n}', (s * 6.2, -9.5, 1.8), (3.8, 9.0, 3.0), M['dark'], bevel=0.3)
-        cyl(f'engine_{n}', (s * 6.2, -14.4, 1.8), 1.3, 1.4, M['nozzle'])
-        box(f'leg_{n}', (s * 6.0, -13.6, 0.6), (0.6, 3.0, 0.6), M['nozzle'], bevel=0.05)
+        # big angular side plate, tilted up towards its outer edge
+        p = plate(f'plate_{n}', [(s * 2.8, 10.4), (s * 8.2, 6.0), (s * 8.5, 0.6), (s * 4.4, -2.8), (s * 2.8, -2.8)], 2.2, 3.0, M['hull'], bevel=0.15)
+        p.rotation_euler = (0, math.radians(s * -6), 0)
+        plate(f'plate_inner_{n}', [(s * 3.4, 8.6), (s * 6.4, 5.6), (s * 6.6, 1.4), (s * 4.4, -1.0), (s * 3.4, -1.0)], 3.0, 3.4, M['dark'], bevel=0.1)
+        # engine pod with an angled outer top corner, and a long landing strut inside it
+        plate(f'pod_{n}', [(s * 4.6, -6.0), (s * 7.4, -6.4), (s * 8.6, -8.6), (s * 8.4, -14.4), (s * 6.2, -15.0), (s * 4.6, -13.6)], 0.4, 3.4, M['dark'], bevel=0.25)
+        cyl(f'engine_{n}', (s * 6.6, -15.0, 1.9), 1.0, 1.0, M['nozzle'])
+        box(f'strut_{n}', (s * 3.7, -9.0, 0.8), (0.4, 12.0, 0.4), M['nozzle'], bevel=0.05)
     sides(side)
+    cyl('engine_c', (0, -11.0, 1.8), 1.2, 1.0, M['nozzle'])
     return {'length': 30.0, 'span': 17.0}
 
 
@@ -261,15 +267,25 @@ def rsi_aurora_mk1_cl(M):
 
 
 def rsi_salvation(M):
-    """RSI Salvation, 14.5 m. Glass cockpit bubble at the front, slim body, salvage arms in an X."""
-    box('body', (0, -0.6, 1.2), (3.4, 11.0, 2.4), M['hull'], bevel=0.3)
-    sphere('bubble', (0, 5.0, 1.6), 2.0, M['glass'], squash=0.8)
-    box('spine', (0, -2.0, 2.6), (1.8, 6.0, 0.8), M['dark'], bevel=0.15)
+    """RSI Salvation, 14.5 m. Nearly rectangular low hull, small glass dome at the nose with two thin claws,
+    slim centre body, two long salvage beams crossing in an X on top, with heads at the rear ends."""
+    sphere('dome', (0, 6.2, 1.8), 1.1, M['glass'], squash=0.9)
+    box('body', (0, 1.4, 1.4), (2.2, 8.6, 2.0), M['dark'], bevel=0.25)
+    box('aft', (0, -3.8, 1.3), (3.2, 3.4, 1.8), M['hull'], bevel=0.25)
+    box('spine', (0, 1.0, 2.6), (1.2, 5.0, 0.6), M['hull'], bevel=0.1)
+    # the two beams: (-3.06, 5.8) to (4.3, -5.6) and its mirror, at different heights
+    length = math.hypot(7.36, 11.4)
+    angle = math.degrees(math.atan2(7.36, 11.4))
+    box('beam_a', (0.62, 0.1, 2.0), (2.0, length, 0.5), M['hull'], bevel=0.1, rot=(0, 0, angle))
+    box('beam_b', (-0.62, 0.1, 1.5), (2.0, length, 0.5), M['hull'], bevel=0.1, rot=(0, 0, -angle))
+    # low, nearly rectangular bulk under the beams; the beams read as an X on top of it
+    prism('bulk', mirror_x([(0, 6.0), (2.6, 6.0), (3.6, 4.6), (3.9, 1.0), (3.8, -2.0), (4.3, -4.2), (4.3, -5.8),
+                            (3.4, -7.0), (2.2, -7.25), (0, -7.25)]), 0.2, 1.3, M['dark'], bevel=0.15, ridge=1.5)
 
     def side(s, n):
-        box(f'arm_front_{n}', (s * 2.7, 3.2, 1.8), (1.4, 6.4, 0.5), M['hull'], bevel=0.1, rot=(0, 0, s * -24))
-        box(f'arm_rear_{n}', (s * 3.0, -3.6, 1.8), (1.9, 7.2, 0.5), M['dark'], bevel=0.1, rot=(0, 0, s * 28))
-        cyl(f'engine_{n}', (s * 1.0, -6.5, 1.1), 0.7, 0.8, M['nozzle'])
+        box(f'claw_{n}', (s * 2.9, 6.6, 2.0), (0.3, 1.8, 0.3), M['nozzle'], bevel=0.03, rot=(0, 0, s * 18))
+        box(f'head_{n}', (s * 3.9, -5.8, 1.2), (2.2, 2.6, 1.4), M['dark'], bevel=0.15, rot=(0, 0, s * angle))
+        cyl(f'engine_{n}', (s * 1.0, -5.6, 1.2), 0.6, 0.8, M['nozzle'])
     sides(side)
     return {'length': 14.5, 'span': 9.3}
 
