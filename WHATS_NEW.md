@@ -8,8 +8,8 @@ The first version: live data from Star Citizen on a touch panel, and cockpit con
 
 - Six pages in the RSI style: FLIGHT, QUANTUM, LANDING, MINING, SALVAGE and ON FOOT.
   Shields, power and the lamp row are on every ship page.
-- ON FOOT shows your vitals around a suit figure, the location, credits and the tracked
-  contract, with personal controls and all 34 emotes.
+- ON FOOT shows your vitals around a pilot in a flight suit, the location, credits and the
+  tracked contract, with personal controls and all 34 emotes.
 - The shield ring shows a top view of your ship for 15 RSI ships.
 - One tap on a control sends one action to the game; the tile then shows what the game
   reports. Switch this off under "Actions" to make the panel display only.
