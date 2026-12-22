@@ -221,7 +221,7 @@ Every "kept" tap names `Star Citizen {CryENGINE}` as the active window. Two fing
 |---|---|---|---|
 | C1 | All taps counted | yes (21) | yes (22) |
 | C2 | Focus stays with Star Citizen | 20 of 21, see below | 22 of 22 |
-| C3 | Held key keeps working, mouse control works at once afterwards | yes ("good", Martin) | yes ("good", Martin) |
+| C3 | Held key keeps working, mouse control works at once afterwards | yes: the rolling was not interrupted (Martin) | yes: the rolling was not interrupted (Martin) |
 | C4 | Hold of about 3 s, three times | 3.0, 3.1 and 2.2 s, no focus event | 3.2, 3.6 and 3.2 s, no focus event |
 | C5 | Two fingers at once | – | yes |
 | C6 | Nothing odd in the game | nothing reported | nothing reported |
