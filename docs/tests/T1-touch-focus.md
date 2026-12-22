@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Run A part 1 (mouse, Notepad in place of the game): **passed**, also with the window created non-activating from the start (section 6). Run A with the game is not possible in flight with a mouse. Open: run B with the touchscreen |
+| **Status** | **Passed** on 2026-12-22 (run B: real touch, Star Citizen in flight). Results in section 6 |
 | **Date** | 2026-12-19 |
 | **Concept reference** | [Technical concept](../concept/technical-concept.md), sections 3.4, 10 and 11 (step 3) |
 | **Kind** | Spike (throw-away test tool). No version number, no installer, no entry in `CHANGELOG.md`. |
@@ -205,7 +205,49 @@ Non-activating style read back from Windows: on. All ten taps name Notepad as th
 
 Limit of this run: the report starts after "Reset counters" was pressed, so the very first click on the panel after its start is not in the log. What is shown is that the first tap with Notepad active, and the nine after it, left the focus there. The single event seen after a run-time switch did not occur. Whether the very first click after creation behaves the same is checked in run B (first tap before any other button). Whether the letters kept coming in Notepad was not reported.
 
+### Run B (touchscreen, Star Citizen in flight) – 2026-12-22, passed
+
+Setup: build `cc13e48`, started by a double click on the EXE (as an ordinary window; modes 2 and 3 switched on while running), panel on the touchscreen (display 2 of 2, 1920×720, scale 100 %), Star Citizen in flight on the main monitor, a roll key held during the taps. Input reported as `touch`. Source: Martin's report file and his observations.
+
+| Mode | Taps | Kept | Taken | Not valid | Focus events | Handed back |
+|---|---|---|---|---|---|---|
+| 1 Normal | 32 | 0 | 7 | 25 | 10 | – |
+| 2 No-focus | 21 | 20 | 1 | 0 | 1 | – |
+| 3 Hardened | 22 | 22 | 0 | 0 | 0 | 0 |
+
+Every "kept" tap names `Star Citizen {CryENGINE}` as the active window. Two fingers at once: yes. Activation requests seen: mouse 0, touch 426.
+
+| # | Criterion | Mode 2 | Mode 3 |
+|---|---|---|---|
+| C1 | All taps counted | yes (21) | yes (22) |
+| C2 | Focus stays with Star Citizen | 20 of 21, see below | 22 of 22 |
+| C3 | Held key keeps working, mouse control works at once afterwards | yes ("good", Martin) | yes ("good", Martin) |
+| C4 | Hold of about 3 s, three times | 3.0, 3.1 and 2.2 s, no focus event | 3.2, 3.6 and 3.2 s, no focus event |
+| C5 | Two fingers at once | – | yes |
+| C6 | Nothing odd in the game | nothing reported | nothing reported |
+
+Control, mode 1: every valid tap took the focus. Martin: the ship stops rolling, the game has to be clicked with the mouse again, and something odd is visible.
+
+Findings:
+
+- **Passed.** A non-activating Tauri window takes real touch input in flight and leaves the focus with the game.
+- The one tap that took the focus in mode 2 is again the first tap after the run-time switch from mode 1 (20:25:04.194), now seen in all three runs that switched. The start option that avoids the switch was not used in this run; with the mouse it gave 10 of 10 on 2026-12-19.
+- Touch differs from the mouse in one point: the activation request for touch (`WM_POINTERACTIVATE`) does reach the window procedure of the panel (426 requests seen, against 0 for mouse clicks). So in mode 3 the refusal (`PA_NOACTIVATE`) is really in effect for touch. In mode 2 the default answer was given and the focus stayed with the game as well.
+- The hand-back of mode 3 never had to act (0).
+- Martin: modes 2 and 3 were good; mode 3 felt the safest. The numbers do not show a difference between the two apart from the first tap after the switch.
+- Not covered: the very first tap after starting the panel non-activating (`start-no-focus.cmd`) with touch, and the SC GlassOrb app itself, whose panel is created this way.
+
+### Conclusion
+
+- The panel window of the app is a Tauri 2 window created with `focusable(false)` and never switched while it runs. The app already does this.
+- The fallback of the concept (drive the screen from a separate device over the network) is not needed.
+- Open decision: whether the app also takes over the extra protection of mode 3 (refuse touch and mouse activation, hand the focus back if it is lost) as a safety net.
+
 ### Interim conclusion for the app (2026-12-19)
+
+Superseded by the conclusion above.
+
+
 
 - For mouse clicks, a Tauri 2 window with `focusable: false` keeps the focus in the other program. No extra Windows code was needed.
 - The panel window should be created non-activating from the start, not switched at run time.
