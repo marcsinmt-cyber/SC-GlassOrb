@@ -114,6 +114,8 @@ export interface PanelState {
   controls: Record<ControlKey, Control | null>;
   flight: Flight;
   shields: { powered: boolean; level: number | null; faces: number[] };
+  /** Overall health of the ship, 0 to 1; null without a ship or a health source (idea I-036). */
+  hull: number | null;
   quantum: Quantum;
   defence: { decoy: number | null; noise: number | null };
   lamps: Lamp[];

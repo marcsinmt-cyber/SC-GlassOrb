@@ -37,6 +37,7 @@ export const IDLE: LinkState = {
       landed: null,
     },
     shields: { powered: false, level: null, faces: [] },
+    hull: null,
     quantum: { state: null, spool: null, calibration: null, destination: null, etaSeconds: null, distanceM: null },
     defence: { decoy: null, noise: null },
     lamps: EMPTY_LAMPS,

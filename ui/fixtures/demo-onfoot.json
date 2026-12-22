@@ -84,6 +84,7 @@
     "level": null,
     "faces": []
    },
+   "hull": null,
    "quantum": {
     "state": null,
     "spool": null,

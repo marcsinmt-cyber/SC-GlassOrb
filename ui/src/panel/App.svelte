@@ -7,14 +7,16 @@
   import Lamp from '../lib/Lamp.svelte';
   import Mark from '../lib/Mark.svelte';
   import Section from '../lib/Section.svelte';
+  import Bar from '../lib/Bar.svelte';
   import ShieldDiagram from '../lib/ShieldDiagram.svelte';
   import Stat from '../lib/Stat.svelte';
   import { getInfo, IDLE, openSettings, tapControl, watchState } from '../lib/backend';
-  import { DASH, percent, versionLabel } from '../lib/format';
+  import { DASH, fuelTone, percent, versionLabel } from '../lib/format';
   import { modelFor } from '../lib/shipModels';
   import { feedbackFor, FLASH_MS, WORD_MS, type Feedback } from '../lib/taps';
   import type { ControlId, LinkState } from '../lib/types';
   import ConnChip from './ConnChip.svelte';
+  import QuitButton from './QuitButton.svelte';
   import ControlTile from './ControlTile.svelte';
   import { PAGES, type ControlItem, type Deck, type PageId } from './deck';
   import FlightPage from './FlightPage.svelte';
@@ -94,6 +96,8 @@
   // Own greybox top view of the ship in the shield overview, when there is one for this class name.
   let shipModel = $derived(modelFor(panel.ship?.className));
   let shieldPct = $derived(percent(panel.shields.level));
+  // The ship's overall health (idea I-036); warning and danger at the same 50 % and 20 % as fuel.
+  let hullPct = $derived(percent(panel.hull));
   let faces = $derived(
     FACES.map((name, index) => {
       const pct = panel.shields.powered ? percent(panel.shields.faces[index] ?? null) : null;
@@ -152,6 +156,7 @@
           <span class="dot" aria-hidden="true"></span><span class="title">{actionChip.title}</span><span class="sub">{version}</span>
         </div>
         <button type="button" class="tab cut" onclick={openSettings}>SETUP</button>
+        <QuitButton />
       </div>
     </header>
 
@@ -184,6 +189,7 @@
               {#each faces as face (face.name)}
                 <Stat label={face.name} value={face.value} size={32} tone={face.tone} />
               {/each}
+              <div class="hull"><Bar label="HULL" pct={hullPct} tone={fuelTone(hullPct)} /></div>
             </div>
           </div>
         </Section>
@@ -448,6 +454,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px 12px;
     align-content: center;
+  }
+  .hull {
+    grid-column: 1 / -1;
   }
 
   /* ---- lamp row */

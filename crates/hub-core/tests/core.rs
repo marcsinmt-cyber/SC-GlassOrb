@@ -204,6 +204,20 @@ fn vtol_shows_its_state_or_tap_when_the_game_sends_none() {
 }
 
 #[test]
+fn hull_is_the_ships_overall_health() {
+    assert_eq!(PanelState::from_frame(&demo_frame(40.0)).hull, Some(1.0));
+    let hull = PanelState::from_frame(&demo_frame(80.0)).hull.unwrap();
+    assert!((hull - 0.97).abs() < 1e-4, "after the rear hit of the demo: {hull}");
+    let mut frame = demo_frame(40.0);
+    vehicle(&mut frame).health = None;
+    assert_eq!(PanelState::from_frame(&frame).hull, None, "no health source for the vehicle");
+    vehicle(&mut frame).health = Some(1.2);
+    assert_eq!(PanelState::from_frame(&frame).hull, Some(1.0));
+    frame.vehicle = None;
+    assert_eq!(PanelState::from_frame(&frame).hull, None, "no ship");
+}
+
+#[test]
 fn proximity_assist_shows_no_state_only_that_the_ship_has_it() {
     let mut frame = demo_frame(70.0);
     assert_eq!(text(PanelState::from_frame(&frame).controls.prox_assist), Some("TAP"), "on in the demo, still no state (B-004)");

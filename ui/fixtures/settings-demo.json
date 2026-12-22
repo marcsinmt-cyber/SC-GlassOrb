@@ -154,6 +154,7 @@
      0.0
     ]
    },
+   "hull": 1.0,
    "quantum": {
     "state": "TRAVELING",
     "spool": 1.0,

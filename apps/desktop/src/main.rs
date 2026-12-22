@@ -442,7 +442,8 @@ fn main() {
         })
         .on_window_event(|window, event| {
             // Closing the settings window leaves the app running with its panel and tray icon.
-            // The panel has no close button; the app is quit from the tray menu or the settings.
+            // The panel has no close button; the app is quit with its hold-to-quit button, from the
+            // tray menu or from the settings.
             if window.label() == "panel" {
                 if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();

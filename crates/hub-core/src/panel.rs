@@ -37,6 +37,10 @@ pub struct PanelState {
     pub controls: Controls,
     pub flight: Flight,
     pub shields: Shields,
+    /// Overall health of the ship, 0 to 1 (`vehicle.state.health`: all its items plus Maelstrom
+    /// damage, 1 = undamaged). `None` without a ship or when the game has no health source for it.
+    /// The game has no value per part (idea I-036).
+    pub hull: Option<f32>,
     pub quantum: Quantum,
     pub defence: Defence,
     pub lamps: Vec<Lamp>,
@@ -319,6 +323,7 @@ impl PanelState {
             controls: controls(vehicle, weapons, actor, frame.actor.is_some()),
             flight: vehicle.map(flight).unwrap_or_default(),
             shields: vehicle.map(shields).unwrap_or_default(),
+            hull: vehicle.and_then(|v| v.health).filter(|h| h.is_finite()).map(|h| h.clamp(0.0, 1.0)),
             quantum: vehicle.map(quantum).unwrap_or_default(),
             defence: weapons.map(defence).unwrap_or_default(),
             lamps: lamps(vehicle),

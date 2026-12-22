@@ -208,6 +208,7 @@
      1.0
     ]
    },
+   "hull": 0.985,
    "quantum": {
     "state": "IDLE",
     "spool": 0.0,
