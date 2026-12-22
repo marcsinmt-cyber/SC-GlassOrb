@@ -242,6 +242,7 @@ Findings:
 - The panel window of the app is a Tauri 2 window created with `focusable(false)` and never switched while it runs. The app already does this.
 - The fallback of the concept (drive the screen from a separate device over the network) is not needed.
 - Decided by Martin on 2026-12-22: the app also takes over the extra protection of mode 3 (refuse touch and mouse activation, hand the focus back if it is lost) as a safety net, in version 0.1.0. It lives in `apps/desktop/src/focus_guard.rs`. Rejected: keep it as an idea for later, or leave it out.
+- Confirmed in the app on 2026-12-22: Martin tried the development build `0690f34`, which has this protection, with touch in flight. His answer to whether the ship keeps rolling during the taps and the tiles switch as usual: "ja funktioniert einwandfre[i]". This was a check by eye, without a report file.
 
 ### Interim conclusion for the app (2026-12-19)
 
