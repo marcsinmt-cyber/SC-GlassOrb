@@ -1,0 +1,20 @@
+[package]
+name = "glassorb-link-spike"
+description = "Technical test 2: connect to the Star Citizen telemetry service, read frames, send one action on player input (spike)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+sc-telemetry-client.workspace = true
+sc-field-catalog.workspace = true
+# Not a dev-dependency: the simulator mode of the test tool runs the SDK mock server.
+sc-telemetry-mock.workspace = true
+sc-telemetry-proto.workspace = true
+serde.workspace = true
+tokio.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }

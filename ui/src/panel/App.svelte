@@ -1,0 +1,446 @@
+<script lang="ts">
+  // The touch panel in layout A, designed for 1920 × 720: top bar with the page tabs, the page in
+  // three zones, shields and power on the right of every ship page, the lamp row at the bottom.
+  // The On foot page fills the right column itself and has no lamp row (Martin, 2026-12-21).
+  import { onMount } from 'svelte';
+  import Chip from '../lib/Chip.svelte';
+  import Lamp from '../lib/Lamp.svelte';
+  import Mark from '../lib/Mark.svelte';
+  import Section from '../lib/Section.svelte';
+  import ShieldDiagram from '../lib/ShieldDiagram.svelte';
+  import Stat from '../lib/Stat.svelte';
+  import { getInfo, IDLE, openSettings, tapControl, watchState } from '../lib/backend';
+  import { DASH, percent, versionLabel } from '../lib/format';
+  import { modelFor } from '../lib/shipModels';
+  import { feedbackFor, FLASH_MS, WORD_MS, type Feedback } from '../lib/taps';
+  import type { ControlId, LinkState } from '../lib/types';
+  import ConnChip from './ConnChip.svelte';
+  import ControlTile from './ControlTile.svelte';
+  import { PAGES, type ControlItem, type Deck, type PageId } from './deck';
+  import FlightPage from './FlightPage.svelte';
+  import LandingPage from './LandingPage.svelte';
+  import MiningPage from './MiningPage.svelte';
+  import OnFootPage from './OnFootPage.svelte';
+  import QuantumPage from './QuantumPage.svelte';
+  import SalvagePage from './SalvagePage.svelte';
+
+  const W = 1920;
+  const H = 720;
+
+  let link: LinkState = $state(IDLE);
+  let scale = $state(1);
+  // The player changes the page with the tabs. A tab only changes what the panel shows.
+  let page = $state<PageId>('flight');
+  // "dev build" until the app answers, and in every build that is not a release.
+  let version = $state('dev build');
+
+  let conn = $derived(link.conn);
+  let panel = $derived(link.panel);
+  let stale = $derived(conn.state === 'stale');
+
+  // Tap actions. A tap on a control calls `tap` once, and `tap` asks the app once: this is the
+  // only place of the panel that sends. The timers below only clear the feedback from the tile.
+  let actions = $derived(link.actions);
+  let displayOnly = $derived(actions.status === 'off' || actions.status === 'idle');
+  let tappable = $derived(new Set<ControlId>(actions.tappable));
+  let feedback: Partial<Record<ControlId, Feedback>> = $state({});
+  const clearing = new Map<ControlId, ReturnType<typeof setTimeout>>();
+  const actionChip = $derived(
+    {
+      on: { title: 'TAP ACTIONS', tone: 'ok' },
+      idle: { title: 'TAP ACTIONS', tone: 'dim' },
+      off: { title: 'DISPLAY ONLY', tone: 'warn' },
+      unlisted: { title: 'NO ACTIONS', tone: 'warn' },
+    }[actions.status],
+  );
+
+  async function tap(control: ControlId, confirmed = false) {
+    let shown: Feedback | null;
+    try {
+      shown = feedbackFor(await tapControl(control, confirmed));
+    } catch (error) {
+      shown = { word: 'FAILED', message: String(error) };
+    }
+    if (shown === null) return;
+    clearTimeout(clearing.get(control));
+    feedback[control] = shown;
+    clearing.set(
+      control,
+      setTimeout(() => delete feedback[control], shown.word === null ? FLASH_MS : WORD_MS),
+    );
+  }
+
+  let deck: Deck = $derived({ controls: panel.controls, tappable, displayOnly, feedback, tap });
+
+  const POWER_CONTROLS: ControlItem[] = [
+    { key: 'power', label: 'POWER', icon: 'power' },
+    { key: 'engines', label: 'ENGINES', icon: 'engines' },
+    { key: 'shields', label: 'SHIELDS', icon: 'shields' },
+    { key: 'weapons', label: 'WEAPONS', icon: 'weapons' },
+  ];
+  const FACES = ['FRONT', 'REAR', 'LEFT', 'RIGHT'];
+
+  let onFoot = $derived(page === 'onfoot');
+  let shipTop = $derived(
+    panel.ship
+      ? [panel.ship.manufacturer.toUpperCase(), panel.crew.role].filter(Boolean).join(' · ')
+      : (panel.crew.locomotion ?? 'NO SHIP'),
+  );
+  // Without a ship: the player's handle (On foot mockup), else the place.
+  let shipName = $derived(
+    panel.ship ? panel.ship.name.toUpperCase() : (panel.player.name ?? panel.crew.location ?? DASH).toUpperCase(),
+  );
+
+  // Own greybox top view of the ship in the shield overview, when there is one for this class name.
+  let shipModel = $derived(modelFor(panel.ship?.className));
+  let shieldPct = $derived(percent(panel.shields.level));
+  let faces = $derived(
+    FACES.map((name, index) => {
+      const pct = panel.shields.powered ? percent(panel.shields.faces[index] ?? null) : null;
+      return {
+        name,
+        value: pct === null ? { text: DASH, unit: '' } : { text: String(pct), unit: '%' },
+        tone: (pct === null || pct >= 60 ? '' : pct >= 30 ? 'warn' : 'crit') as '' | 'warn' | 'crit',
+      };
+    }),
+  );
+
+  function fit() {
+    scale = Math.min(window.innerWidth / W, window.innerHeight / H);
+  }
+
+  onMount(() => {
+    fit();
+    let stop = () => {};
+    watchState((state) => (link = state)).then((s) => (stop = s));
+    getInfo().then((info) => (version = versionLabel(info.version, true)), () => {});
+    return () => stop();
+  });
+</script>
+
+<svelte:window onresize={fit} />
+
+<div class="stage">
+  <div class="root" style:transform="scale({scale})">
+    <header>
+      <div class="brand">
+        <Mark />
+        <div class="two">
+          <h1>SC GLASSORB</h1>
+          <span class="small">UNOFFICIAL FAN TOOL</span>
+        </div>
+      </div>
+      <div class="two ship">
+        <span class="small">{shipTop}</span>
+        <span class="shipname">{shipName}</span>
+      </div>
+      <nav aria-label="Pages">
+        {#each PAGES as item (item.id)}
+          <button
+            type="button"
+            class={["tab cut", { active: page === item.id }]}
+            aria-current={page === item.id ? 'page' : undefined}
+            onclick={() => (page = item.id)}>{item.title}</button
+          >
+        {/each}
+      </nav>
+      <ConnChip {conn} />
+      <div class={["plain-chip", actionChip.tone]} role="status">
+        <span class="dot" aria-hidden="true"></span><span class="title">{actionChip.title}</span><span class="sub">{version}</span>
+      </div>
+      <button type="button" class="tab cut" onclick={openSettings}>SETUP</button>
+    </header>
+
+    <main class={{ stale, foot: onFoot }}>
+      {#if page === 'quantum'}
+        <QuantumPage {panel} {deck} />
+      {:else if page === 'landing'}
+        <LandingPage {panel} {deck} />
+      {:else if page === 'mining'}
+        <MiningPage {panel} {deck} />
+      {:else if page === 'salvage'}
+        <SalvagePage {panel} {deck} />
+      {:else if page === 'onfoot'}
+        <OnFootPage {panel} {deck} />
+      {:else}
+        <FlightPage {panel} {deck} />
+      {/if}
+
+      {#if !onFoot}
+      <div class="shields">
+        <Section title="SHIELDS">
+          {#snippet right()}
+            {#if panel.ship === null}<Chip text={DASH} tone="dim" />
+            {:else if !panel.shields.powered}<Chip text="OFF" tone="dim" />
+            {:else}<Chip text={shieldPct === null ? DASH : `${shieldPct} %`} />{/if}
+          {/snippet}
+          <div class="shieldbody">
+            <ShieldDiagram faces={panel.shields.faces} powered={panel.shields.powered} model={shipModel} />
+            <div class="faces">
+              {#each faces as face (face.name)}
+                <Stat label={face.name} value={face.value} size={32} tone={face.tone} />
+              {/each}
+            </div>
+          </div>
+        </Section>
+      </div>
+      <div class="power">
+        <Section>
+          <div class="grid4">
+            {#each POWER_CONTROLS as item (item.key)}
+              <ControlTile {item} {deck} size="s" />
+            {/each}
+          </div>
+        </Section>
+      </div>
+      {/if}
+    </main>
+
+    {#if !onFoot}
+      <footer aria-label="Annunciators" class={{ stale }}>
+        {#each panel.lamps as lamp (lamp.code)}
+          <Lamp {lamp} />
+        {/each}
+      </footer>
+    {/if}
+  </div>
+</div>
+
+<style>
+  .stage {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: var(--bg);
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: default;
+  }
+  .root {
+    width: 1920px;
+    height: 720px;
+    flex: none;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transform-origin: center;
+  }
+
+  /* ---- top bar */
+  header {
+    height: 64px;
+    flex: none;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 16px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: none;
+  }
+  .two {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    line-height: 1.1;
+    flex: none;
+  }
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+  .small {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  /* Seven tabs leave little room: the ship name takes what is left and ends in "…". */
+  .ship {
+    max-width: 620px;
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  .ship .small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .shipname {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  nav {
+    flex: none;
+    display: flex;
+    gap: 6px;
+  }
+  .tab {
+    --c: 8px;
+    margin: 0;
+    font-family: inherit;
+    appearance: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    --bg-fill: transparent;
+    height: 48px;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    color: var(--txt);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    flex: none;
+  }
+  button.tab {
+    cursor: pointer;
+  }
+  button.tab:active {
+    filter: brightness(1.35);
+  }
+  button.tab:focus-visible {
+    outline: none;
+  }
+  .tab.active {
+    --bc: var(--acc);
+    --bg-fill: var(--acc);
+    color: var(--acc-txt);
+  }
+  .plain-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--line);
+    padding: 0 12px;
+    height: 48px;
+    box-sizing: border-box;
+    flex: none;
+    white-space: nowrap;
+  }
+  .plain-chip .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--warn);
+  }
+  .plain-chip.ok .dot {
+    background: var(--ok);
+  }
+  .plain-chip.dim .dot {
+    background: var(--led-off);
+  }
+  .plain-chip .title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+  .plain-chip .sub {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--dim);
+  }
+
+  /* ---- three zones: the page fills the left, the centre and the lower right */
+  main {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 568px minmax(0, 1fr) 540px;
+    grid-template-rows: minmax(0, 1fr) 110px 158px;
+    gap: 12px;
+    padding: 12px 12px 0;
+  }
+  /* Stale: the last values stay, dimmed, so they are not taken for live data. */
+  .stale {
+    opacity: 0.5;
+  }
+  main > :global(.zone-left) {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+  main > :global(.zone-centre) {
+    grid-column: 2;
+    grid-row: 1 / -1;
+  }
+  /* On foot: a narrower right column (Martin's resize, 456 px) and no lamp row below. */
+  main.foot {
+    grid-template-columns: 568px minmax(0, 1fr) 456px;
+    padding: 12px;
+  }
+  .shields,
+  main > :global(.zone-shields) {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .power,
+  main > :global(.zone-power) {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  main > :global(.zone-third) {
+    grid-column: 3;
+    grid-row: 3;
+  }
+  main > :global(div) {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+  }
+  main > :global(div > section) {
+    flex: 1;
+  }
+
+  .grid4 {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  /* ---- shields */
+  .shieldbody {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .faces {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 12px;
+    align-content: center;
+  }
+
+  /* ---- lamp row */
+  footer {
+    height: 92px;
+    flex: none;
+    box-sizing: border-box;
+    display: flex;
+    gap: 8px;
+    padding: 12px;
+    align-items: stretch;
+  }
+</style>

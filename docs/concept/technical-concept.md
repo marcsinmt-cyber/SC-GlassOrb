@@ -57,7 +57,7 @@ Martin decides. Each item has a recommendation. D1–D4 are decided as recommend
 | P4 | Code signing | Start unsigned (Windows SmartScreen warns on first start); revisit before a public release | Buy a signing certificate (yearly cost, allowed by the licence as long as the app stays free) |
 | P5 | Updates | Manual download for the first versions; in-app updater from GitHub Releases later | Updater from the start |
 | P6 | Version scheme | SemVer `0.x.y` until the first public release, `CHANGELOG.md` in "Keep a Changelog" form, `WHATS_NEW.md` per version, release only after Martin's approval | – |
-| P7 | One tap = one action | No sequences or macros in the first versions (see 6.2) | Ask CIG whether a player-started sequence is acceptable |
+| P7 | One tap = one action | No sequences or macros in the first versions (see 6.2) | None. Sequences are not pursued further (Martin, 2026-12-21; idea I-002 rejected) |
 
 ---
 
@@ -280,6 +280,54 @@ The graphical concept itself (mockups, style per manufacturer) is Phase 2.
 
 **Captures:** the hub gets a "record session" function for development. Capture files contain player name, balance and location, so they stay out of any public repository.
 
+### Result of technical test 2 (2026-12-20)
+
+Reading telemetry and sending actions with the SDK crates inside a Tauri 2 app works against the mock server and against the live game. Details: [test plan T2](../tests/T2-telemetry-link.md), section 6. What the hub design takes from it:
+
+- The SDK hands on only the newest frame; frames that arrive at once are skipped. Right for a display, so the hub reads state, not a frame history.
+- The game sends about 19 frames per second. `header.sequence` advances by 3 or 4 per frame and cannot count frames. After a quantum jump the stream pauses for up to 2 s. "Stale" is judged by the time since the last frame, with a limit above 2 s.
+- An action is answered within about 10 ms and shows in the data within about 0.1 s. Controls show the state from the data.
+- Actions work while the game is not the active window.
+- `OK` means the game accepted the action, not that something changed. `MAP_INACTIVE` and the other refusals are shown on the control and never retried.
+- Outside the pilot seat there is no ship data at all; every page needs a "no ship" state.
+- The first real recording (18 minutes, RSI Constellation, quantum travel, landing, combat) is in the project files under `captures/` and replays through the mock server.
+
+### What the recorded flight showed (app skeleton, 2026-12-20)
+
+Read from the 20,979 frames of that recording while building the Flight page. `crates/hub-core/src/panel.rs` applies these rules and `tests/core.rs` guards them.
+
+- `Availability.enabled` does not mean "installed". It changes in flight: "coupled" is not enabled during quantum travel and mode changes, the speed limiter was never enabled. The panel reads ON/OFF from `active` and shows a control as "not switchable now" (dashed) when `enabled` is false.
+- `radar_altitude` is the largest float value when there is no ground below; `altitude` is absent away from a planet. Both then show a dash.
+- `heading` is 0 or stays at its last value away from a planet. This is an inference from the recording and still to verify in the game. The panel shows a heading only while an altitude is present.
+- In NAV mode the shields read 0 with the generators off. The panel shows "OFF", not an empty shield.
+- The quantum `destination` is present only while aligning or travelling, `eta_seconds` and `remaining_distance_m` only while travelling.
+- "Stale" is raised after 5 s without a frame, so the pause after a quantum jump does not raise it.
+- Simulator: a recording that repeats ends its stream and the SDK reconnects within about 1 s; the panel keeps the last frame meanwhile.
+
+### First run of the development build in the game (Martin, 2026-12-20)
+
+Build from `main` after pull request 5, on Martin's gaming PC with the live game.
+
+- The app works with the game: the Flight page shows the live data.
+- The panel was moved to the right screen with the "Panel display" setting.
+- Clicking the panel: nothing unusual noticed. The build has no tap areas yet, so the focus behaviour of a tap is judged with the controls (step 4) and the touch test run B.
+- Away from a planet the panel shows no heading, and Martin finds that sensible. The rule (heading only while an altitude is present) stays. What value the game itself sends there was not looked at in this run.
+
+### Tap actions in the game (Martin, 2026-12-20)
+
+Build from `main` after pull request 7 (tap actions on the Flight page), on Martin's gaming PC with the live game.
+
+- "Works so far": the controls of the Flight page switch in the game and the tiles follow.
+- SPEED LIMITER switches on and off correctly with a tap, and it limits the maximum speed that is set with Ctrl + mouse wheel. In the recorded flight the game reported this setting as not enabled (`Availability.enabled` false, drawn dashed). So a tap on such a tile is worth sending, and the gateway keeps sending it. Whether the tile was dashed in this run, and what `enabled` really means for the speed limiter, was not looked at.
+- Focus: no loss noticed, but this run cannot judge it. With the mouse Martin has to switch to the panel with Alt+Tab before he can click, because the game holds the mouse. Whether a tap leaves the focus in the game stays open for the touchscreen (technical test 1, run B).
+
+### Quantum and Landing pages in the game (Martin, 2026-12-20)
+
+Build of pull request 9 (Quantum and Landing pages, page tabs), on Martin's gaming PC with the live game.
+
+- Everything works except DOOR LOCK: the tabs, the new controls (NAV MODE, SCM MODE, QUANTUM NAV, STARMAP, ATC, loading area, docking request, DOORS) and the displays of both pages.
+- DOOR LOCK does not work (RSI Constellation Mk V): either the game took the tap and nothing changed, or the doors locked and the tile did not follow. Recorded as bug B-001 in `docs/backlog/BUGS.md`, to be looked at later.
+
 ---
 
 ## 9. Versions, releases and patch days
@@ -310,7 +358,7 @@ The graphical concept itself (mockups, style per manufacturer) is Phase 2.
 1. Record Martin's decisions here and set the status to "approved".
 2. **Phase 2:** graphical UI concept with mockups (layouts for 24:9, iPad, Android; first manufacturer style).
 3. Three small technical tests before feature work: SDK connection with mock in CI; non-activating touch window next to the running game; tablet over the home network (delay, wake behaviour).
-4. Scope proposal for the first version `0.1.0`, for Martin's approval.
+4. Scope proposal for the first version `0.1.0`, for Martin's approval. Done on 2026-12-19: see [scope of version 0.1.0](../releases/v0.1.0-scope.md).
 
 ### First target device (Martin, 2026-12-19)
 
@@ -325,7 +373,7 @@ Martin starts with a 12.3-inch touchscreen with 1920×720 pixels connected to th
 - Hardware for tablets, once they come into play: iPad model and Android tablet.
 - Whether he wants to work in the code himself, and in which languages (affects D2).
 - A support and privacy contact for the app, and later the app name.
-- A clarification request to CIG on §5 (tablets) and on player-started sequences (§4).
+- A clarification request to CIG on §5 (tablets). The question on player-started sequences (§4) is dropped: sequences are not pursued further (Martin, 2026-12-21).
 
 ---
 

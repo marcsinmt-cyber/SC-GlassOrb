@@ -1,0 +1,67 @@
+name: Spike - telemetry link test (win64)
+
+# Technical test 2: runs the automated tests against the SDK mock server, then builds the
+# throw-away test tool as a portable EXE.
+# This is not a release: no version, no installer, no signing.
+
+on:
+  push:
+    paths:
+      - "spikes/telemetry-link/**"
+      - ".github/workflows/spike-telemetry-link.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spike-telemetry-link-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test and build portable EXE
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: spikes/telemetry-link
+    steps:
+      - uses: actions/checkout@v4
+
+      # The SDK compiles its interface description (.proto) during the build and needs protoc.
+      - name: Install protoc
+        uses: arduino/setup-protoc@v3
+        with:
+          version: "29.3"
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: spikes/telemetry-link
+
+      - name: Automated tests against the SDK mock server
+        run: cargo test --locked -p glassorb-link-spike
+
+      - name: Build
+        shell: pwsh
+        run: |
+          $env:GLASSORB_BUILD = "${{ github.sha }}".Substring(0, 7)
+          cargo build --release --locked -p glassorb-telemetry-test
+
+      - name: Collect files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Copy-Item target/release/glassorb-telemetry-test.exe out/
+          Copy-Item README.md out/README.md
+          Copy-Item scripts/*.cmd out/
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: glassorb-telemetry-test-win64
+          path: spikes/telemetry-link/out/
+          if-no-files-found: error
+          retention-days: 30

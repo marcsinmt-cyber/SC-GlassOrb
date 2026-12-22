@@ -135,6 +135,18 @@ ICONS = {
     'wipe': _p('M3 16a9 9 0 0 1 18 0M12 16l5-8'),
     'bag': _r(5, 8, 14, 13) + _p('M9 8V5h6v3'),
     'emote': _c(12, 12, 9) + _p('M8.5 14.5c2 2 5 2 7 0M9 9.5h.01M15 9.5h.01'),
+    'ptt': _p('M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7'),
+    'emotes': _c(10, 11, 7) + _p('M7 13c1.5 1.5 4.5 1.5 6 0M8 9h.01M12 9h.01M17 7.5a7 7 0 0 1 0 9M20 5.5a10 10 0 0 1 0 13'),
+    # Status symbols for the vitals panel (on foot). Own drawings.
+    'heart': _p('M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.2A4 4 0 0 1 19 10c0 5.5-7 10-7 10z'),
+    'oxygen': _c(9, 14, 5) + _c(17, 7, 3) + _c(19, 15, 1.5),
+    'bodytemp': _p('M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0zM12 10v7'),
+    'exttemp': _p('M7 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0zM9 10v7M15 5h5M15 9h4M15 13h3'),
+    'hunger': _p('M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.5 1.5-3.5 5-3.5 8.5H17'),
+    'thirst': _p('M12 3c4 5 6.5 8.5 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 11.5 8 8 12 3zM9 15a3 3 0 0 0 3 3'),
+    'pressure': _p('M4.5 17a8.5 8.5 0 1 1 15 0zM12 14l4-5M7.5 11.5l1 .5M12 7v1M16.5 11.5l-1 .5'),
+    'radiation': _c(12, 12.5, 1.5, True) + _p('M14.0 9.0L16.8 4.3A9.5 9.5 0 0 0 7.3 4.3L10.0 9.0A4 4 0 0 1 14.0 9.0zM8.0 12.5L2.5 12.5A9.5 9.5 0 0 0 7.2 20.7L10.0 16.0A4 4 0 0 1 8.0 12.5zM14.0 16.0L16.8 20.7A9.5 9.5 0 0 0 21.5 12.5L16.0 12.5A4 4 0 0 1 14.0 16.0z'),
+    'intox': _p('M9.5 3h5M10.5 3v6l-5.5 9.5A1.7 1.7 0 0 0 6.5 21h11a1.7 1.7 0 0 0 1.5-2.5L13.5 9V3M7.5 15h9') + _c(11, 18, 0.6, True) + _c(14, 17, 0.6, True),
 }
 ICON_FOR = {
     'LANDING GEAR': 'gear', 'VTOL': 'vtol', 'LIGHTS': 'lights', 'COUPLED': 'coupled', 'G-SAFE': 'gsafe', 'ESP': 'stick',
@@ -149,7 +161,7 @@ ICON_FOR = {
     'GIMBALS': 'gimbal', 'PIP': 'pip', 'STAGGER': 'stagger',
     'SALVAGE MODE': 'salvage', 'GIMBAL': 'gimbal', 'RESET GIMBAL': 'reset', 'FOCUS LEFT': 'focusl', 'FOCUS RIGHT': 'focusr', 'FOCUS ALL': 'focusall',
     'FRACTURE': 'fracture', 'DISINTEGRATE': 'disint', 'MODIFIER': 'modifier', 'SPACING −': 'spacein', 'SPACING +': 'spaceout', 'AXIS': 'axis',
-    'SALUTE': 'emote', 'WAVE': 'emote', 'CHEER': 'emote',
+    'SALUTE': 'emote', 'WAVE': 'emote', 'CHEER': 'emote', 'EMOTES': 'emotes', 'LAST EMOTE': 'emote', 'PUSH TO TALK': 'ptt',
 }
 ICON_NAMES = [
     ('gear', 'Landing gear'), ('vtol', 'VTOL'), ('lights', 'Lights'), ('coupled', 'Coupled'), ('gsafe', 'G-safe'), ('stick', 'ESP'),
@@ -160,7 +172,7 @@ ICON_NAMES = [
     ('ping', 'Radar ping'), ('zoomin', 'Scan focus up'), ('zoomout', 'Scan focus down'), ('transform', 'Transform'), ('doors', 'Doors'),
     ('eject', 'Eject'), ('pad', 'Loading area'), ('dock', 'Docking request'), ('lock', 'Door lock'), ('hail', 'Hail target'),
     ('amp', 'Light amp'), ('mobi', 'mobiGlas'), ('helmet', 'Helmet'), ('torch', 'Flashlight'), ('wipe', 'Visor wipe'),
-    ('bag', 'Inventory'), ('emote', 'Emote'), ('gimbal', 'Gimbal'), ('pip', 'PIP lead / lag'), ('stagger', 'Staggered fire'),
+    ('bag', 'Inventory'), ('emote', 'Emote'), ('emotes', 'Emote picker'), ('ptt', 'Push to talk'), ('gimbal', 'Gimbal'), ('pip', 'PIP lead / lag'), ('stagger', 'Staggered fire'),
     ('salvage', 'Salvage mode'), ('reset', 'Reset gimbal'), ('focusl', 'Focus left'), ('focusall', 'Focus all'), ('focusr', 'Focus right'),
     ('fracture', 'Fracture'), ('disint', 'Disintegrate'), ('modifier', 'Modifier'), ('spacein', 'Beam closer'), ('spaceout', 'Beam wider'), ('axis', 'Spacing axis'),
 ]
@@ -512,10 +524,14 @@ def a_frame(active, left, center, right, alert, lamp_items=LAMPS, who=None):
         grp = 'width: 452px; flex: none; display: flex; gap: 8px'
         footer = (f'<footer style="{fst}"><div aria-label="Annunciators, first group" style="{grp}">{lamps(68, 20, lamp_items[:5])}</div>{alert}'
                   f'<div aria-label="Annunciators, second group" style="{grp}">{lamps(68, 20, lamp_items[5:])}</div></footer>')
+    elif lamp_items is None:
+        # No lamp row (On foot, Martin 2026-12-21). An alert still shows here, full width, only while it is active.
+        footer = f'<footer style="{fst}">{alert}</footer>' if alert else ''
     else:
         footer = (f'<footer style="{fst}">'
                   f'<div aria-label="Annunciators" style="flex: 1; min-width: 0; display: flex; gap: 8px">{lamps(68, 23, lamp_items)}</div>{alert}</footer>')
-    main = f'<main style="flex: 1; min-height: 0; display: flex; gap: 12px; padding: 12px 12px 0">{left}{center}{right}</main>'
+    pad = '12px' if not footer else '12px 12px 0'
+    main = f'<main style="flex: 1; min-height: 0; display: flex; gap: 12px; padding: {pad}">{left}{center}{right}</main>'
     return root(a_header(active, who) + main + footer)
 
 
@@ -584,23 +600,26 @@ def big(label, val, unit, fs=128, color=None):
             f'<span style="font-size: {int(fs * 0.26)}px; font-weight: 500; color: {t["dim"]}; margin-left: 10px">{unit}</span></span></div>')
 
 
-def lines(rows):
+def lines(rows, gap=2):
     t = T
     out = []
     for label, val in rows:
-        out.append(f'<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">'
+        out.append(f'<div style="display: flex; flex-direction: column; gap: {gap}px; min-width: 0">'
                    f'<span style="font-size: 16px; font-weight: 600; letter-spacing: 0.1em; color: {t["dim"]}">{label}</span>'
                    f'<span style="font-size: 22px; font-weight: 600; line-height: 1.15; color: {t["txt"]}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{val}</span></div>')
     return ''.join(out)
 
 
 def location_panel(style, compact=True):
+    """compact: two lines for the flight pages; compact=False: the on-foot list, one line pair above the other (Martin, 2026-12-21)."""
     t = T
-    wrap = 'display: flex; flex-direction: column; justify-content: space-between' if compact else 'display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; align-content: center'
-    return panel('LOCATION', f'<div style="flex: 1; min-height: 0; {wrap}">'
-                             f'{lines([("PLACE", "Stanton › Crusader › Orison")] if compact else [("SYSTEM", "Stanton"), ("BODY", "Crusader"), ("PLACE", "Orison · Providence Platform"), ("JURISDICTION", "Crusader Industries")])}'
-                             f'{"" if not compact else lines([("JURISDICTION", "Crusader Industries")])}</div>',
-                 style, chip('ARMISTICE ZONE', t['ok']))
+    if compact:
+        inner = (f'<div style="flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between">'
+                 f'{lines([("PLACE", "Stanton › Crusader › Orison"), ("JURISDICTION", "Crusader Industries")])}</div>')
+    else:
+        inner = (f'<div style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px">'
+                 f'{lines([("SYSTEM", "Stanton"), ("BODY", "Crusader"), ("PLACE", "Orison · Providence Platform"), ("JURISDICTION", "Crusader Industries")], gap=0)}</div>')
+    return panel('LOCATION', inner, style, chip('ARMISTICE ZONE', t['ok']))
 
 
 def layout_a_landing():
@@ -645,28 +664,197 @@ def layout_a_salvage():
                    a_right(panel('BEAM', beam, 'height: 158px; flex: none')), a_quiet(), CALM)
 
 
-def layout_a_foot():
+# Keyframes for the vitals panel: the ECG trace runs, the heart marker pulses. 78 bpm = 0.77 s per beat.
+VITALS_CSS = ('@keyframes ecgrun{from{stroke-dashoffset:1000}to{stroke-dashoffset:0}}'
+              '@keyframes beat{0%,100%{transform:scale(1);opacity:.85}12%{transform:scale(1.35);opacity:1}30%{transform:scale(1)}}')
+BOARD_CSS = {'A-OnFoot.dc.html': VITALS_CSS, 'A-OnFoot-Emotes.dc.html': VITALS_CSS}
+
+
+SUIT_W = 120
+
+
+def _capsule(ax, ay, ar, bx, by, br):
+    """Tapered capsule between two circles, as one closed path."""
+    dx, dy = bx - ax, by - ay
+    L = math.hypot(dx, dy)
+    ux, uy = dx / L, dy / L
+    nx, ny = -uy, ux
+    f = lambda v: f'{v:.1f}'
+    p1 = (ax + nx * ar, ay + ny * ar); p2 = (bx + nx * br, by + ny * br)
+    p3 = (bx - nx * br, by - ny * br); p4 = (ax - nx * ar, ay - ny * ar)
+    return (f'M{f(p1[0])} {f(p1[1])}L{f(p2[0])} {f(p2[1])}A{br} {br} 0 0 0 {f(p3[0])} {f(p3[1])}'
+            f'L{f(p4[0])} {f(p4[1])}A{ar} {ar} 0 0 0 {f(p1[0])} {f(p1[1])}Z')
+
+
+def _capsule2(ax, ay, ar, bx, by, br):
+    return _capsule(ax, ay, ar, bx, by, br), _capsule(SUIT_W - ax, ay, ar, SUIT_W - bx, by, br)
+
+
+def suit_figure(acc='#d2ccf7', warn='#f5a033', bg='#060609', w=220, h=440, health=100, uid='s'):
+    """Own greybox figure in a standard space suit, front view, arms and legs slightly apart.
+    Shaded with gradients for a 3D look. Own drawing, no game artwork."""
+    P = lambda d, g: f'<path d="{d}" fill="url(#{uid}{g})"></path>'
+    suit, plate = [], []
+    # under-suit (dark)
+    suit.append(_capsule(60, 30, 6, 60, 40, 6.5))
+    for d in _capsule2(49.5, 120, 11.5, 46, 164, 8.6): suit.append(d)       # thighs
+    for d in _capsule2(46, 164, 8.6, 43, 206, 6.4): suit.append(d)      # shins
+    torso = 'M40 40Q60 36 80 40Q90 42 92 50L88 74Q85 88 83 98L85 114Q72 125 60 125Q48 125 35 114L37 98Q35 88 32 74L28 50Q30 42 40 40Z'
+    suit.append(torso)
+    for d in _capsule2(33, 50, 8.2, 25, 86, 6.9): suit.append(d)            # upper arms
+    for d in _capsule2(25, 86, 6.9, 19.5, 116, 5.9): suit.append(d)         # forearms
+    for d in _capsule2(19.5, 116, 6.2, 17.5, 130, 5.4): suit.append(d)      # gloves
+    boots = ['M34 203Q43 199 52 203L53.5 221Q53.5 226 48.5 226L34 226Q30 226 31.5 221Z']
+    boots.append('M86 203Q77 199 68 203L66.5 221Q66.5 226 71.5 226L86 226Q90 226 88.5 221Z')
+    # armour plates (light)
+    plate.append('M41 45Q60 40 79 45L77 64Q60 73 43 64Z')                # chest plate
+    plate.append('M50 73L70 73L68 97L52 97Z')                             # front panel
+    for d in _capsule2(24.5, 91, 5.6, 20.5, 111, 5): plate.append(d)        # forearm guards
+    for d in _capsule2(45.6, 174, 6.8, 43.6, 198, 5.4): plate.append(d)       # shin guards
+    plate.append('M37 128h11v19a3 3 0 0 1-3 3h-5a3 3 0 0 1-3-3z')       # thigh pouches
+    plate.append('M83 128h-11v19a3 3 0 0 0 3 3h5a3 3 0 0 0 3-3z')
+    belt = '<rect x="36.5" y="98.5" width="47" height="7" rx="2"></rect>'
+    pouches = ('<rect x="33" y="104" width="9" height="12" rx="2"></rect><rect x="78" y="104" width="9" height="12" rx="2"></rect>')
+    defs = (f'<defs>'
+            f'<linearGradient id="{uid}d" x1="0" y1="0" x2="1" y2="0.25"><stop offset="0" stop-color="#77748f"></stop>'
+            f'<stop offset="0.5" stop-color="#4f4d66"></stop><stop offset="1" stop-color="#2a2939"></stop></linearGradient>'
+            f'<linearGradient id="{uid}p" x1="0" y1="0" x2="1" y2="0.35"><stop offset="0" stop-color="#e6e3f5"></stop>'
+            f'<stop offset="0.45" stop-color="#aeabc6"></stop><stop offset="1" stop-color="#6a6788"></stop></linearGradient>'
+            f'<radialGradient id="{uid}h" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#f1effa"></stop>'
+            f'<stop offset="0.55" stop-color="#a9a6c2"></stop><stop offset="1" stop-color="#55536e"></stop></radialGradient>'
+            f'<linearGradient id="{uid}v" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#3b3a55"></stop>'
+            f'<stop offset="0.5" stop-color="#14131f"></stop><stop offset="1" stop-color="#0a0a10"></stop></linearGradient>'
+            f'<radialGradient id="{uid}g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#000" stop-opacity="0.7"></stop>'
+            f'<stop offset="1" stop-color="#000" stop-opacity="0"></stop></radialGradient>'
+            f'</defs>')
+    edge = f'stroke="{acc}" stroke-opacity="0.45" stroke-width="0.6" stroke-linejoin="round"'
+    body = (f'<ellipse cx="60" cy="228" rx="34" ry="5" fill="url(#{uid}g)"></ellipse>'
+            f'<g {edge}>' + ''.join(P(d, 'd') for d in suit) + ''.join(P(d, 'd') for d in boots)
+            + ''.join(P(d, 'p') for d in plate)
+            + f'<g fill="url(#{uid}p)">{belt}</g><g fill="url(#{uid}d)">{pouches}</g>'
+            + f'<ellipse cx="33" cy="49" rx="10" ry="7.5" transform="rotate(-22 33 49)" fill="url(#{uid}p)"></ellipse>'
+            + f'<ellipse cx="87" cy="49" rx="10" ry="7.5" transform="rotate(22 87 49)" fill="url(#{uid}p)"></ellipse>'
+            + f'<ellipse cx="46" cy="165" rx="8.6" ry="8.6" fill="url(#{uid}p)"></ellipse>'
+            + f'<ellipse cx="74" cy="165" rx="8.6" ry="8.6" fill="url(#{uid}p)"></ellipse>'
+            + f'<path d="M44 33Q60 41 76 33L78 41Q60 49 42 41Z" fill="url(#{uid}p)"></path>'      # collar
+            + f'<circle cx="60" cy="19" r="16" fill="url(#{uid}h)"></circle>'                     # helmet
+            + f'<path d="M47.5 14Q60 6 72.5 14L71.5 24Q60 31 48.5 24Z" fill="url(#{uid}v)"></path>'  # visor
+            + '</g>'
+            + f'<rect x="55" y="99.5" width="10" height="5" rx="1" fill="#2a2939"></rect>'      # buckle
+            + f'<path d="M51 12.5Q56 9.5 61 9.5" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.2" stroke-linecap="round"></path>'
+            + f'<path d="M60 48v14M60 75v20" stroke="#3a3850" stroke-width="0.7" stroke-opacity="0.8"></path>')
+    heart = (f'<g style="transform-origin: 67px 54px; transform-box: view-box; animation: beat 0.77s ease-out infinite">'
+             f'<path d="M67 59s-4-2.6-4-5.6a2.2 2.2 0 0 1 4-1.3 2.2 2.2 0 0 1 4 1.3c0 3-4 5.6-4 5.6z" fill="{warn}"></path></g>')
+    return (f'<svg role="img" aria-label="Suit, health {health} %" viewBox="0 0 120 236" width="{w}" height="{h}" style="flex: none">'
+            f'{defs}{body}{heart}</svg>')
+
+
+def ecg(w=470, h=96):
+    """Own ECG trace: three beats, a bright segment runs along it."""
     t = T
-    left = panel('PERSONAL CONTROLS', ctl([
-        ('MOBIGLAS', 'TAP', False, 'press'), ('HELMET', 'TAP', False, 'press'), ('FLASHLIGHT', 'TAP', False, 'press'),
-        ('STARMAP', 'TAP', False, 'press'), ('INVENTORY', 'TAP', False, 'press'), ('VISOR WIPE', 'TAP', False, 'press'),
-        ('SALUTE', 'TAP', False, 'press'), ('WAVE', 'TAP', False, 'press'), ('CHEER', 'TAP', False, 'press')]), 'width: 568px; flex: none')
-    center_inner = (
-        f'<div style="flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 12px">'
-        f'<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px">{big("HEALTH", "100", "%", 128)}{big("HEART RATE", "78", "bpm", 96)}'
-        f'<div style="display: flex; flex-direction: column; gap: 16px; flex: none">{stat("BODY TEMP", "37.0", "°C", 36)}{stat("EXT TEMP", "−12", "°C", 36)}</div></div>'
-        f'<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">{bar("OXYGEN", 98)}{bar("HUNGER", 72)}{bar("THIRST", 64)}</div>'
-        f'<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; align-items: end">'
-        f'{stat("GRAVITY", "1.0", "G", 40)}{stat("PRESSURE", "1.0", "atm", 40)}{stat("RADIATION", "0.0", "", 40)}{stat("INTOXICATION", "0", "%", 40)}</div></div>')
+    beat = 'l40 0 6 -6 6 6 12 0 4 8 7 -62 7 70 5 -16 14 0 9 -10 9 10 22 0'
+    seg = 157
+    d = 'M0 60 ' + ' '.join([beat] * 3)
+    total = seg * 3
+    return (f'<svg aria-hidden="true" viewBox="0 0 {total} 96" preserveAspectRatio="none" width="100%" height="{h}" style="display: block">'
+            f'<path d="M0 60H{total}" stroke="{t["line"]}" stroke-width="1" stroke-dasharray="2 6" vector-effect="non-scaling-stroke"></path>'
+            f'<path d="{d}" fill="none" stroke="{t["acc"]}" stroke-opacity="0.28" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>'
+            f'<path d="{d}" pathLength="1000" fill="none" stroke="{t["acc"]}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" '
+            f'stroke-dasharray="260 740" vector-effect="non-scaling-stroke" style="animation: ecgrun 2.31s linear infinite"></path></svg>')
+
+
+def vcell(ic, label, val, unit='', pct=None, color=None, right=False):
+    """One status value with its symbol; optional bar for levels in percent. right=True mirrors it (symbol on the right)."""
+    t = T
+    u = f'<span style="font-size: 16px; font-weight: 500; color: {t["dim"]}; margin-left: 4px">{unit}</span>' if unit else ''
+    b = (f'<div style="align-self: stretch; height: 8px; margin-top: 6px; background: {t["raised"]}; border: 1px solid {t["line"]}; overflow: hidden">'
+         f'<div style="width: {pct}%; height: 100%; background: {color or t["acc"]}"></div></div>') if pct is not None else ''
+    rd, ra = ('row-reverse', 'flex-end') if right else ('row', 'flex-start')
+    return (f'<div style="display: flex; flex-direction: {rd}; gap: 10px; align-items: flex-start; min-width: 0">{icon(ic, 32, color or t["acc"])}'
+            f'<div style="display: flex; flex-direction: column; align-items: {ra}; gap: 3px; min-width: 0; flex: 1">'
+            f'<span style="font-size: 16px; font-weight: 600; letter-spacing: 0.04em; color: {t["dim"]}; white-space: nowrap">{label}</span>'
+            f'<span style="font-size: 26px; font-weight: 600; line-height: 1; color: {color or t["txt"]}; font-variant-numeric: tabular-nums; white-space: nowrap">{val}{u}</span>{b}</div></div>')
+
+
+def suit_render(h=444):
+    """Greybox player in a space suit: Blender render (design/figure/suit.py). Body: Blender Studio's CC0
+    Human Base Meshes; suit parts our own (Martin 2026-12-21). Heart marker pulses on top."""
+    import base64
+    t = T
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets', 'suit-front.webp')
+    data = base64.b64encode(open(src, 'rb').read()).decode()
+    w = round(h * 470 / 888)  # size of assets/suit-front.webp
+    heart = (f'<svg aria-hidden="true" viewBox="0 0 12 12" width="18" height="18" style="position: absolute; left: {round(w * 0.57)}px; top: {round(h * 0.235)}px; '
+             f'transform-origin: 50% 50%; animation: beat 0.77s ease-out infinite">'
+             f'<path d="M6 11S1 7.8 1 4.3A2.6 2.6 0 0 1 6 3a2.6 2.6 0 0 1 5 1.3C11 7.8 6 11 6 11z" fill="{t["warn"]}"></path></svg>')
+    return (f'<div style="position: relative; width: {w}px; height: {h}px; flex: none">'
+            f'<img src="data:image/webp;base64,{data}" alt="Player suit, health 100 %" width="{w}" height="{h}" style="display: block">{heart}</div>')
+
+
+def vitals_panel():
+    """Martin, 2026-12-21: health, ECG and heart rate in one row at the top; the suit figure in the middle
+    of the tile with the values at its sides (left: the body, right: the surroundings)."""
+    t = T
+    top = (f'<div style="display: flex; align-items: center; gap: 16px; height: 98px; flex: none">'
+           f'<div style="display: flex; flex-direction: column; gap: 4px; flex: none; font-size: 30px; line-height: 1">'
+           f'<span style="font-weight: 600; color: {t["dim"]}">HEALTH</span>'
+           f'<span style="font-weight: 700; color: {t["txt"]}; font-variant-numeric: tabular-nums; white-space: nowrap">100'
+           f'<span style="color: {t["dim"]}; margin-left: 10px">%</span></span></div>'
+           f'<div style="flex: 1; min-width: 0; border: 1px solid {t["line"]}; background: {t["bg"]}; padding: 4px 0">{ecg(h=88)}</div>'
+           f'<div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-end; flex: none">'
+           f'<span style="display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; letter-spacing: 0.1em; color: {t["dim"]}">{icon("heart", 24, t["warn"])}HEART RATE</span>'
+           f'<span style="font-size: 56px; font-weight: 700; line-height: 0.85; color: {t["txt"]}; font-variant-numeric: tabular-nums">78'
+           f'<span style="font-size: 18px; font-weight: 500; color: {t["dim"]}; margin-left: 8px">bpm</span></span></div></div>')
+    col = 'width: 236px; flex: none; display: flex; flex-direction: column; justify-content: center; gap: 22px'
+    body = (f'<div style="{col}">{vcell("oxygen", "OXYGEN", "98", "%", 98)}{vcell("hunger", "HUNGER", "72", "%", 72)}'
+            f'{vcell("thirst", "THIRST", "64", "%", 64)}{vcell("bodytemp", "BODY TEMP", "37.0", "°C")}{vcell("intox", "INTOXICATION", "0", "%")}</div>')
+    env = (f'<div style="{col}">{vcell("exttemp", "EXT TEMP", "−12", "°C", right=True)}{vcell("gravity", "GRAVITY", "1.0", "G", right=True)}'
+           f'{vcell("pressure", "PRESSURE", "1.0", "atm", right=True)}{vcell("radiation", "RADIATION", "0.0", right=True)}</div>')
+    figure = (f'<div style="flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center">'
+              f'{suit_render()}</div>')
+    return f'{top}<div style="flex: 1; min-height: 0; display: flex; gap: 8px">{body}{figure}{env}</div>'
+
+
+EMOTE_PAGES = [  # all 34 emotes of the official action list, most used first, 9 per page
+    ['WAVE', 'SALUTE', 'CHEER', 'AGREE', 'DISAGREE', 'CLAP', 'POINT', 'BOW', 'GREET'],
+    ['COME', 'WAIT', 'ATTENTION', 'AT EASE', 'LAUGH', 'DANCE', 'SIT', 'WHISTLE', 'FLEX'],
+]
+
+
+def foot_right():
+    t = T
     wallet = panel('', f'<div style="flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px">'
                        f'{stat("BALANCE", "184,250", "aUEC", 32)}{stat("CRIMESTAT", "0", "", 32)}</div>', 'height: 110px; flex: none')
     contract = panel('TRACKED CONTRACT', f'<div style="flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center">'
                                          f'{lines([("TITLE", "[CONTRACT TITLE FROM GAME]")])}</div>', 'height: 158px; flex: none')
-    right = (f'<div style="width: 540px; flex: none; display: flex; flex-direction: column; gap: 12px; min-height: 0">'
-             + location_panel('flex: 1', False) + wallet + contract + '</div>')
-    nolamps = [(c, 'off') for c, _ in LAMPS]
-    return a_frame('ON FOOT', left, panel('VITALS', center_inner, 'flex: 1', chip('AIR BREATHABLE', t['ok'])), right, a_quiet(), nolamps,
+    return (f'<div style="width: 456px; flex: none; display: flex; flex-direction: column; gap: 12px; min-height: 0">'
+            + location_panel('flex: 1', False) + wallet + contract + '</div>')
+
+
+def foot_frame(left):
+    t = T
+    return a_frame('ON FOOT', left, panel('VITALS', vitals_panel(), 'flex: 1', chip('AIR BREATHABLE', t['ok'])), foot_right(), a_quiet(), None,
                    who=('ON FOOT', '[PLAYER NAME]'))
+
+
+def layout_a_foot():
+    left = panel('PERSONAL CONTROLS', ctl([
+        ('MOBIGLAS', 'TAP', False, 'press'), ('HELMET', 'TAP', False, 'press'), ('FLASHLIGHT', 'TAP', False, 'press'),
+        ('STARMAP', 'TAP', False, 'press'), ('INVENTORY', 'TAP', False, 'press'), ('VISOR WIPE', 'TAP', False, 'press'),
+        ('PUSH TO TALK', 'HOLD', False, 'press'), ('LAST EMOTE', 'WAVE', False, 'press'), ('EMOTES', 'OPEN', False, 'press')]), 'width: 568px; flex: none')
+    return foot_frame(left)
+
+
+def layout_a_foot_emotes():
+    """Emote picker: tapping EMOTES swaps the personal controls for pages of emotes until one is chosen."""
+    t = T
+    tiles = ''.join(tog(n, 'TAP', kind='press') for n in EMOTE_PAGES[0])
+    nav = (tog('◀ PAGE', '4 / 4', kind='press', size='s') + tog('CLOSE', 'BACK', kind='press', size='s')
+           + tog('PAGE ▶', '2 / 4', kind='press', size='s'))
+    inner = (f'<div style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px">{grid(3, 3, tiles)}'
+             f'<div style="height: 96px; flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">{nav}</div></div>')
+    left = panel('EMOTES', inner, 'width: 568px; flex: none', chip('PAGE 1 / 4', t['acc']))
+    return foot_frame(left)
 
 
 def cap(text):
@@ -1051,7 +1239,7 @@ def layout_setup_about():
     return setup_frame('ABOUT', about + news + data)
 
 
-def page(title, body, t):
+def page(title, body, t, css=''):
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -1066,7 +1254,7 @@ def page(title, body, t):
 <style>
 body{{margin:0}}
 a{{color:{t['acc']}}}a:hover{{color:{t['txt']}}}
-</style>
+{css}</style>
 </helmet>
 {body}
 </x-dc>
@@ -1096,6 +1284,7 @@ BOARDS = [
     ('A-Landing.dc.html', 't1b', layout_a_landing, 'Layout A · Landing page', 0, 4520),
     ('A-Scan.dc.html', 't1b', layout_a_scan, 'Layout A · Scan page', 2000, 4520),
     ('A-OnFoot.dc.html', 't1b', layout_a_foot, 'Layout A · On foot page', 4000, 4520),
+    ('A-OnFoot-Emotes.dc.html', 't1b', layout_a_foot_emotes, 'Layout A · On foot page · emote picker', 8000, 4520),
     ('A-Salvage.dc.html', 't1b', layout_a_salvage, 'Layout A · Salvage page', 6000, 4520),
     # Tuned-Flight.dc.html (0, 5720) is NOT generated any more: Martin marked it up by hand on the canvas. Keep it as it is.
     ('A-Flight.dc.html', 't1b', layout_a, 'Layout A · Flight page · SCM · alert shown', 2000, 5720),
@@ -1110,7 +1299,7 @@ os.makedirs(ROOT, exist_ok=True)
 boards, order = {}, []
 for fn, th, fnc, title, x, y in BOARDS:
     T.clear(); T.update(THEMES[th])
-    html = page(title, fnc(), T)
+    html = page(title, fnc(), T, BOARD_CSS.get(fn, ''))
     with open(os.path.join(ROOT, fn), 'w', encoding='utf-8') as f:
         f.write(html)
     boards[fn] = {'x': x, 'y': y, 'w': 1920, 'h': 720, 'title': title}

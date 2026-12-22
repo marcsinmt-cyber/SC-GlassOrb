@@ -1,0 +1,112 @@
+name: App - build (win64)
+
+# Checks the app and builds the portable EXE and the unsigned NSIS installer.
+# On a push this is a development build: it shows "dev build" and its commit, never a version.
+# The release workflow (release.yml) calls this workflow with `release: true`; only then does the
+# build show its version number.
+
+on:
+  push:
+    paths:
+      - "apps/**"
+      - "crates/**"
+      - "ui/**"
+      - "scripts/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "WHATS_NEW.md"
+      - ".github/workflows/app-build.yml"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        description: "Build the release of the version in Cargo.toml"
+        type: boolean
+        default: false
+    outputs:
+      version:
+        description: "The version in Cargo.toml"
+        value: ${{ jobs.build.outputs.version }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !inputs.release }}
+
+jobs:
+  build:
+    name: Test and build EXE and installer
+    runs-on: windows-latest
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      # Read by the app's build script: "1" makes the build show its version (release only).
+      GLASSORB_RELEASE: ${{ inputs.release && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Version in all files
+        id: version
+        run: node scripts/check-version.mjs ${{ inputs.release && '--release' || '' }}
+
+      # The SDK compiles its interface description (.proto) during the build and needs protoc.
+      - name: Install protoc
+        uses: arduino/setup-protoc@v3
+        with:
+          version: "29.3"
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+
+      - name: UI - install, check, test
+        working-directory: ui
+        run: |
+          npm ci
+          npm run check
+          npm test
+
+      - name: Core tests against the SDK mock server
+        run: cargo test --locked -p glassorb-hub-core
+
+      # Tauri builds the web UI (beforeBuildCommand), the app and the NSIS installer.
+      - name: Build the app and the installer
+        working-directory: ui
+        shell: pwsh
+        env:
+          TAURI_APP_PATH: ../apps/desktop
+        run: |
+          $env:GLASSORB_BUILD = "${{ github.sha }}".Substring(0, 7)
+          $env:GLASSORB_BUILD_DATE = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd")
+          Remove-Item -Recurse -Force ../target/release/bundle -ErrorAction SilentlyContinue
+          npx tauri build --ci -- --locked
+
+      - name: Collect files
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $name = if ("${{ inputs.release }}" -eq "true") { "SC-GlassOrb-$version" } else { "SC-GlassOrb-dev-" + "${{ github.sha }}".Substring(0, 7) }
+          $installers = @(Get-ChildItem "target/release/bundle/nsis/*-setup.exe")
+          if ($installers.Count -ne 1) { throw "Expected one installer, found $($installers.Count)" }
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Copy-Item $installers[0].FullName "out/$name-setup.exe"
+          Copy-Item target/release/sc-glassorb.exe "out/$name-portable.exe"
+          Copy-Item apps/desktop/README.md out/README.md
+          Get-ChildItem out | Format-Table Name, Length
+
+      - name: Upload files
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.release && 'sc-glassorb-release-win64' || 'sc-glassorb-dev-win64' }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 30

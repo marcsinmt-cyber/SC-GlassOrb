@@ -1,0 +1,35 @@
+# SC GlassOrb: the app (layout as proposed in the technical concept, section 4).
+# `crates/hub-core` holds everything that talks to the game and turns telemetry into the panel's
+# state (tested without a window). `apps/desktop` is the Windows app around it (Tauri 2).
+# The web UI is in `ui/`. The spikes under `spikes/` are separate workspaces.
+
+[workspace]
+resolver = "2"
+members = ["crates/hub-core", "apps/desktop"]
+exclude = ["spikes"]
+
+[workspace.package]
+# The version being prepared or last released. The installer and `tauri.conf.json` take it from
+# here. Only the release workflow builds a version; every other build shows "dev build" (scope R4).
+# `scripts/check-version.mjs` keeps ui/package.json, CHANGELOG.md and WHATS_NEW.md in step with it.
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+publish = false
+
+[workspace.dependencies]
+# Official SDK. Pinned to the tag of the game version, as the SDK asks for.
+# All four crates must use the same tag.
+sc-telemetry-client = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
+sc-field-catalog = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
+sc-telemetry-mock = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
+sc-telemetry-proto = { git = "https://github.com/cig-oss/starcitizen-sdk", tag = "sc-5.0.4" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

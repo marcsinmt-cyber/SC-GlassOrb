@@ -1,0 +1,25 @@
+[package]
+name = "sc-glassorb"
+description = "SC GlassOrb: touch cockpit panel for Star Citizen telemetry (unofficial fan-made tool)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+glassorb-hub-core = { path = "../../crates/hub-core" }
+tauri = { version = "2", features = ["custom-protocol", "tray-icon"] }
+# File dialog for choosing a recording.
+tauri-plugin-dialog = "2"
+# A second start shows the settings of the running app instead of a second panel.
+tauri-plugin-single-instance = "2"
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+# Reads the passphrase from the clipboard for the Paste button.
+arboard = { version = "3", default-features = false }
+# Keeps the passphrase in the Windows Credential Manager.
+keyring = { version = "3", features = ["windows-native"] }

@@ -2,7 +2,7 @@
 
 A free, unofficial touch cockpit for Star Citizen. SC GlassOrb shows live ship and player data and offers cockpit controls on a touchscreen next to the gaming PC, and later on iPad and Android tablets. It uses the Telemetry API that Cloud Imperium Games released with Star Citizen 5.0.
 
-> **Status:** concept phase. This repository holds the concept documents and the backlog. No app code exists yet and no version has been released.
+> **Status:** version 0.1.0 is prepared and waits for the touch test and the acceptance. It has a panel window that never takes the focus, a settings window, a simulator mode and six pages (Flight, Quantum, Landing, Mining, Salvage, On foot) with live data and tap actions. No version has been released yet. How to install and run it: [apps/desktop/README.md](apps/desktop/README.md).
 
 ## What it will do
 
@@ -28,19 +28,26 @@ The full reasoning is in the [technical concept](docs/concept/technical-concept.
 ## Repository layout
 
 ```
+crates/hub-core/  telemetry link, simulator and panel state (Rust, tested without a window)
+apps/desktop/     the Windows app (Tauri 2): panel window, settings window, tray icon
+ui/               the web UI (Svelte 5 + TypeScript + Vite)
+spikes/           throw-away tools of the technical tests
+docs/tests/       plans and results of the technical tests
 docs/concept/      technical concept and UI concept
 docs/research/     research notes on the Telemetry API and StarDeck
 docs/backlog/      IDEAS.md (idea list) and BUGS.md (bug list)
+docs/releases/     scope of each version, how to release (RELEASING.md)
+scripts/          check-version.mjs: all files name the same version
 design/            mockup generator for the UI concept
 CHANGELOG.md       all changes per version
 WHATS_NEW.md       short overview of the latest version
 ```
 
-The app code will follow the layout proposed in the technical concept (`crates/`, `apps/desktop`, `ui/`, `themes/`).
+The app code follows the layout proposed in the technical concept. Every push that touches the app runs the workflow "App - build (win64)", which tests it and builds the installer and a portable EXE as a development build (marked "dev build", no version number).
 
 ## Versions
 
-Versions follow [Semantic Versioning](https://semver.org/) as `0.x.y` until the first public release. Every version gets an entry in [CHANGELOG.md](CHANGELOG.md) and a short overview in [WHATS_NEW.md](WHATS_NEW.md). A version is created only after the project owner has approved it.
+Versions follow [Semantic Versioning](https://semver.org/) as `0.x.y` until the first public release. Every version gets an entry in [CHANGELOG.md](CHANGELOG.md) and a short overview in [WHATS_NEW.md](WHATS_NEW.md). A version is created only after the project owner has approved it, with the workflow "Release (win64)": see [docs/releases/RELEASING.md](docs/releases/RELEASING.md).
 
 ## Rules this project follows
 
