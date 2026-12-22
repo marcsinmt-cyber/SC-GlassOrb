@@ -1,6 +1,6 @@
 <script lang="ts">
   // The vitals of the On foot page (board "Layout A · On foot page", Martin's layout of
-  // 2026-12-21): health, ECG and heart rate in a row at the top; the suit figure in the middle with
+  // 2026-12-21): health, ECG and heart rate in a row at the top; the pilot figure in the middle with
   // the body's values on its left and the surroundings on its right. Warning levels as in the SDK
   // field catalog (`fields.toml`): health and oxygen at 50 % and 25 %, body temperature below
   // 35.5 / 35 °C and from 38 / 39 °C.
@@ -174,12 +174,12 @@
     align-items: center;
     justify-content: center;
   }
-  /* The render is 470 × 888; the heart sits on the chest. */
+  /* The render is 459 × 888; the heart sits on the small chest display. */
   .suit {
     position: relative;
     height: 100%;
     max-height: 470px;
-    aspect-ratio: 470 / 888;
+    aspect-ratio: 459 / 888;
   }
   .suit img {
     display: block;
@@ -188,8 +188,8 @@
   }
   .pulse {
     position: absolute;
-    left: 57%;
-    top: 23.5%;
+    left: calc(59.4% - 9px);
+    top: calc(23.6% - 8px);
     width: 18px;
     height: 18px;
     fill: var(--warn);
