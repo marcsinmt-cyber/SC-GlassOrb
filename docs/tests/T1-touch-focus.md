@@ -241,7 +241,7 @@ Findings:
 
 - The panel window of the app is a Tauri 2 window created with `focusable(false)` and never switched while it runs. The app already does this.
 - The fallback of the concept (drive the screen from a separate device over the network) is not needed.
-- Open decision: whether the app also takes over the extra protection of mode 3 (refuse touch and mouse activation, hand the focus back if it is lost) as a safety net.
+- Decided by Martin on 2026-12-22: the app also takes over the extra protection of mode 3 (refuse touch and mouse activation, hand the focus back if it is lost) as a safety net, in version 0.1.0. It lives in `apps/desktop/src/focus_guard.rs`. Rejected: keep it as an idea for later, or leave it out.
 
 ### Interim conclusion for the app (2026-12-19)
 

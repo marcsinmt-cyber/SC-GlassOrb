@@ -129,6 +129,7 @@ Rules for the panel window that follow from the test:
 
 - Create the window non-activating from the first moment and never switch the style while it runs. The only taps that lost the focus were the first tap after such a switch.
 - The app must not make the panel the active window itself (no `set_focus`, no show-and-activate).
+- Safety net (Martin's decision, 2026-12-22): the panel also carries the two extra measures of the test's hardened mode, in `apps/desktop/src/focus_guard.rs`. It answers "do not activate" to `WM_POINTERACTIVATE` and `WM_MOUSEACTIVATE`, and if it becomes the active window anyway it hands the focus back to the last real window. In the test these measures never had to act; they are there for other PCs and for later Windows or WebView2 versions.
 - Judge focus by the window Windows reports as active at that moment (`GetForegroundWindow`), not by focus events: Alt+Tab ends with an event for the task switcher window.
 - With a mouse the game cannot be reached from the panel in flight (the game locks the pointer), so focus behaviour can only be tested with touch.
 
