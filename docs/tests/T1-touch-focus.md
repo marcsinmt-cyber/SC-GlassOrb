@@ -245,9 +245,7 @@ Findings:
 
 ### Interim conclusion for the app (2026-12-19)
 
-Superseded by the conclusion above.
-
-
+Kept for the record; superseded by the conclusion above.
 
 - For mouse clicks, a Tauri 2 window with `focusable: false` keeps the focus in the other program. No extra Windows code was needed.
 - The panel window should be created non-activating from the start, not switched at run time.
