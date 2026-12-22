@@ -12,7 +12,7 @@ The first version: live telemetry from the game on a touch panel, and cockpit co
 
 ### Added
 
-- **Panel window** for a 1920 × 720 touchscreen, scaled to fit other screens. It has no frame, never takes the keyboard focus from the game and goes to the screen chosen in the settings. Tray icon with Settings, Show panel, Hide panel and Quit.
+- **Panel window** for a 1920 × 720 touchscreen, scaled to fit other screens. It has no frame, never takes the keyboard focus from the game and goes to the screen chosen in the settings. As a safety net it also answers "do not activate" when Windows asks whether a tap or click may activate it, and hands the focus straight back to the window that was active before if it becomes the active window anyway. Tray icon with Settings, Show panel, Hide panel and Quit.
 - **Six pages** in the RSI style, changed with the tabs FLIGHT, QUANTUM, LANDING, MINING, SALVAGE and ON FOOT. Shields, the four power controls and ten status lamps are on every ship page, the connection state on every page. A tab only changes what the panel shows. A long ship name in the top bar ends in "…".
   - **Flight:** flight control states, speed, heading, altitude, G-force and throttle; the quantum panel with ENGAGE in NAV mode, the defence panel with GIMBALS, PIP and STAGGER in SCM mode.
   - **Quantum:** NAV MODE, SCM MODE, QUANTUM NAV and STARMAP; destination, distance and ETA; drive spool, calibration, quantum and hydrogen fuel; a large ENGAGE that says what it waits for ("Waiting for calibration · 62 %").

@@ -31,7 +31,7 @@ released version shows its version number.
    screen, otherwise to the main screen. Choose another one under "Panel display".
 2. The first start shows the built-in demo flight (invented values, 90 seconds, repeating).
 
-The panel never takes the keyboard focus. It has no close button: use the tray icon
+The panel never takes the keyboard focus: a tap leaves keyboard, mouse and stick with the game. It has no close button: use the tray icon
 (Settings, Show panel, Hide panel, Quit) or "QUIT SC GLASSORB" in the settings window.
 
 ## Data sources (settings window)

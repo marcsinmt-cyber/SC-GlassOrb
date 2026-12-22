@@ -123,6 +123,18 @@ One UI codebase runs in three places: in the hub's own windows on the PC touchsc
 
 Known problem: a tap on a second screen is a mouse click for Windows and takes the focus away from the game. A commercial tool of the same kind (GameGlass Hub v8, "Overlay") solved this with a window that does not take focus, so the approach is proven. Our panel window uses the same Windows mechanism (non-activating window). This is the first thing to verify in a small technical test before UI work depends on it. Fallback: drive that screen from a small separate device through the network path.
 
+**Result of technical test 1 (passed, 2026-12-22):** the approach works. With Star Citizen in flight and real touch on the 1920×720 touchscreen, a Tauri 2 window with `focusable(false)` (Windows style `WS_EX_NOACTIVATE`) left the focus with the game: 42 of 43 taps, holds of about 3 seconds and two fingers at once. A held key kept working in the game, and mouse control worked at once afterwards (Martin's observation). An ordinary window took the focus on every tap. The fallback through the network path is not needed for this.
+
+Rules for the panel window that follow from the test:
+
+- Create the window non-activating from the first moment and never switch the style while it runs. The only taps that lost the focus were the first tap after such a switch.
+- The app must not make the panel the active window itself (no `set_focus`, no show-and-activate).
+- Safety net (Martin's decision, 2026-12-22): the panel also carries the two extra measures of the test's hardened mode, in `apps/desktop/src/focus_guard.rs`. It answers "do not activate" to `WM_POINTERACTIVATE` and `WM_MOUSEACTIVATE`, and if it becomes the active window anyway it hands the focus back to the last real window. In the test these measures never had to act; they are there for other PCs and for later Windows or WebView2 versions.
+- Judge focus by the window Windows reports as active at that moment (`GetForegroundWindow`), not by focus events: Alt+Tab ends with an event for the task switcher window.
+- With a mouse the game cannot be reached from the panel in flight (the game locks the pointer), so focus behaviour can only be tested with touch.
+
+Details, numbers and the test tool: [test plan T1](../tests/T1-touch-focus.md), `spikes/touch-focus/`.
+
 ### 3.5 Why not connect devices directly (option D1 b)
 
 | | (a) Hub + web UI | (b) Native apps, direct connection |
@@ -345,7 +357,7 @@ Build of pull request 9 (Quantum and Landing pages, page tabs), on Martin's gami
 |---|---|---|
 | Schema changes with a patch | Wrong or missing values | Pinning, adapter layer, replay tests, compatibility notice |
 | CIG removes or limits actions (licence: abused parts may be removed) | Controls stop working | Controls bound to the live list, "not available" state |
-| Touch on the PC screen takes focus from the game | Game loses input | Non-activating window; early technical test; fallback via network |
+| Touch on the PC screen takes focus from the game | Game loses input | Non-activating window. Verified in technical test 1 on 2026-12-22 (section 3.4); re-check after larger Tauri, WebView2 or Windows updates |
 | §5 reading for tablets is stricter than assumed | Tablet path questioned | LAN-only and opt-in by design; clarification from CIG |
 | Browser limits on iPadOS (wake lock, vibration) | Comfort loss | Auto-lock setting, optional HTTPS, native shell later |
 | No test access before a patch goes live | Late fixes | Simulator, capture library, quick routine |
@@ -357,7 +369,7 @@ Build of pull request 9 (Quantum and Landing pages, page tabs), on Martin's gami
 
 1. Record Martin's decisions here and set the status to "approved".
 2. **Phase 2:** graphical UI concept with mockups (layouts for 24:9, iPad, Android; first manufacturer style).
-3. Three small technical tests before feature work: SDK connection with mock in CI; non-activating touch window next to the running game; tablet over the home network (delay, wake behaviour).
+3. Three small technical tests before feature work: SDK connection with mock in CI; non-activating touch window next to the running game (passed on 2026-12-22, section 3.4); tablet over the home network (delay, wake behaviour).
 4. Scope proposal for the first version `0.1.0`, for Martin's approval. Done on 2026-12-19: see [scope of version 0.1.0](../releases/v0.1.0-scope.md).
 
 ### First target device (Martin, 2026-12-19)

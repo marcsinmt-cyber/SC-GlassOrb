@@ -11,6 +11,8 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(windows)]
+mod focus_guard;
 mod passphrase;
 
 use std::path::PathBuf;
@@ -171,6 +173,9 @@ fn create_panel(handle: &AppHandle, settings: &Settings) -> tauri::Result<Webvie
         .always_on_top(settings.always_on_top)
         .build()?;
     place_panel(&window, settings);
+    // Safety net on top of the non-activating style (technical test 1, "hardened" mode).
+    #[cfg(windows)]
+    focus_guard::install(&window);
     Ok(window)
 }
 

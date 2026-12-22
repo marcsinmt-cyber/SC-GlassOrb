@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>GlassOrb Touch Test</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="orb"></span>GLASSORB TOUCH TEST <small>technical test 1 · spike · <span id="build">–</span></small></div>
+  <div class="head-right">
+    <span id="display" class="dim">Display –</span>
+    <button id="btn-display" class="btn small">Next display</button>
+    <button id="btn-report" class="btn small">Save report</button>
+    <button id="btn-reset" class="btn small">Reset counters</button>
+    <button id="btn-close" class="btn small danger">Close</button>
+  </div>
+</header>
+
+<main>
+  <section class="col modes">
+    <h2>Window mode</h2>
+    <button class="btn mode" data-mode="1"><b>1 Normal</b><span>ordinary window (control)</span></button>
+    <button class="btn mode" data-mode="2"><b>2 No-focus</b><span>built-in non-activating window</span></button>
+    <button class="btn mode" data-mode="3"><b>3 Hardened</b><span>refuses activation, hands focus back</span></button>
+    <p class="hint">The game must be the active window before you tap.</p>
+  </section>
+
+  <section class="col">
+    <h2>Tap test</h2>
+    <button id="tap" class="btn pad big"><span class="label">TAP</span><span id="tap-count" class="value">0</span></button>
+    <p class="hint">Last input: <b id="input-type">–</b></p>
+  </section>
+
+  <section class="col">
+    <h2>Hold test</h2>
+    <button id="hold" class="btn pad"><span class="label">HOLD</span><span id="hold-time" class="value">0.0 s</span></button>
+    <h2>Two fingers</h2>
+    <div class="pair">
+      <button class="btn pad finger" data-finger="0"><span class="label">1</span></button>
+      <button class="btn pad finger" data-finger="1"><span class="label">2</span></button>
+    </div>
+    <p class="hint">Both at once: <b id="both">not yet</b></p>
+  </section>
+
+  <section class="col monitor">
+    <h2>Focus monitor</h2>
+    <div class="active">Active window<b id="active-title">–</b><span id="active-warn" class="warn" hidden>Taps do not count now. Click into the game first.</span></div>
+    <table>
+      <thead><tr><th>Mode</th><th>Taps</th><th>Focus kept</th><th>Focus taken</th><th>Not valid</th><th>Handed back</th></tr></thead>
+      <tbody>
+        <tr data-row="1"><td>1 Normal</td><td class="taps">0</td><td class="kept">0</td><td class="taken">0</td><td class="invalid">0</td><td class="back">–</td></tr>
+        <tr data-row="2"><td>2 No-focus</td><td class="taps">0</td><td class="kept">0</td><td class="taken">0</td><td class="invalid">0</td><td class="back">–</td></tr>
+        <tr data-row="3"><td>3 Hardened</td><td class="taps">0</td><td class="kept">0</td><td class="taken">0</td><td class="invalid">0</td><td class="back">0</td></tr>
+      </tbody>
+    </table>
+    <ol id="log" class="log"></ol>
+    <p class="hint" id="footer-line">Non-activating style: <b id="style-state">–</b> · Activation requests seen: mouse <b id="diag-mouse">0</b> · touch <b id="diag-pointer">0</b></p>
+  </section>
+</main>
+<script src="main.js"></script>
+</body>
+</html>
