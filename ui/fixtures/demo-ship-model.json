@@ -69,7 +69,7 @@
      "switchable": true
     },
     "proxAssist": {
-     "text": "OFF",
+     "text": "TAP",
      "on": false,
      "switchable": true
     },
@@ -149,8 +149,8 @@
      "switchable": true
     },
     "doorLock": {
-     "text": "LOCKED",
-     "on": true,
+     "text": "TAP",
+     "on": false,
      "switchable": true
     },
     "miningMode": {
@@ -313,7 +313,8 @@
     "esp",
     "speedLimiter",
     "gravityComp",
-    "proxAssist",
+    "proxOn",
+    "proxOff",
     "power",
     "engines",
     "shields",

@@ -60,7 +60,7 @@
      "switchable": true
     },
     "proxAssist": {
-     "text": "OFF",
+     "text": "TAP",
      "on": false,
      "switchable": true
     },
@@ -259,7 +259,8 @@
     "esp",
     "speedLimiter",
     "gravityComp",
-    "proxAssist",
+    "proxOn",
+    "proxOff",
     "power",
     "engines",
     "shields",

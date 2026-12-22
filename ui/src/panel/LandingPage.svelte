@@ -21,7 +21,16 @@
     { key: 'atcRequest', label: 'ATC REQUEST', icon: 'atcRequest', kind: 'press' },
     { key: 'loadingArea', label: 'LOADING AREA', icon: 'loadingArea', kind: 'press' },
     { key: 'dockingRequest', label: 'DOCKING REQ', icon: 'dockingRequest', kind: 'press' },
-    { key: 'proxAssist', label: 'PROX ASSIST', icon: 'proxAssist' },
+    {
+      key: 'proxOn',
+      state: 'proxAssist',
+      label: 'PROX ASSIST',
+      icon: 'proxAssist',
+      split: [
+        { key: 'proxOn', text: 'ON' },
+        { key: 'proxOff', text: 'OFF' },
+      ],
+    },
     { key: 'doors', label: 'DOORS', icon: 'doors' },
     { key: 'doorLock', label: 'DOOR LOCK', icon: 'doorLock' },
   ];

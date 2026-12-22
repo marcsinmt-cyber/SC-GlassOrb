@@ -30,6 +30,8 @@ export interface ControlItem {
   kind?: 'toggle' | 'press' | 'hold';
   /** Where the tile's state comes from, when the control has no state of its own. */
   state?: ControlKey;
+  /** A tile with two halves, each sending its own action (proximity assist: ON and OFF). */
+  split?: { key: ControlId; text: string }[];
 }
 
 /** How long a `hold` tile must be held before its action is sent. */
@@ -39,6 +41,18 @@ export const HOLD_TO_CONFIRM_MS = 2000;
 export function controlState(deck: Deck, item: ControlItem): Control | null {
   const key = item.state ?? (item.key as ControlKey);
   return deck.controls[key] ?? null;
+}
+
+/** The word the core sends when the game reports no state and a tap only sends the action. */
+export const TAP = 'TAP';
+
+/**
+ * How the tile shows its control: a toggle whose game reports no state (VTOL on the RSI Galaxy,
+ * the door lock) is drawn as a press tile, without an on/off bar.
+ */
+export function tileKind(item: ControlItem, control: Control | null): 'toggle' | 'press' | 'hold' {
+  const kind = item.kind ?? 'toggle';
+  return kind === 'toggle' && control?.text === TAP ? 'press' : kind;
 }
 
 export type PageId = 'flight' | 'quantum' | 'landing' | 'mining' | 'salvage' | 'onfoot';

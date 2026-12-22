@@ -169,15 +169,16 @@ fn quantum_nav_follows_the_operator_mode_of_the_seat() {
 }
 
 #[test]
-fn doors_and_lock_show_what_the_game_reports() {
+fn doors_show_what_the_game_reports_and_the_lock_only_tap() {
     let mut frame = demo_frame(1.0);
+    let tap = Some(Control { text: "TAP", on: false, switchable: true });
     let controls = PanelState::from_frame(&frame).controls;
     assert_eq!(controls.doors, Some(Control { text: "OPEN", on: true, switchable: true }));
-    assert_eq!(controls.door_lock, Some(Control { text: "UNLOCKED", on: false, switchable: true }));
+    assert_eq!(controls.door_lock, tap, "the game does not report the lock (B-001)");
 
     let controls = PanelState::from_frame(&demo_frame(40.0)).controls;
     assert_eq!(controls.doors, Some(Control { text: "CLOSED", on: false, switchable: true }));
-    assert_eq!(controls.door_lock, Some(Control { text: "LOCKED", on: true, switchable: true }));
+    assert_eq!(controls.door_lock, tap, "LOCKED from the game is not shown either");
 
     vehicle(&mut frame).doors = Some(VehicleDoorState {
         open_state: DoorOpenState::Unspecified.into(),
@@ -185,11 +186,29 @@ fn doors_and_lock_show_what_the_game_reports() {
     });
     let controls = PanelState::from_frame(&frame).controls;
     assert_eq!(text(controls.doors), Some("—"), "neither open nor closed is not shown as closed");
-    assert_eq!(text(controls.door_lock), Some("—"));
+    assert_eq!(controls.door_lock, tap);
 
     vehicle(&mut frame).doors = None;
     let controls = PanelState::from_frame(&frame).controls;
     assert_eq!((controls.doors, controls.door_lock), (None, None), "a ship without doors");
+}
+
+#[test]
+fn vtol_shows_its_state_or_tap_when_the_game_sends_none() {
+    let mut frame = demo_frame(40.0);
+    assert_eq!(text(PanelState::from_frame(&frame).controls.vtol), Some("OFF"));
+    vehicle(&mut frame).flight.as_mut().unwrap().state.as_mut().unwrap().vtol = None;
+    assert_eq!(text(PanelState::from_frame(&frame).controls.vtol), Some("TAP"), "the RSI Galaxy sends none (B-003)");
+    frame.vehicle = None;
+    assert_eq!(PanelState::from_frame(&frame).controls.vtol, None, "no vehicle, no VTOL");
+}
+
+#[test]
+fn proximity_assist_shows_no_state_only_that_the_ship_has_it() {
+    let mut frame = demo_frame(70.0);
+    assert_eq!(text(PanelState::from_frame(&frame).controls.prox_assist), Some("TAP"), "on in the demo, still no state (B-004)");
+    vehicle(&mut frame).flight.as_mut().unwrap().settings.as_mut().unwrap().ifcs_proximity_assist = None;
+    assert_eq!(PanelState::from_frame(&frame).controls.prox_assist, None, "a ship without proximity assist");
 }
 
 #[test]

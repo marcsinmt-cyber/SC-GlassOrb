@@ -123,16 +123,18 @@
 <div class="stage">
   <div class="root" style:transform="scale({scale})">
     <header>
-      <div class="brand">
-        <Mark />
-        <div class="two">
-          <h1>SC GLASSORB</h1>
-          <span class="small">UNOFFICIAL FAN TOOL</span>
+      <div class="side left">
+        <div class="brand">
+          <Mark />
+          <div class="two">
+            <h1>SC GLASSORB</h1>
+            <span class="small">UNOFFICIAL FAN TOOL</span>
+          </div>
         </div>
-      </div>
-      <div class="two ship">
-        <span class="small">{shipTop}</span>
-        <span class="shipname">{shipName}</span>
+        <div class="two ship">
+          <span class="small">{shipTop}</span>
+          <span class="shipname">{shipName}</span>
+        </div>
       </div>
       <nav aria-label="Pages">
         {#each PAGES as item (item.id)}
@@ -144,11 +146,13 @@
           >
         {/each}
       </nav>
-      <ConnChip {conn} />
-      <div class={["plain-chip", actionChip.tone]} role="status">
-        <span class="dot" aria-hidden="true"></span><span class="title">{actionChip.title}</span><span class="sub">{version}</span>
+      <div class="side right">
+        <ConnChip {conn} />
+        <div class={["plain-chip", actionChip.tone]} role="status">
+          <span class="dot" aria-hidden="true"></span><span class="title">{actionChip.title}</span><span class="sub">{version}</span>
+        </div>
+        <button type="button" class="tab cut" onclick={openSettings}>SETUP</button>
       </div>
-      <button type="button" class="tab cut" onclick={openSettings}>SETUP</button>
     </header>
 
     <main class={{ stale, foot: onFoot }}>
@@ -230,17 +234,31 @@
     transform-origin: center;
   }
 
-  /* ---- top bar */
+  /* ---- top bar
+     Three parts: brand and ship on the left, the page tabs in the centre, the chips and SETUP on
+     the right. The two sides always have the same width, so the tabs stay centred and do not move
+     when a chip changes its text (bug B-005: CONNECTING, OFFLINE, LIVE). */
   header {
     height: 64px;
     flex: none;
     box-sizing: border-box;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
     gap: 16px;
     padding: 0 16px;
     background: var(--panel);
     border-bottom: 1px solid var(--line);
+  }
+  .side {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+  }
+  .side.right {
+    justify-content: flex-end;
+    gap: 10px;
   }
   .brand {
     display: flex;
@@ -269,9 +287,8 @@
     color: var(--dim);
     white-space: nowrap;
   }
-  /* Seven tabs leave little room: the ship name takes what is left and ends in "…". */
+  /* The ship name takes what is left of the left side and ends in "…". */
   .ship {
-    max-width: 620px;
     min-width: 0;
     flex: 1 1 0;
   }

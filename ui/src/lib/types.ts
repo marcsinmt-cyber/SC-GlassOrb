@@ -12,6 +12,7 @@ export interface Conn {
 }
 
 export interface Control {
+  /** The word on the tile. `TAP` means the game reports no state: a tap only sends the action. */
   text: string;
   on: boolean;
   /** false: the game reports the state but says it cannot be switched right now. */
@@ -131,7 +132,9 @@ export type EmoteId = `emote${Capitalize<Emote>}`;
 
 /** A control that sends an action when tapped (crates/hub-core: actions.rs). */
 export type ControlId =
-  | Exclude<ControlKey, 'seatPress' | 'playerPress'>
+  | Exclude<ControlKey, 'seatPress' | 'playerPress' | 'proxAssist'>
+  /** Proximity assist is sent as ON or OFF: the game ignores its toggle (bug B-004). */
+  | 'proxOn' | 'proxOff'
   | 'quantumEngage'
   | 'laserType' | 'module1' | 'module2' | 'module3' | 'jettison'
   | 'radarPing' | 'focusDown' | 'focusUp'

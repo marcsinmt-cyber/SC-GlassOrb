@@ -43,10 +43,13 @@
     padding: 0 12px;
     height: 48px;
     box-sizing: border-box;
-    flex: none;
+    /* The chip may give up width in the top bar: the detail then ends in "…" (bug B-005). */
+    flex: 0 1 auto;
+    min-width: 0;
     white-space: nowrap;
   }
   .dot {
+    flex: none;
     width: 10px;
     height: 10px;
     border-radius: 50%;
@@ -65,11 +68,15 @@
     background: var(--crit);
   }
   .title {
+    flex: none;
     font-size: 17px;
     font-weight: 700;
     letter-spacing: 0.08em;
   }
   .sub {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: 16px;
     font-weight: 500;
     color: var(--dim);

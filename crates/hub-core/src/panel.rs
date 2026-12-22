@@ -9,7 +9,7 @@
 use sc_telemetry_proto::v1::{
     countermeasures::CountermeasureType,
     vehicle_annunciator::AnnunciatorState,
-    vehicle_door_state::{DoorLockState, DoorOpenState},
+    vehicle_door_state::DoorOpenState,
     ActorCrewRole, ActorEnvironment, ActorFrame, ActorLocomotionState, ActorOperatorMode, ActorState,
     ActorVitals, Availability, ContractDetails, Gauge, LocationName, QuantumTravelState,
     TelemetryStreamResponse, VehicleComponentDeploymentState, VehicleMasterMode, VehicleState,
@@ -100,6 +100,7 @@ pub struct Control {
 #[serde(rename_all = "camelCase")]
 pub struct Controls {
     pub gear: Option<Control>,
+    /// The VTOL state, or `TAP` in a vehicle that does not report one (bug B-003).
     pub vtol: Option<Control>,
     pub lights: Option<Control>,
     pub coupled: Option<Control>,
@@ -107,6 +108,7 @@ pub struct Controls {
     pub esp: Option<Control>,
     pub speed_limiter: Option<Control>,
     pub gravity_comp: Option<Control>,
+    /// `TAP` when the ship has proximity assist: the game reports no usable state (bug B-004).
     pub prox_assist: Option<Control>,
     pub power: Option<Control>,
     pub engines: Option<Control>,
@@ -126,6 +128,7 @@ pub struct Controls {
     pub docking_request: Option<Control>,
     /// All doors of the ship: `OPEN`, `CLOSED`, or a dash when the game reports neither.
     pub doors: Option<Control>,
+    /// `TAP` when the ship has doors: the game does not report the lock (bug B-001).
     pub door_lock: Option<Control>,
     /// The seat's operator modes (`actor.state.operator_mode`), like `quantum_nav`.
     pub mining_mode: Option<Control>,
@@ -445,11 +448,10 @@ fn controls(
                 DoorOpenState::Closed => Control { text: "CLOSED", on: false, switchable: true },
                 DoorOpenState::Unspecified => Control { text: "—", on: false, switchable: true },
             });
-            out.door_lock = Some(match doors.lock_state() {
-                DoorLockState::Locked => Control { text: "LOCKED", on: true, switchable: true },
-                DoorLockState::Unlocked => Control { text: "UNLOCKED", on: false, switchable: true },
-                DoorLockState::Unspecified => Control { text: "—", on: false, switchable: true },
-            });
+            // The game does not report the lock (bug B-001, live test 2026-12-22 with the RSI Galaxy):
+            // the toggle locked and unlocked the doors, `lock_state` stayed UNLOCKED. So the tile
+            // shows no state and only says that a tap sends the toggle.
+            out.door_lock = press();
         }
         if let Some(flight) = v.flight.as_ref() {
             if let Some(state) = flight.state.as_ref() {
@@ -462,8 +464,17 @@ fn controls(
                 out.esp = setting(s.ifcs_esp.as_ref());
                 out.speed_limiter = setting(s.ifcs_speed_limiter.as_ref());
                 out.gravity_comp = setting(s.ifcs_gravity_compensation.as_ref());
-                out.prox_assist = setting(s.ifcs_proximity_assist.as_ref());
+                // Proximity assist (bug B-004, live test 2026-12-22): the game reports it as off
+                // whatever it is in the ship, and it ignores the toggle from the API; the separate
+                // ON and OFF actions work. So the tile shows no state, only that the ship has it, and
+                // offers both actions.
+                out.prox_assist = s.ifcs_proximity_assist.as_ref().and_then(|_| press());
             }
+        }
+        // Ships whose VTOL works but which send no VTOL state (bug B-003: the RSI Galaxy in the live
+        // test of 2026-12-22): the tile only says that a tap sends the toggle.
+        if out.vtol.is_none() {
+            out.vtol = press();
         }
         if let Some(p) = v.power.as_ref() {
             // POWER is the power plants: the tile must not read OFF only because the weapons are.
