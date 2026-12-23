@@ -7,7 +7,7 @@
 use std::time::{Duration, Instant};
 
 use glassorb_hub_core::link::{read_recording, replay_info, STALE_AFTER};
-use glassorb_hub_core::panel::{Control, PanelState, LAMP_CODES};
+use glassorb_hub_core::panel::{Control, JumpMemory, PanelState, LAMP_CODES};
 use glassorb_hub_core::{demo, Link, LinkState, Source};
 use sc_telemetry_mock::{capture, MockServer};
 use sc_telemetry_proto::v1::{
@@ -118,6 +118,55 @@ fn quantum_target_only_while_the_game_sends_one() {
 }
 
 #[test]
+fn a_jump_shows_its_progress_by_distance_from_its_first_frame() {
+    let mut jump = JumpMemory::default();
+    let mut at = |seconds: f32| {
+        let frame = demo_frame(seconds);
+        jump.observe(&frame);
+        PanelState::from_frame(&frame).with_jump(&jump).quantum.progress
+    };
+    assert_eq!(at(20.0), None, "no jump");
+    assert_eq!(at(31.0), Some(0.0), "aligning");
+    assert_eq!(at(35.0), Some(0.0), "the first frame of the jump is its start");
+    // The demo jump has 19 × 1.2 Gm left at 35 s and 10 × 1.2 Gm left at 44 s.
+    let under_way = at(44.0).expect("under way");
+    assert!((under_way - 9.0 / 19.0).abs() < 0.01, "{under_way}");
+    assert_eq!(at(56.0), None, "cooling down");
+}
+
+#[test]
+fn a_jump_without_its_start_shows_no_progress_and_ends_full() {
+    let travelling = demo_frame(44.0);
+    assert_eq!(PanelState::from_frame(&travelling).quantum.progress, None, "the start is not known");
+
+    let mut jump = JumpMemory::default();
+    jump.observe(&travelling);
+    let mut cleared = travelling.clone();
+    let travel = vehicle(&mut cleared).quantum_travel.as_mut().unwrap();
+    (travel.eta_seconds, travel.remaining_distance_m) = (None, None);
+    jump.observe(&cleared);
+    let progress = PanelState::from_frame(&cleared).with_jump(&jump).quantum.progress;
+    assert_eq!(progress, Some(1.0), "the game cleared the distance left at the end of the jump");
+
+    jump.observe(&demo_frame(20.0));
+    assert_eq!(jump, JumpMemory::default(), "the next jump starts afresh");
+}
+
+#[test]
+fn a_jump_counts_the_route_not_the_clock() {
+    let mut start = demo_frame(35.0);
+    let mut later = demo_frame(44.0);
+    // As in the game: the time runs evenly, the ship has covered only a tenth of the route.
+    let first = vehicle(&mut start).quantum_travel.as_mut().unwrap().remaining_distance_m.unwrap();
+    vehicle(&mut later).quantum_travel.as_mut().unwrap().remaining_distance_m = Some(first * 0.9);
+    let mut jump = JumpMemory::default();
+    jump.observe(&start);
+    jump.observe(&later);
+    let progress = PanelState::from_frame(&later).with_jump(&jump).quantum.progress.unwrap();
+    assert!((progress - 0.1).abs() < 1e-4, "{progress}");
+}
+
+#[test]
 fn a_setting_shows_its_state_even_when_it_cannot_be_switched() {
     let mut frame = demo_frame(12.0);
     let settings = vehicle(&mut frame).flight.as_mut().unwrap().settings.as_mut().unwrap();
@@ -169,15 +218,16 @@ fn quantum_nav_follows_the_operator_mode_of_the_seat() {
 }
 
 #[test]
-fn doors_and_lock_show_what_the_game_reports() {
+fn doors_show_what_the_game_reports_and_the_lock_only_tap() {
     let mut frame = demo_frame(1.0);
+    let tap = Some(Control { text: "TAP", on: false, switchable: true });
     let controls = PanelState::from_frame(&frame).controls;
     assert_eq!(controls.doors, Some(Control { text: "OPEN", on: true, switchable: true }));
-    assert_eq!(controls.door_lock, Some(Control { text: "UNLOCKED", on: false, switchable: true }));
+    assert_eq!(controls.door_lock, tap, "the game does not report the lock (B-001)");
 
     let controls = PanelState::from_frame(&demo_frame(40.0)).controls;
     assert_eq!(controls.doors, Some(Control { text: "CLOSED", on: false, switchable: true }));
-    assert_eq!(controls.door_lock, Some(Control { text: "LOCKED", on: true, switchable: true }));
+    assert_eq!(controls.door_lock, tap, "LOCKED from the game is not shown either");
 
     vehicle(&mut frame).doors = Some(VehicleDoorState {
         open_state: DoorOpenState::Unspecified.into(),
@@ -185,11 +235,43 @@ fn doors_and_lock_show_what_the_game_reports() {
     });
     let controls = PanelState::from_frame(&frame).controls;
     assert_eq!(text(controls.doors), Some("—"), "neither open nor closed is not shown as closed");
-    assert_eq!(text(controls.door_lock), Some("—"));
+    assert_eq!(controls.door_lock, tap);
 
     vehicle(&mut frame).doors = None;
     let controls = PanelState::from_frame(&frame).controls;
     assert_eq!((controls.doors, controls.door_lock), (None, None), "a ship without doors");
+}
+
+#[test]
+fn vtol_shows_its_state_or_tap_when_the_game_sends_none() {
+    let mut frame = demo_frame(40.0);
+    assert_eq!(text(PanelState::from_frame(&frame).controls.vtol), Some("OFF"));
+    vehicle(&mut frame).flight.as_mut().unwrap().state.as_mut().unwrap().vtol = None;
+    assert_eq!(text(PanelState::from_frame(&frame).controls.vtol), Some("TAP"), "the RSI Galaxy sends none (B-003)");
+    frame.vehicle = None;
+    assert_eq!(PanelState::from_frame(&frame).controls.vtol, None, "no vehicle, no VTOL");
+}
+
+#[test]
+fn hull_is_the_ships_overall_health() {
+    assert_eq!(PanelState::from_frame(&demo_frame(40.0)).hull, Some(1.0));
+    let hull = PanelState::from_frame(&demo_frame(80.0)).hull.unwrap();
+    assert!((hull - 0.97).abs() < 1e-4, "after the rear hit of the demo: {hull}");
+    let mut frame = demo_frame(40.0);
+    vehicle(&mut frame).health = None;
+    assert_eq!(PanelState::from_frame(&frame).hull, None, "no health source for the vehicle");
+    vehicle(&mut frame).health = Some(1.2);
+    assert_eq!(PanelState::from_frame(&frame).hull, Some(1.0));
+    frame.vehicle = None;
+    assert_eq!(PanelState::from_frame(&frame).hull, None, "no ship");
+}
+
+#[test]
+fn proximity_assist_shows_no_state_only_that_the_ship_has_it() {
+    let mut frame = demo_frame(70.0);
+    assert_eq!(text(PanelState::from_frame(&frame).controls.prox_assist), Some("TAP"), "on in the demo, still no state (B-004)");
+    vehicle(&mut frame).flight.as_mut().unwrap().settings.as_mut().unwrap().ifcs_proximity_assist = None;
+    assert_eq!(PanelState::from_frame(&frame).controls.prox_assist, None, "a ship without proximity assist");
 }
 
 #[test]
@@ -339,6 +421,7 @@ fn the_state_serialises_with_the_names_the_ui_reads() {
     assert!(json["flight"]["radarAltitude"].is_number());
     assert!(json["controls"]["speedLimiter"]["switchable"].is_boolean());
     assert!(json["quantum"]["etaSeconds"].is_null());
+    assert!(json["quantum"]["progress"].is_null());
     assert_eq!(json["lamps"][0]["code"], "PWR");
     assert!(json["controls"]["doorLock"]["text"].is_string());
     assert!(json["controls"]["quantumNav"]["on"].is_boolean());

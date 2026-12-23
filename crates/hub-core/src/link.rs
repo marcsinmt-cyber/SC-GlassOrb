@@ -21,7 +21,7 @@ use tokio::task::JoinHandle;
 
 use crate::actions::{self, ActionsView, InFlight};
 use crate::demo;
-use crate::panel::PanelState;
+use crate::panel::{JumpMemory, PanelState};
 
 /// The port the game listens on by default.
 pub const DEFAULT_PORT: u16 = 2942;
@@ -117,6 +117,8 @@ struct Shared {
     /// The details of the tracked contract. The game sends them once per revision and leaves them
     /// out of the other frames, so they are kept here while the player tracks the contract.
     contract: Option<ContractDetails>,
+    /// The distance left at the start of the quantum jump under way, for the jump's progress.
+    jump: JumpMemory,
 }
 
 /// The connection to the game or the simulator.
@@ -356,7 +358,9 @@ impl Link {
             },
             panel: frame
                 .as_ref()
-                .map_or_else(PanelState::empty, |f| PanelState::from_frame_with(f, shared.contract.as_ref())),
+                .map_or_else(PanelState::empty, |f| {
+                    PanelState::from_frame_with(f, shared.contract.as_ref()).with_jump(&shared.jump)
+                }),
             actions,
         }
     }
@@ -398,6 +402,7 @@ async fn pump(mut receivers: stream::Receivers, shared: Arc<Mutex<Shared>>) {
                             }
                         }
                     }
+                    shared.jump.observe(&frame);
                     let now = Instant::now();
                     shared.arrivals.push_back(now);
                     shared.trim(now);
@@ -417,6 +422,7 @@ async fn pump(mut receivers: stream::Receivers, shared: Arc<Mutex<Shared>>) {
                     ConnectionStatus::Unauthenticated => shared.rejected = true,
                     ConnectionStatus::Disconnected { .. } => {
                         shared.contract = None;
+                        shared.jump = JumpMemory::default();
                         shared.connected_since = None;
                         shared.last_arrival = None;
                         shared.arrivals.clear();

@@ -44,7 +44,10 @@ pub enum ControlId {
     Esp,
     SpeedLimiter,
     GravityComp,
-    ProxAssist,
+    /// Proximity assist: the game ignores the toggle from the API (bug B-004), so its tile has
+    /// one half for ON and one for OFF.
+    ProxOn,
+    ProxOff,
     Power,
     Engines,
     Shields,
@@ -145,7 +148,7 @@ enum Seat {
 impl ControlId {
     /// Every control: the Flight page, then what the Quantum, Landing, Mining, Salvage and On foot
     /// pages add.
-    pub const ALL: [ControlId; 87] = [
+    pub const ALL: [ControlId; 88] = [
         ControlId::Gear,
         ControlId::Vtol,
         ControlId::Lights,
@@ -154,7 +157,8 @@ impl ControlId {
         ControlId::Esp,
         ControlId::SpeedLimiter,
         ControlId::GravityComp,
-        ControlId::ProxAssist,
+        ControlId::ProxOn,
+        ControlId::ProxOff,
         ControlId::Power,
         ControlId::Engines,
         ControlId::Shields,
@@ -238,7 +242,9 @@ impl ControlId {
     /// The game action a tap sends, with its category in the game's action list.
     ///
     /// The toggle actions are the ones the SDK field catalog (`fields.toml`, tag `sc-5.0.4`) names
-    /// for the data field the tile shows (doors and door lock too). The others are from the
+    /// for the data field the tile shows (doors and door lock too). Proximity assist is the
+    /// exception: the game ignores its toggle from the API and takes the separate ON and OFF
+    /// actions (live test 2026-12-22, bug B-004). The others are from the
     /// official action list (`sc-stardeck-plugin`, `actions.toml`): quantum engage, the master
     /// modes, quantum navigation mode, starmap, the three requests, and everything the Mining,
     /// Salvage and On foot pages send. The master modes and the seat's operator modes are
@@ -255,7 +261,8 @@ impl ControlId {
             ControlId::Esp => ("v_ifcs_toggle_esp", "spaceship_movement"),
             ControlId::SpeedLimiter => ("v_ifcs_speed_limiter_toggle", "spaceship_movement"),
             ControlId::GravityComp => ("v_ifcs_gravity_compensation_toggle", "spaceship_movement"),
-            ControlId::ProxAssist => ("v_ifcs_proximity_assist_toggle", "spaceship_movement"),
+            ControlId::ProxOn => ("v_ifcs_proximity_assist_on", "spaceship_movement"),
+            ControlId::ProxOff => ("v_ifcs_proximity_assist_off", "spaceship_movement"),
             ControlId::Power => ("v_power_toggle", "spaceship_power"),
             ControlId::Engines => ("v_power_toggle_thrusters", "spaceship_power"),
             ControlId::Shields => ("v_power_toggle_shields", "spaceship_power"),
@@ -415,7 +422,7 @@ impl ControlId {
             ControlId::Esp => c.esp.is_some(),
             ControlId::SpeedLimiter => c.speed_limiter.is_some(),
             ControlId::GravityComp => c.gravity_comp.is_some(),
-            ControlId::ProxAssist => c.prox_assist.is_some(),
+            ControlId::ProxOn | ControlId::ProxOff => c.prox_assist.is_some(),
             ControlId::Power => c.power.is_some(),
             ControlId::Engines => c.engines.is_some(),
             ControlId::Shields => c.shields.is_some(),

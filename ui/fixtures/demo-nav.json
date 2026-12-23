@@ -69,7 +69,7 @@
      "switchable": true
     },
     "proxAssist": {
-     "text": "OFF",
+     "text": "TAP",
      "on": false,
      "switchable": true
     },
@@ -149,8 +149,8 @@
      "switchable": true
     },
     "doorLock": {
-     "text": "LOCKED",
-     "on": true,
+     "text": "TAP",
+     "on": false,
      "switchable": true
     },
     "miningMode": {
@@ -208,13 +208,15 @@
      0.0
     ]
    },
+   "hull": 1.0,
    "quantum": {
     "state": "TRAVELING",
     "spool": 1.0,
     "calibration": 1.0,
     "destination": "Demo Station Alpha",
     "etaSeconds": 14.0,
-    "distanceM": 16800000000.0
+    "distanceM": 16800000000.0,
+    "progress": 0.3
    },
    "defence": {
     "decoy": 24,
@@ -313,7 +315,8 @@
     "esp",
     "speedLimiter",
     "gravityComp",
-    "proxAssist",
+    "proxOn",
+    "proxOff",
     "power",
     "engines",
     "shields",

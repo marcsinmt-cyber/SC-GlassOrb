@@ -69,7 +69,7 @@
      "switchable": true
     },
     "proxAssist": {
-     "text": "OFF",
+     "text": "TAP",
      "on": false,
      "switchable": true
     },
@@ -149,7 +149,7 @@
      "switchable": true
     },
     "doorLock": {
-     "text": "UNLOCKED",
+     "text": "TAP",
      "on": false,
      "switchable": true
     },
@@ -208,13 +208,15 @@
      1.0
     ]
    },
+   "hull": 1.0,
    "quantum": {
     "state": "IDLE",
     "spool": 0.0,
     "calibration": 0.0,
     "destination": null,
     "etaSeconds": null,
-    "distanceM": null
+    "distanceM": null,
+    "progress": null
    },
    "defence": {
     "decoy": 24,
@@ -313,7 +315,8 @@
     "esp",
     "speedLimiter",
     "gravityComp",
-    "proxAssist",
+    "proxOn",
+    "proxOff",
     "power",
     "engines",
     "shields",

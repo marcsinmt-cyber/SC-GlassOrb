@@ -19,7 +19,16 @@
     { key: 'esp', label: 'ESP', icon: 'esp' },
     { key: 'speedLimiter', label: 'SPEED LIMITER', icon: 'speedLimiter' },
     { key: 'gravityComp', label: 'GRAVITY COMP', icon: 'gravityComp' },
-    { key: 'proxAssist', label: 'PROX ASSIST', icon: 'proxAssist' },
+    {
+      key: 'proxOn',
+      state: 'proxAssist',
+      label: 'PROX ASSIST',
+      icon: 'proxAssist',
+      split: [
+        { key: 'proxOn', text: 'ON' },
+        { key: 'proxOff', text: 'OFF' },
+      ],
+    },
   ];
 </script>
 

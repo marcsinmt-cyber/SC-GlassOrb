@@ -9,7 +9,7 @@
 //! Recordings are private: do not commit states made from them.
 
 use glassorb_hub_core::link::read_recording;
-use glassorb_hub_core::{actions, demo, Conn, LinkState, PanelState};
+use glassorb_hub_core::{actions, demo, Conn, JumpMemory, LinkState, PanelState};
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -27,6 +27,9 @@ fn main() {
             let index = (0..frames.len())
                 .find(|&i| (time(i) - start) as f64 / 1000.0 >= seconds)
                 .unwrap_or(frames.len() - 1);
+            // The progress of a jump needs the frames before this one, as in the app.
+            let mut jump = JumpMemory::default();
+            frames[..=index].iter().for_each(|frame| jump.observe(frame));
             LinkState {
                 conn: Conn {
                     state: "live",
@@ -36,7 +39,7 @@ fn main() {
                     detail: String::new(),
                 },
                 actions: actions::preview(&PanelState::from_frame(&frames[index])),
-                panel: PanelState::from_frame(&frames[index]),
+                panel: PanelState::from_frame(&frames[index]).with_jump(&jump),
             }
         })
         .collect();

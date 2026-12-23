@@ -173,7 +173,8 @@ fn frame(index: u64) -> TelemetryStreamResponse {
                 shield_level,
             ],
         }),
-        health: Some(1.0),
+        // The rear hit at 70 s costs 3 % of the hull, as in Martin's Galaxy recording of 2026-12-22.
+        health: Some(if t < 70.0 { 1.0 } else if t < 76.0 { 1.0 - 0.03 * (t - 70.0) / 6.0 } else { 0.97 }),
         master_mode: Some(VehicleMasterModeState {
             mode: if nav { VehicleMasterMode::Navigation } else { VehicleMasterMode::Scm }.into(),
             spooled: !(24.0..25.0).contains(&t) && !(60.0..61.0).contains(&t),

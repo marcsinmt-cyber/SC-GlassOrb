@@ -16,4 +16,4 @@ pub mod settings;
 
 pub use actions::{ActionsView, ControlId, Outcome, PlayerInput, TapResult};
 pub use link::{Conn, Link, LinkState, ReplayInfo, Source, DEFAULT_PORT};
-pub use panel::PanelState;
+pub use panel::{JumpMemory, PanelState};

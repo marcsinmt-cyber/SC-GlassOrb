@@ -12,6 +12,7 @@ export interface Conn {
 }
 
 export interface Control {
+  /** The word on the tile. `TAP` means the game reports no state: a tap only sends the action. */
   text: string;
   on: boolean;
   /** false: the game reports the state but says it cannot be switched right now. */
@@ -51,6 +52,8 @@ export interface Quantum {
   destination: string | null;
   etaSeconds: number | null;
   distanceM: number | null;
+  /** Share of the jump's route behind the ship, 0 to 1, while aligning or travelling; null while not known. */
+  progress: number | null;
 }
 
 export type LampLevel = 'nominal' | 'off' | 'minor' | 'major' | 'none';
@@ -113,6 +116,8 @@ export interface PanelState {
   controls: Record<ControlKey, Control | null>;
   flight: Flight;
   shields: { powered: boolean; level: number | null; faces: number[] };
+  /** Overall health of the ship, 0 to 1; null without a ship or a health source (idea I-036). */
+  hull: number | null;
   quantum: Quantum;
   defence: { decoy: number | null; noise: number | null };
   lamps: Lamp[];
@@ -131,7 +136,9 @@ export type EmoteId = `emote${Capitalize<Emote>}`;
 
 /** A control that sends an action when tapped (crates/hub-core: actions.rs). */
 export type ControlId =
-  | Exclude<ControlKey, 'seatPress' | 'playerPress'>
+  | Exclude<ControlKey, 'seatPress' | 'playerPress' | 'proxAssist'>
+  /** Proximity assist is sent as ON or OFF: the game ignores its toggle (bug B-004). */
+  | 'proxOn' | 'proxOff'
   | 'quantumEngage'
   | 'laserType' | 'module1' | 'module2' | 'module3' | 'jettison'
   | 'radarPing' | 'focusDown' | 'focusUp'

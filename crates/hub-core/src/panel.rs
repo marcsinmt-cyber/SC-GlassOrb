@@ -9,7 +9,7 @@
 use sc_telemetry_proto::v1::{
     countermeasures::CountermeasureType,
     vehicle_annunciator::AnnunciatorState,
-    vehicle_door_state::{DoorLockState, DoorOpenState},
+    vehicle_door_state::DoorOpenState,
     ActorCrewRole, ActorEnvironment, ActorFrame, ActorLocomotionState, ActorOperatorMode, ActorState,
     ActorVitals, Availability, ContractDetails, Gauge, LocationName, QuantumTravelState,
     TelemetryStreamResponse, VehicleComponentDeploymentState, VehicleMasterMode, VehicleState,
@@ -37,6 +37,10 @@ pub struct PanelState {
     pub controls: Controls,
     pub flight: Flight,
     pub shields: Shields,
+    /// Overall health of the ship, 0 to 1 (`vehicle.state.health`: all its items plus Maelstrom
+    /// damage, 1 = undamaged). `None` without a ship or when the game has no health source for it.
+    /// The game has no value per part (idea I-036).
+    pub hull: Option<f32>,
     pub quantum: Quantum,
     pub defence: Defence,
     pub lamps: Vec<Lamp>,
@@ -100,6 +104,7 @@ pub struct Control {
 #[serde(rename_all = "camelCase")]
 pub struct Controls {
     pub gear: Option<Control>,
+    /// The VTOL state, or `TAP` in a vehicle that does not report one (bug B-003).
     pub vtol: Option<Control>,
     pub lights: Option<Control>,
     pub coupled: Option<Control>,
@@ -107,6 +112,7 @@ pub struct Controls {
     pub esp: Option<Control>,
     pub speed_limiter: Option<Control>,
     pub gravity_comp: Option<Control>,
+    /// `TAP` when the ship has proximity assist: the game reports no usable state (bug B-004).
     pub prox_assist: Option<Control>,
     pub power: Option<Control>,
     pub engines: Option<Control>,
@@ -126,6 +132,7 @@ pub struct Controls {
     pub docking_request: Option<Control>,
     /// All doors of the ship: `OPEN`, `CLOSED`, or a dash when the game reports neither.
     pub doors: Option<Control>,
+    /// `TAP` when the ship has doors: the game does not report the lock (bug B-001).
     pub door_lock: Option<Control>,
     /// The seat's operator modes (`actor.state.operator_mode`), like `quantum_nav`.
     pub mining_mode: Option<Control>,
@@ -203,6 +210,57 @@ pub struct Quantum {
     pub eta_seconds: Option<f32>,
     /// Only while travelling.
     pub distance_m: Option<f64>,
+    /// How far the jump has come, 0 to 1, by distance (Martin, 2026-12-23): 0 while aligning,
+    /// then the share of the jump's route behind the ship. `None` outside a jump and while it is
+    /// not known: the game sends the distance left only, so the distance at the start of the jump
+    /// comes from [`JumpMemory`].
+    pub progress: Option<f32>,
+}
+
+/// Remembers the distance left at the start of a quantum jump. The game sends the time left and
+/// the distance left, never the whole jump, so the progress of a jump needs its first value. A
+/// link that joins a jump under way counts from there.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct JumpMemory {
+    start_m: Option<f64>,
+}
+
+impl JumpMemory {
+    /// Takes in the next frame of the stream.
+    pub fn observe(&mut self, frame: &TelemetryStreamResponse) {
+        let travel = frame
+            .vehicle
+            .as_ref()
+            .and_then(|v| v.state.as_ref())
+            .and_then(|v| v.quantum_travel.as_ref());
+        match travel {
+            Some(q) if q.state() == QuantumTravelState::Traveling => {
+                if let Some(left) = q.remaining_distance_m.filter(|m| m.is_finite() && *m > 0.0) {
+                    // A larger value than the first one would read as negative progress.
+                    self.start_m = Some(self.start_m.map_or(left, |start| start.max(left)));
+                }
+            }
+            _ => self.start_m = None,
+        }
+    }
+
+    /// The jump's progress for the quantum state of the same frame (see [`Quantum::progress`]).
+    #[must_use]
+    pub fn progress(&self, quantum: &Quantum) -> Option<f32> {
+        match quantum.state {
+            Some("ALIGNING") => Some(0.0),
+            Some("TRAVELING") => {
+                let start = self.start_m?;
+                Some(match quantum.distance_m.filter(|m| m.is_finite()) {
+                    #[allow(clippy::cast_possible_truncation)]
+                    Some(left) => (1.0 - left / start).clamp(0.0, 1.0) as f32,
+                    // The game clears the distance left when the jump ends; the state follows later.
+                    None => 1.0,
+                })
+            }
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
@@ -293,7 +351,14 @@ impl PanelState {
         }
     }
 
-    /// The state for one frame.
+    /// The same state with the progress of a quantum jump, which needs earlier frames.
+    #[must_use]
+    pub fn with_jump(mut self, jump: &JumpMemory) -> Self {
+        self.quantum.progress = jump.progress(&self.quantum);
+        self
+    }
+
+    /// The state for one frame. A jump under way shows no progress: see [`Self::with_jump`].
     pub fn from_frame(frame: &TelemetryStreamResponse) -> Self {
         Self::from_frame_with(frame, None)
     }
@@ -316,6 +381,7 @@ impl PanelState {
             controls: controls(vehicle, weapons, actor, frame.actor.is_some()),
             flight: vehicle.map(flight).unwrap_or_default(),
             shields: vehicle.map(shields).unwrap_or_default(),
+            hull: vehicle.and_then(|v| v.health).filter(|h| h.is_finite()).map(|h| h.clamp(0.0, 1.0)),
             quantum: vehicle.map(quantum).unwrap_or_default(),
             defence: weapons.map(defence).unwrap_or_default(),
             lamps: lamps(vehicle),
@@ -445,11 +511,10 @@ fn controls(
                 DoorOpenState::Closed => Control { text: "CLOSED", on: false, switchable: true },
                 DoorOpenState::Unspecified => Control { text: "—", on: false, switchable: true },
             });
-            out.door_lock = Some(match doors.lock_state() {
-                DoorLockState::Locked => Control { text: "LOCKED", on: true, switchable: true },
-                DoorLockState::Unlocked => Control { text: "UNLOCKED", on: false, switchable: true },
-                DoorLockState::Unspecified => Control { text: "—", on: false, switchable: true },
-            });
+            // The game does not report the lock (bug B-001, live test 2026-12-22 with the RSI Galaxy):
+            // the toggle locked and unlocked the doors, `lock_state` stayed UNLOCKED. So the tile
+            // shows no state and only says that a tap sends the toggle.
+            out.door_lock = press();
         }
         if let Some(flight) = v.flight.as_ref() {
             if let Some(state) = flight.state.as_ref() {
@@ -462,8 +527,17 @@ fn controls(
                 out.esp = setting(s.ifcs_esp.as_ref());
                 out.speed_limiter = setting(s.ifcs_speed_limiter.as_ref());
                 out.gravity_comp = setting(s.ifcs_gravity_compensation.as_ref());
-                out.prox_assist = setting(s.ifcs_proximity_assist.as_ref());
+                // Proximity assist (bug B-004, live test 2026-12-22): the game reports it as off
+                // whatever it is in the ship, and it ignores the toggle from the API; the separate
+                // ON and OFF actions work. So the tile shows no state, only that the ship has it, and
+                // offers both actions.
+                out.prox_assist = s.ifcs_proximity_assist.as_ref().and_then(|_| press());
             }
+        }
+        // Ships whose VTOL works but which send no VTOL state (bug B-003: the RSI Galaxy in the live
+        // test of 2026-12-22): the tile only says that a tap sends the toggle.
+        if out.vtol.is_none() {
+            out.vtol = press();
         }
         if let Some(p) = v.power.as_ref() {
             // POWER is the power plants: the tile must not read OFF only because the weapons are.
@@ -624,6 +698,7 @@ fn quantum(v: &VehicleState) -> Quantum {
             .filter(|name| !name.is_empty()),
         eta_seconds: q.eta_seconds,
         distance_m: q.remaining_distance_m,
+        progress: (q.state() == QuantumTravelState::Aligning).then_some(0.0),
     }
 }
 

@@ -17,5 +17,3 @@ The first version: live data from Star Citizen on a touch panel, and cockpit con
 - The panel never takes the keyboard from the game.
 - Without the game: the built-in demo flight or a recorded flight.
 - A Windows installer, no administrator rights needed.
-
-Known issue: DOOR LOCK on the Landing page does not work in the game yet (B-001).

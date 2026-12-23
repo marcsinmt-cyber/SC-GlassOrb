@@ -70,8 +70,9 @@ shows a dash while the drive calibrates.
 
 ## Known issues
 
-- DOOR LOCK on the Landing page does not work in the game (B-001 in `docs/backlog/BUGS.md`,
-  found on the RSI Constellation Mk V). DOORS works.
+- The game does not report every state the panel can switch (live test 2026-12-22, bugs B-001,
+  B-003 and B-004 in `docs/backlog/BUGS.md`): DOOR LOCK and, on ships like the RSI Galaxy, VTOL
+  show TAP; PROX ASSIST has ON and OFF halves and shows no state.
 
 ## Where settings are kept
 

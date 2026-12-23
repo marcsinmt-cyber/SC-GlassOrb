@@ -199,6 +199,37 @@ async fn an_action_the_game_does_not_list_is_not_sent() {
 }
 
 #[tokio::test]
+async fn vtol_is_sent_although_the_game_reports_no_state_for_it() {
+    // The RSI Galaxy in the live test of 2026-12-22 (bug B-003): VTOL works, the field is missing.
+    let mut frames = steady_flight();
+    for frame in &mut frames {
+        let state = frame.vehicle.as_mut().and_then(|v| v.state.as_mut()).unwrap();
+        state.flight.as_mut().unwrap().state.as_mut().unwrap().vtol = None;
+    }
+    let mock = game(frames).start().await;
+    let link = connect_ready(&mock).await;
+
+    assert!(link.state().actions.tappable.contains(&ControlId::Vtol));
+    let result = link.tap(ControlId::Vtol, PlayerInput::Tap).await;
+    assert_eq!(result.outcome, Outcome::Sent);
+    assert_eq!(requests(&mock).await, ["v_vtol_toggle"]);
+    link.stop().await;
+}
+
+#[tokio::test]
+async fn proximity_assist_sends_on_and_off_never_the_toggle() {
+    let mock = game(steady_flight()).start().await;
+    let link = connect_ready(&mock).await;
+
+    for control in [ControlId::ProxOn, ControlId::ProxOff] {
+        assert_eq!(link.tap(control, PlayerInput::Tap).await.outcome, Outcome::Sent, "{control:?}");
+    }
+    assert_eq!(requests(&mock).await, ["v_ifcs_proximity_assist_on", "v_ifcs_proximity_assist_off"]);
+    assert!(!all_actions().iter().any(|(name, _)| *name == "v_ifcs_proximity_assist_toggle"));
+    link.stop().await;
+}
+
+#[tokio::test]
 async fn a_game_that_offers_no_actions_is_shown_as_unlisted() {
     let mock = game(steady_flight()).actions([]).start().await;
     let link = connect(&mock).await;
@@ -445,8 +476,10 @@ fn control_names_serialise_as_the_ui_writes_them() {
     ] {
         assert!(names.contains(&name.to_owned()), "{name}");
     }
-    let back: ControlId = serde_json::from_str("\"proxAssist\"").unwrap();
-    assert_eq!(back, ControlId::ProxAssist);
+    let back: ControlId = serde_json::from_str("\"proxOn\"").unwrap();
+    assert_eq!(back, ControlId::ProxOn);
+    assert!(names.contains(&"proxOff".to_owned()));
+    assert!(!names.contains(&"proxAssist".to_owned()), "proximity assist has no toggle (B-004)");
 }
 
 #[tokio::test]

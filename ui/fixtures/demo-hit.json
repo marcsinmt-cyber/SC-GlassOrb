@@ -69,8 +69,8 @@
      "switchable": true
     },
     "proxAssist": {
-     "text": "ON",
-     "on": true,
+     "text": "TAP",
+     "on": false,
      "switchable": true
     },
     "power": {
@@ -149,8 +149,8 @@
      "switchable": true
     },
     "doorLock": {
-     "text": "LOCKED",
-     "on": true,
+     "text": "TAP",
+     "on": false,
      "switchable": true
     },
     "miningMode": {
@@ -208,13 +208,15 @@
      1.0
     ]
    },
+   "hull": 0.985,
    "quantum": {
     "state": "IDLE",
     "spool": 0.0,
     "calibration": 0.0,
     "destination": null,
     "etaSeconds": null,
-    "distanceM": null
+    "distanceM": null,
+    "progress": null
    },
    "defence": {
     "decoy": 24,
@@ -313,7 +315,8 @@
     "esp",
     "speedLimiter",
     "gravityComp",
-    "proxAssist",
+    "proxOn",
+    "proxOff",
     "power",
     "engines",
     "shields",
