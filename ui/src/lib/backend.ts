@@ -89,6 +89,7 @@ export const DEFAULT_SETTINGS: Settings = {
   alwaysOnTop: true,
   screen: null,
   sendActions: true,
+  theme: 'auto',
 };
 
 const BROWSER_INFO: AppInfo = {
@@ -104,7 +105,20 @@ const BROWSER_INFO: AppInfo = {
 };
 
 export async function getSettings(): Promise<Settings> {
-  return inTauri ? invoke<Settings>('get_settings') : fixture(DEFAULT_SETTINGS, 'settings');
+  if (inTauri) return invoke<Settings>('get_settings');
+  return { ...DEFAULT_SETTINGS, ...(await fixture<Partial<Settings>>({}, 'settings')) };
+}
+
+/** Calls `onSettings` with the settings and again whenever the theme setting changes. */
+export async function watchSettings(onSettings: (settings: Settings) => void): Promise<() => void> {
+  if (!inTauri) {
+    onSettings({ ...DEFAULT_SETTINGS, ...(await fixture<Partial<Settings>>({}, 'settings')) });
+    return () => {};
+  }
+  const { listen } = await import('@tauri-apps/api/event');
+  const stop = await listen<Settings>('settings', (event) => onSettings(event.payload));
+  onSettings(await invoke<Settings>('get_settings'));
+  return stop;
 }
 
 export async function getInfo(): Promise<AppInfo> {

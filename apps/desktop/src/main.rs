@@ -277,6 +277,10 @@ async fn apply_settings(handle: AppHandle, app: Shared<'_>, settings: Settings) 
     // First of all, so that switching "send actions to the game" off holds whatever follows.
     app.link.set_sending(settings.send_actions);
     settings.save(&app.settings_path)?;
+    // The panel follows the theme setting at once.
+    if previous.theme != settings.theme {
+        let _ = handle.emit("settings", &settings);
+    }
 
     if let Some(panel) = handle.get_webview_window("panel") {
         if previous.screen != settings.screen || previous.always_on_top != settings.always_on_top {

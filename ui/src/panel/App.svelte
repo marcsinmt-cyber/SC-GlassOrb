@@ -10,11 +10,12 @@
   import Bar from '../lib/Bar.svelte';
   import ShieldDiagram from '../lib/ShieldDiagram.svelte';
   import Stat from '../lib/Stat.svelte';
-  import { getInfo, IDLE, openSettings, tapControl, watchState } from '../lib/backend';
+  import { getInfo, IDLE, openSettings, tapControl, watchSettings, watchState } from '../lib/backend';
   import { DASH, fuelTone, percent, versionLabel } from '../lib/format';
   import { modelFor } from '../lib/shipModels';
   import { feedbackFor, FLASH_MS, WORD_MS, type Feedback } from '../lib/taps';
-  import type { ControlId, LinkState } from '../lib/types';
+  import { applyTheme, themeFor, type ThemeName } from '../lib/theme';
+  import type { ControlId, LinkState, ThemeChoice } from '../lib/types';
   import ConnChip from './ConnChip.svelte';
   import QuitButton from './QuitButton.svelte';
   import ControlTile from './ControlTile.svelte';
@@ -38,6 +39,15 @@
 
   let conn = $derived(link.conn);
   let panel = $derived(link.panel);
+
+  // Theme (setup: auto by ship manufacturer, RSI or Anvil). On auto, the theme of the last ship
+  // stays while there is no ship, so stepping out of the seat does not change the look.
+  let themeChoice = $state<ThemeChoice>('auto');
+  let theme: ThemeName = 'rsi';
+  $effect(() => {
+    theme = themeFor(themeChoice, panel.ship, theme);
+    applyTheme(theme);
+  });
   let stale = $derived(conn.state === 'stale');
 
   // Tap actions. A tap on a control calls `tap` once, and `tap` asks the app once: this is the
@@ -116,9 +126,14 @@
   onMount(() => {
     fit();
     let stop = () => {};
+    let stopSettings = () => {};
     watchState((state) => (link = state)).then((s) => (stop = s));
+    watchSettings((settings) => (themeChoice = settings.theme)).then((s) => (stopSettings = s));
     getInfo().then((info) => (version = versionLabel(info.version, true)), () => {});
-    return () => stop();
+    return () => {
+      stop();
+      stopSettings();
+    };
   });
 </script>
 

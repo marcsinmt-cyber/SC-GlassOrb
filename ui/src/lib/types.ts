@@ -181,7 +181,11 @@ export interface Settings {
   screen: string | null;
   /** "Send actions to the game". Off: the panel only displays. */
   sendActions: boolean;
+  /** The panel's theme; auto: by the manufacturer of the ship the player is in. */
+  theme: ThemeChoice;
 }
+
+export type ThemeChoice = 'auto' | 'rsi' | 'anvil';
 
 export interface ReplayInfo {
   frames: number;

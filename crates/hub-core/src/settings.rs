@@ -20,6 +20,16 @@ pub enum SourceKind {
     Replay,
 }
 
+/// The look of the panel. `Auto` picks the theme by the manufacturer of the ship the player is in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    #[default]
+    Auto,
+    Rsi,
+    Anvil,
+}
+
 /// What the settings window edits. Unknown or missing fields fall back to the defaults, so an
 /// older or newer settings file still loads.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -34,6 +44,8 @@ pub struct Settings {
     pub screen: Option<String>,
     /// "Send actions to the game". Off: the panel only displays.
     pub send_actions: bool,
+    /// The panel's theme.
+    pub theme: Theme,
 }
 
 impl Default for Settings {
@@ -47,6 +59,7 @@ impl Default for Settings {
             always_on_top: true,
             screen: None,
             send_actions: true,
+            theme: Theme::Auto,
         }
     }
 }
@@ -77,6 +90,16 @@ mod tests {
         assert_eq!(settings.source, SourceKind::Game);
         assert_eq!(settings.port, DEFAULT_PORT);
         assert!(settings.always_on_top);
+        assert_eq!(settings.theme, Theme::Auto);
+    }
+
+    #[test]
+    fn the_theme_is_written_in_lower_case() {
+        let settings = Settings { theme: Theme::Anvil, ..Settings::default() };
+        let text = serde_json::to_string(&settings).unwrap();
+        assert!(text.contains(r#""theme":"anvil""#));
+        let back: Settings = serde_json::from_str(&text).unwrap();
+        assert_eq!(back.theme, Theme::Anvil);
     }
 
     #[test]
