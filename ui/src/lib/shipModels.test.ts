@@ -4,8 +4,9 @@ import { matchModel, MODELS, modelFor } from './shipModels';
 const IDS = ['RSI_Constellation_Mk5_Centaurus', 'RSI_Constellation_Andromeda', 'RSI_Aurora_CL', 'RSI_Zeus_CL', 'RSI_Polaris'];
 
 describe('ship models', () => {
-  it('has the 15 RSI ships, each with three masks', () => {
-    expect(Object.keys(MODELS)).toHaveLength(15);
+  it('has the 15 RSI ships and the Anvil ships, each with three masks', () => {
+    expect(Object.keys(MODELS).filter((id) => id.startsWith('RSI_'))).toHaveLength(15);
+    expect(Object.keys(MODELS)).toContain('ANVL_Hornet_F7C_Mk2');
     for (const model of Object.values(MODELS)) {
       expect(model.fill).not.toBe('');
       expect(model.lines).not.toBe('');

@@ -37,6 +37,12 @@ Greybox quality on purpose: each model is a coarse blockout that shows the ship'
 | RSI Skylark | `RSI_Skylark` | 7 m | to check in game |
 
 Martin approved all 15 shapes on 2026-12-21 (Mantis and Salvation after one rework).
+
+Anvil ships (reference: Martin's Anvil chart, 2026-12-23). The example comes first, the rest after Martin's review:
+
+| Ship | Telemetry name | Length | Name |
+|---|---|---|---|
+| Anvil F7C Hornet Mk II | `ANVL_Hornet_F7C_Mk2` | 22.5 m | in-game HUD shows "ANVIL F7C HORNET MK II"; class name to check in the settings window |
 The app matches a model by the class name; a model also covers class names that contain all words of its id
 (`RSI_Aurora_CL` covers `RSI_Aurora_Mk1_CL`). The settings window shows the class name of the current ship.
 

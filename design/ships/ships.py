@@ -431,6 +431,42 @@ def rsi_perseus(M):
     return {'length': 100.0, 'span': 56.3}
 
 
+def anvl_hornet_f7c_mk2(M):
+    """Anvil F7C Hornet Mk II, 22.5 m. Narrow cockpit nose, compact body with a round dorsal ring,
+    wings with a swept leading edge and a straight trailing edge, a gun on each wing,
+    small swept fins behind the wings, twin tail booms with outward-canted fins around the engines."""
+    prism('nose', mirror_x([(0, 11.25), (0.6, 11.0), (0.8, 10.2), (1.25, 9.8), (1.5, 8.6), (1.6, 6.4), (0, 6.4)]),
+          0.5, 1.9, M['hull'], bevel=0.12, top_inset=0.15, ridge=2.3)
+    prism('canopy', mirror_x([(0, 10.0), (0.8, 9.6), (1.1, 8.4), (1.1, 6.8), (0, 6.5)]), 1.7, 2.7, M['glass'], bevel=0.1, top_inset=0.3, ridge=3.0)
+    prism('body', mirror_x([(0, 6.6), (2.4, 6.2), (3.0, 5.8), (3.15, 3.6), (3.6, 2.6), (3.6, -1.6), (2.6, -3.8), (1.6, -4.4), (0, -4.4)]),
+          0.0, 2.0, M['hull'], bevel=0.2, top_inset=0.1, ridge=2.4)
+    # round dorsal ring with a low dome in it
+    cyl('ring', (0, 0.4, 2.35), 2.2, 0.5, M['dark'], axis='Z', verts=32, bevel=0.05)
+    cyl('ring_inner', (0, 0.4, 2.5), 1.6, 0.5, M['hull'], axis='Z', verts=32, bevel=0.05)
+    sphere('dome', (0, 0.4, 2.7), 1.0, M['dark'], squash=0.45)
+    # engine block between the booms, joined to them by a cross piece at the rear
+    prism('engines', mirror_x([(0, -4.4), (1.6, -4.4), (1.6, -8.0), (2.4, -8.2), (2.4, -9.3), (0, -9.3)]), 0.2, 1.8, M['dark'], bevel=0.15, ridge=2.0)
+
+    def side(s, n):
+        # wing: swept leading edge, straight trailing edge, drooping towards the tip (anhedral);
+        # it is rotated about the hull's centre line, so it starts higher to meet the body at its root
+        w = plate(f'wing_{n}', [(s * 3.4, 2.6), (s * 11.25, -0.3), (s * 11.35, -1.45), (s * 3.4, -1.5)], 1.6, 2.0, M['hull'], bevel=0.1)
+        w.rotation_euler = (0, math.radians(s * 12), 0)
+        # wing gun under the wing, its barrel reaching forward past the leading edge
+        box(f'gun_{n}', (s * 8.0, -0.2, -0.4), (0.6, 2.4, 0.5), M['dark'], bevel=0.06)
+        cyl(f'barrel_{n}', (s * 8.0, 2.7, -0.4), 0.18, 3.6, M['nozzle'], verts=10)
+        # small swept fin behind the wing
+        plate(f'strake_{n}', [(s * 3.4, -0.6), (s * 6.0, -1.6), (s * 6.9, -2.2), (s * 6.9, -3.5), (s * 6.2, -3.5), (s * 4.6, -2.8), (s * 3.4, -2.8)],
+              0.7, 1.0, M['hull'], bevel=0.08)
+        # tail boom, flared at the end, with an outward-canted fin
+        plate(f'boom_{n}', [(s * 2.6, -2.0), (s * 3.5, -2.2), (s * 3.7, -8.5), (s * 4.3, -10.2), (s * 4.0, -11.25), (s * 3.5, -11.2), (s * 2.8, -9.8), (s * 2.3, -9.2), (s * 2.3, -3.8)],
+              0.3, 1.9, M['hull'], bevel=0.12)
+        box(f'tailfin_{n}', (s * 3.9, -9.9, 2.9), (0.25, 2.6, 2.4), M['hull'], bevel=0.06, rot=(0, s * 28, 0))
+        cyl(f'engine_{n}', (s * 0.8, -9.35, 1.0), 0.6, 0.6, M['nozzle'])
+    sides(side)
+    return {'length': 22.5, 'span': 22.2}
+
+
 # Keys are the vehicle names the telemetry sends. Only RSI_Constellation_Mk5_Centaurus is confirmed
 # (Martin's recording, 2026-12-20); the others follow the same pattern and still need checking in game.
 SHIPS = {
@@ -449,6 +485,7 @@ SHIPS = {
     'RSI_Salvation': rsi_salvation,
     'RSI_Ursa_Rover': rsi_ursa_rover,
     'RSI_Skylark': rsi_skylark,
+    'ANVL_Hornet_F7C_Mk2': anvl_hornet_f7c_mk2,
 }
 
 
