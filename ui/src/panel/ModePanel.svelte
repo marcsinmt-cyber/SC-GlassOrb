@@ -2,6 +2,7 @@
   // The lower right panel of the Flight page: QUANTUM in NAV, DEFENCE in SCM and
   // stealth (decision U5).
   import Chip from '../lib/Chip.svelte';
+  import JumpTrack from '../lib/JumpTrack.svelte';
   import Section from '../lib/Section.svelte';
   import Stat from '../lib/Stat.svelte';
   import { DASH, distance, duration, quantumStatus } from '../lib/format';
@@ -21,6 +22,9 @@
   let f = $derived(panel.flight);
   let q = $derived(panel.quantum);
   let qStatus = $derived(quantumStatus(q));
+  let jumping = $derived(qStatus.phase === 'aligning' || qStatus.phase === 'travelling');
+  let dist = $derived(distance(q.distanceM));
+  let eta = $derived(duration(q.etaSeconds));
   let modePanel = $derived(f.masterMode === null ? 'none' : f.masterMode === 'NAV' ? 'quantum' : 'defence');
 </script>
 
@@ -30,10 +34,21 @@
     <div class="qrow">
       <div class="qinfo">
         <span class={["dest", { empty: !q.destination }]}>{q.destination ?? DASH}</span>
-        <div class="qstats">
-          <Stat label="DISTANCE" value={distance(q.distanceM)} size={30} />
-          <Stat label="ETA" value={{ text: duration(q.etaSeconds), unit: '' }} size={30} />
-        </div>
+        {#if jumping}
+          <!-- During the jump the route needs a line of its own: the labels move beside the readings. -->
+          <div class="qline">
+            <span class="label">DIST</span>
+            <span class={["qval num", { empty: dist.text === DASH }]}>{dist.text}{#if dist.unit}<span class="unit">{dist.unit}</span>{/if}</span>
+            <span class="label">ETA</span>
+            <span class={["qval num", { empty: eta === DASH }]}>{eta}</span>
+          </div>
+          <JumpTrack progress={q.progress} label="JUMP PROGRESS" size="s" />
+        {:else}
+          <div class="qstats">
+            <Stat label="DISTANCE" value={dist} size={30} />
+            <Stat label="ETA" value={{ text: eta, unit: '' }} size={30} />
+          </div>
+        {/if}
       </div>
       <div class="engagebox"><Engage quantum={q} {deck} /></div>
     </div>
@@ -94,6 +109,27 @@
   .qstats {
     display: flex;
     gap: 28px;
+  }
+  .qline {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    white-space: nowrap;
+  }
+  .qval {
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1;
+    margin-right: 14px;
+  }
+  .qval.empty {
+    color: var(--dim);
+  }
+  .unit {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--dim);
+    margin-left: 5px;
   }
   .engagebox {
     width: 160px;

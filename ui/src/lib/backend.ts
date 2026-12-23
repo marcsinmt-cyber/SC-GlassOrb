@@ -38,7 +38,7 @@ export const IDLE: LinkState = {
     },
     shields: { powered: false, level: null, faces: [] },
     hull: null,
-    quantum: { state: null, spool: null, calibration: null, destination: null, etaSeconds: null, distanceM: null },
+    quantum: { state: null, spool: null, calibration: null, destination: null, etaSeconds: null, distanceM: null, progress: null },
     defence: { decoy: null, noise: null },
     lamps: EMPTY_LAMPS,
     player: { name: null, vitals: null, environment: null, balance: null, crimeStat: null, contract: null },

@@ -91,7 +91,8 @@
     "calibration": null,
     "destination": null,
     "etaSeconds": null,
-    "distanceM": null
+    "distanceM": null,
+    "progress": null
    },
    "defence": {
     "decoy": null,

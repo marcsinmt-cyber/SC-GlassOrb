@@ -215,7 +215,8 @@
     "calibration": 1.0,
     "destination": "Demo Station Alpha",
     "etaSeconds": 14.0,
-    "distanceM": 16800000000.0
+    "distanceM": 16800000000.0,
+    "progress": 0.3
    },
    "defence": {
     "decoy": 24,

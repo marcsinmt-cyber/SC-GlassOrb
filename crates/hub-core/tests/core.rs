@@ -7,7 +7,7 @@
 use std::time::{Duration, Instant};
 
 use glassorb_hub_core::link::{read_recording, replay_info, STALE_AFTER};
-use glassorb_hub_core::panel::{Control, PanelState, LAMP_CODES};
+use glassorb_hub_core::panel::{Control, JumpMemory, PanelState, LAMP_CODES};
 use glassorb_hub_core::{demo, Link, LinkState, Source};
 use sc_telemetry_mock::{capture, MockServer};
 use sc_telemetry_proto::v1::{
@@ -115,6 +115,40 @@ fn quantum_target_only_while_the_game_sends_one() {
     assert_eq!(state.quantum.destination, None);
     assert_eq!(state.quantum.eta_seconds, None);
     assert_eq!(state.quantum.distance_m, None);
+}
+
+#[test]
+fn a_jump_shows_its_progress_by_time_from_its_first_frame() {
+    let mut jump = JumpMemory::default();
+    let mut at = |seconds: f32| {
+        let frame = demo_frame(seconds);
+        jump.observe(&frame);
+        PanelState::from_frame(&frame).with_jump(&jump).quantum.progress
+    };
+    assert_eq!(at(20.0), None, "no jump");
+    assert_eq!(at(31.0), Some(0.0), "aligning");
+    assert_eq!(at(35.0), Some(0.0), "the first frame of the jump is its start");
+    // The demo jump has 19 s left at 35 s and 10 s left at 44 s.
+    let under_way = at(44.0).expect("under way");
+    assert!((under_way - 9.0 / 19.0).abs() < 0.01, "{under_way}");
+    assert_eq!(at(56.0), None, "cooling down");
+}
+
+#[test]
+fn a_jump_without_its_start_shows_no_progress_and_ends_full() {
+    let travelling = demo_frame(44.0);
+    assert_eq!(PanelState::from_frame(&travelling).quantum.progress, None, "the start is not known");
+
+    let mut jump = JumpMemory::default();
+    jump.observe(&travelling);
+    let mut cleared = travelling.clone();
+    vehicle(&mut cleared).quantum_travel.as_mut().unwrap().eta_seconds = None;
+    jump.observe(&cleared);
+    let progress = PanelState::from_frame(&cleared).with_jump(&jump).quantum.progress;
+    assert_eq!(progress, Some(1.0), "the game cleared the time left at the end of the jump");
+
+    jump.observe(&demo_frame(20.0));
+    assert_eq!(jump, JumpMemory::default(), "the next jump starts afresh");
 }
 
 #[test]
@@ -372,6 +406,7 @@ fn the_state_serialises_with_the_names_the_ui_reads() {
     assert!(json["flight"]["radarAltitude"].is_number());
     assert!(json["controls"]["speedLimiter"]["switchable"].is_boolean());
     assert!(json["quantum"]["etaSeconds"].is_null());
+    assert!(json["quantum"]["progress"].is_null());
     assert_eq!(json["lamps"][0]["code"], "PWR");
     assert!(json["controls"]["doorLock"]["text"].is_string());
     assert!(json["controls"]["quantumNav"]["on"].is_boolean());

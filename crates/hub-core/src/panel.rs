@@ -210,6 +210,55 @@ pub struct Quantum {
     pub eta_seconds: Option<f32>,
     /// Only while travelling.
     pub distance_m: Option<f64>,
+    /// How far the jump has come, 0 to 1, by time: 0 while aligning, then the share of the
+    /// jump's time that has passed. `None` outside a jump and while it is not known: the game
+    /// sends the time left only, so the time at the start of the jump comes from [`JumpMemory`].
+    pub progress: Option<f32>,
+}
+
+/// Remembers the time left at the start of a quantum jump. The game sends the time left and the
+/// distance left, never the whole jump, so the progress of a jump needs its first value. A link
+/// that joins a jump under way counts from there.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct JumpMemory {
+    start_eta: Option<f32>,
+}
+
+impl JumpMemory {
+    /// Takes in the next frame of the stream.
+    pub fn observe(&mut self, frame: &TelemetryStreamResponse) {
+        let travel = frame
+            .vehicle
+            .as_ref()
+            .and_then(|v| v.state.as_ref())
+            .and_then(|v| v.quantum_travel.as_ref());
+        match travel {
+            Some(q) if q.state() == QuantumTravelState::Traveling => {
+                if let Some(eta) = q.eta_seconds.filter(|eta| eta.is_finite() && *eta > 0.0) {
+                    // A larger value than the first one would read as negative progress.
+                    self.start_eta = Some(self.start_eta.map_or(eta, |start| start.max(eta)));
+                }
+            }
+            _ => self.start_eta = None,
+        }
+    }
+
+    /// The jump's progress for the quantum state of the same frame (see [`Quantum::progress`]).
+    #[must_use]
+    pub fn progress(&self, quantum: &Quantum) -> Option<f32> {
+        match quantum.state {
+            Some("ALIGNING") => Some(0.0),
+            Some("TRAVELING") => {
+                let start = self.start_eta?;
+                Some(match quantum.eta_seconds.filter(|eta| eta.is_finite()) {
+                    Some(eta) => (1.0 - eta / start).clamp(0.0, 1.0),
+                    // The game clears the time left when the jump ends; the state follows later.
+                    None => 1.0,
+                })
+            }
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
@@ -300,7 +349,14 @@ impl PanelState {
         }
     }
 
-    /// The state for one frame.
+    /// The same state with the progress of a quantum jump, which needs earlier frames.
+    #[must_use]
+    pub fn with_jump(mut self, jump: &JumpMemory) -> Self {
+        self.quantum.progress = jump.progress(&self.quantum);
+        self
+    }
+
+    /// The state for one frame. A jump under way shows no progress: see [`Self::with_jump`].
     pub fn from_frame(frame: &TelemetryStreamResponse) -> Self {
         Self::from_frame_with(frame, None)
     }
@@ -640,6 +696,7 @@ fn quantum(v: &VehicleState) -> Quantum {
             .filter(|name| !name.is_empty()),
         eta_seconds: q.eta_seconds,
         distance_m: q.remaining_distance_m,
+        progress: (q.state() == QuantumTravelState::Aligning).then_some(0.0),
     }
 }
 

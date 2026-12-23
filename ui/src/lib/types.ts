@@ -52,6 +52,8 @@ export interface Quantum {
   destination: string | null;
   etaSeconds: number | null;
   distanceM: number | null;
+  /** 0 to 1 while aligning or travelling; null while not known. */
+  progress: number | null;
 }
 
 export type LampLevel = 'nominal' | 'off' | 'minor' | 'major' | 'none';
