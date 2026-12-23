@@ -42,7 +42,7 @@ First target: 12.3-inch touch monitor, 1920×720 (24:9), next to the gaming PC.
 
 ## 4. Style directions (decision U2: which one is worked out first)
 
-Own artwork that evokes a manufacturer mood. Colours and shapes are a first interpretation and will be tuned against in-game references.
+Own artwork that evokes a manufacturer mood. Colours and shapes are a first interpretation and will be tuned against in-game references. Style 1 was tuned to the RSI screenshots (section 7); style 2 was redrawn from the Anvil screenshots on 2026-12-23 (section 7b).
 
 | | 1 · Cold blue (evokes RSI) | 2 · Field green (evokes Anvil) | 3 · Industrial yellow (evokes Argo) |
 |---|---|---|---|
@@ -114,6 +114,22 @@ Tuned variant (theme key `t1b` in the generator): near-black ground, lavender ac
 Kept from our own rules instead of the game: amber and red are reserved for warnings, so "on" is shown in bright lavender, not amber.
 
 **Decision U3 (Martin, 2026-12-19, by card): lavender and amber.** The tuned variant is the RSI style; cold blue is dropped. All layout A pages and the icon set are redrawn in it. The first cold-blue boards stay on the canvas as decision history only.
+
+## 7b. Reference screenshots and Anvil theme (draft, 2026-12-23)
+
+Martin supplied nine in-game screenshots for the Anvil design (3440×1440): eight of the Anvil F7C Hornet Mk II cockpit (MFD pages Power management, Shields, Self status, Target status, Scanning, Configuration, Diagnostics) and one of the Anvil Liberator cockpit (four displays, the lamp block, lit keys under the displays). Project files `In Game Captures/Anvil F7C Hornet Mk II/` and `In Game Captures/Anvil Liberator/`. Reference only, not used as artwork. They replace the guessed style 2 (olive and lime) of section 4.
+
+What the in-game Anvil displays look like (Claude's reading):
+
+- **Colours:** deep teal glass instead of black, with a fine line raster; pale mint for value tags, the page title bar and the open tab, always with dark text; mint white for text; slate blue for unlit segments, the arrow keys and an unlit switch; yellow (not amber) for warnings and lit warning lamps; red for damage.
+- **Shapes:** square boxes with thin outlines, no cut corners; L-shaped corner brackets around a view; dotted separator lines; small yellow triangles as list bullets; power levels as segments.
+- **Lamps:** lit lamp = dark box with a teal frame and mint word; warning = yellow box with dark word; off = only the word, grey, no box.
+- **Keys under the displays (Liberator):** dark square keys with a rounded inner ring that glows green when the function is on and stays dim when it is off.
+- **Typeface:** wide and squared, upper case with wide letter spacing.
+
+Draft of the theme in the app (theme key `anvil`, file `ui/src/lib/theme-anvil.css`, switched on with `data-theme="anvil"`; for review only with `?theme=anvil` in the development server): teal ground with a faint line raster, mint title tags and value tags, corner brackets and dotted rules on every panel, tabs as boxes with the open page filled mint, control tiles as dark keys with a rounded ring that glows when on, segmented bars (mint filled, slate blue empty), lamps as above, yellow warnings, typeface Saira (free licence, not the game's typeface) at 108 % width for words and normal width for numbers. Hold-to-confirm tiles get a yellow and black stripe. Layout, controls and texts stay exactly as in the RSI theme. Previews in project files `previews/anvil-theme/` (Flight page in SCM with warnings, in NAV during a jump, and RSI next to Anvil in the same state).
+
+Open: Martin's review of the look; how the theme is chosen (the setup draft of section 8 has "auto by ship manufacturer, or fixed", idea I-006); no Anvil ship model exists yet, so the shield ring shows the generic shape.
 
 ## 8. Setup pages (draft, 2026-12-19)
 
