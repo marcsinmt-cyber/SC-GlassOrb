@@ -210,18 +210,19 @@ pub struct Quantum {
     pub eta_seconds: Option<f32>,
     /// Only while travelling.
     pub distance_m: Option<f64>,
-    /// How far the jump has come, 0 to 1, by time: 0 while aligning, then the share of the
-    /// jump's time that has passed. `None` outside a jump and while it is not known: the game
-    /// sends the time left only, so the time at the start of the jump comes from [`JumpMemory`].
+    /// How far the jump has come, 0 to 1, by distance (Martin, 2026-12-23): 0 while aligning,
+    /// then the share of the jump's route behind the ship. `None` outside a jump and while it is
+    /// not known: the game sends the distance left only, so the distance at the start of the jump
+    /// comes from [`JumpMemory`].
     pub progress: Option<f32>,
 }
 
-/// Remembers the time left at the start of a quantum jump. The game sends the time left and the
-/// distance left, never the whole jump, so the progress of a jump needs its first value. A link
-/// that joins a jump under way counts from there.
+/// Remembers the distance left at the start of a quantum jump. The game sends the time left and
+/// the distance left, never the whole jump, so the progress of a jump needs its first value. A
+/// link that joins a jump under way counts from there.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct JumpMemory {
-    start_eta: Option<f32>,
+    start_m: Option<f64>,
 }
 
 impl JumpMemory {
@@ -234,12 +235,12 @@ impl JumpMemory {
             .and_then(|v| v.quantum_travel.as_ref());
         match travel {
             Some(q) if q.state() == QuantumTravelState::Traveling => {
-                if let Some(eta) = q.eta_seconds.filter(|eta| eta.is_finite() && *eta > 0.0) {
+                if let Some(left) = q.remaining_distance_m.filter(|m| m.is_finite() && *m > 0.0) {
                     // A larger value than the first one would read as negative progress.
-                    self.start_eta = Some(self.start_eta.map_or(eta, |start| start.max(eta)));
+                    self.start_m = Some(self.start_m.map_or(left, |start| start.max(left)));
                 }
             }
-            _ => self.start_eta = None,
+            _ => self.start_m = None,
         }
     }
 
@@ -249,10 +250,11 @@ impl JumpMemory {
         match quantum.state {
             Some("ALIGNING") => Some(0.0),
             Some("TRAVELING") => {
-                let start = self.start_eta?;
-                Some(match quantum.eta_seconds.filter(|eta| eta.is_finite()) {
-                    Some(eta) => (1.0 - eta / start).clamp(0.0, 1.0),
-                    // The game clears the time left when the jump ends; the state follows later.
+                let start = self.start_m?;
+                Some(match quantum.distance_m.filter(|m| m.is_finite()) {
+                    #[allow(clippy::cast_possible_truncation)]
+                    Some(left) => (1.0 - left / start).clamp(0.0, 1.0) as f32,
+                    // The game clears the distance left when the jump ends; the state follows later.
                     None => 1.0,
                 })
             }

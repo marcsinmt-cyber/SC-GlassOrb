@@ -117,7 +117,7 @@ struct Shared {
     /// The details of the tracked contract. The game sends them once per revision and leaves them
     /// out of the other frames, so they are kept here while the player tracks the contract.
     contract: Option<ContractDetails>,
-    /// The time left at the start of the quantum jump under way, for the jump's progress.
+    /// The distance left at the start of the quantum jump under way, for the jump's progress.
     jump: JumpMemory,
 }
 

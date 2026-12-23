@@ -118,7 +118,7 @@ fn quantum_target_only_while_the_game_sends_one() {
 }
 
 #[test]
-fn a_jump_shows_its_progress_by_time_from_its_first_frame() {
+fn a_jump_shows_its_progress_by_distance_from_its_first_frame() {
     let mut jump = JumpMemory::default();
     let mut at = |seconds: f32| {
         let frame = demo_frame(seconds);
@@ -128,7 +128,7 @@ fn a_jump_shows_its_progress_by_time_from_its_first_frame() {
     assert_eq!(at(20.0), None, "no jump");
     assert_eq!(at(31.0), Some(0.0), "aligning");
     assert_eq!(at(35.0), Some(0.0), "the first frame of the jump is its start");
-    // The demo jump has 19 s left at 35 s and 10 s left at 44 s.
+    // The demo jump has 19 × 1.2 Gm left at 35 s and 10 × 1.2 Gm left at 44 s.
     let under_way = at(44.0).expect("under way");
     assert!((under_way - 9.0 / 19.0).abs() < 0.01, "{under_way}");
     assert_eq!(at(56.0), None, "cooling down");
@@ -142,13 +142,28 @@ fn a_jump_without_its_start_shows_no_progress_and_ends_full() {
     let mut jump = JumpMemory::default();
     jump.observe(&travelling);
     let mut cleared = travelling.clone();
-    vehicle(&mut cleared).quantum_travel.as_mut().unwrap().eta_seconds = None;
+    let travel = vehicle(&mut cleared).quantum_travel.as_mut().unwrap();
+    (travel.eta_seconds, travel.remaining_distance_m) = (None, None);
     jump.observe(&cleared);
     let progress = PanelState::from_frame(&cleared).with_jump(&jump).quantum.progress;
-    assert_eq!(progress, Some(1.0), "the game cleared the time left at the end of the jump");
+    assert_eq!(progress, Some(1.0), "the game cleared the distance left at the end of the jump");
 
     jump.observe(&demo_frame(20.0));
     assert_eq!(jump, JumpMemory::default(), "the next jump starts afresh");
+}
+
+#[test]
+fn a_jump_counts_the_route_not_the_clock() {
+    let mut start = demo_frame(35.0);
+    let mut later = demo_frame(44.0);
+    // As in the game: the time runs evenly, the ship has covered only a tenth of the route.
+    let first = vehicle(&mut start).quantum_travel.as_mut().unwrap().remaining_distance_m.unwrap();
+    vehicle(&mut later).quantum_travel.as_mut().unwrap().remaining_distance_m = Some(first * 0.9);
+    let mut jump = JumpMemory::default();
+    jump.observe(&start);
+    jump.observe(&later);
+    let progress = PanelState::from_frame(&later).with_jump(&jump).quantum.progress.unwrap();
+    assert!((progress - 0.1).abs() < 1e-4, "{progress}");
 }
 
 #[test]
