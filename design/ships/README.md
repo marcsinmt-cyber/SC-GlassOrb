@@ -67,7 +67,7 @@ For the Anvil ships the widths were measured at regular stations along the hull 
 compared with the chart by overlay; the outlines were then reduced to a few points per part.
 
 Drake ships (reference: Martin's Drake chart, 2026-12-24). Martin's standard for them is the reworked F8C Lightning; he
-approved the example, the Cutlass Black, on 2026-12-25. The ships on the chart have no names; they were named by comparing
+approved the example, the Cutlass Black, and all other shapes on 2026-12-25. The ships on the chart have no names; they were named by comparing
 their size with the official ship matrix. Not on the chart, so without a model: Cutter, Dragonfly, Mule, Kraken.
 Confirmed in game (Martin, 2026-12-25): the Marauder sends the maker "Drake Interplanetary" and a class name with
 "DRAK" and "Marauder". The other class names are still to check:

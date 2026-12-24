@@ -154,7 +154,9 @@ The theme (key `drake`, file `ui/src/lib/theme-drake.css`, own drawings in `ui/s
 
 Layout, controls and texts stay as in the RSI theme. Previews in project files `previews/drake-theme/` (4 to 7; 1 to 3 are the dropped first draft).
 
-**Martin's review (2026-12-24): "sehr gut"**, built into the app: on automatic a Drake ship gets the theme (manufacturer text contains "Drake" or the class name starts with `DRAK_`), and the picker offers it. The demo flight has a Drake ship as its third ship. The manufacturer text "Drake Interplanetary" and the class prefix `DRAK_` are assumed and to be checked in the game.
+**Martin's review (2026-12-24): "sehr gut"**, built into the app: on automatic a Drake ship gets the theme (manufacturer text contains "Drake" or the class name starts with `DRAK_`), and the picker offers it. The demo flight has a Drake ship as its third ship. Confirmed in the game by Martin (2026-12-25, in a Marauder): maker "Drake Interplanetary", class with "DRAK".
+
+**Picture tube (Martin, 2026-12-25):** "the central area would be cool if it looked like an old tube monitor". On every page the centre panel is an old picture tube: a housing with four screws and a glass whose edges bulge outwards, dark lines across the picture, a glow with a slight colour fringe around the words, light falling on the glass from above, and a pale band that rolls down about every nine seconds (not with "reduce motion"). What is drawn on the tube is light only: the heading tape has no glass of its own, NAV / SCM are boxes and the active one is filled. The picture itself is not bent: at 1920 × 720 bent text came out jagged and hard to read. Own drawing: `ui/src/lib/assets/drake/tube.svg`. Previews 8 to 10, review open.
 
 ## 8. Setup pages (draft, 2026-12-19)
 

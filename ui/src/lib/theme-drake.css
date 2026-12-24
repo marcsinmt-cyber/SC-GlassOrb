@@ -1,5 +1,6 @@
-/* SC GlassOrb theme "Drake": rough metal modules with grab handles and mustard paint lines, toggle switches instead of buttons, amber
-   screens with a fine vertical raster, backlit keys and a little desk fan.
+/* SC GlassOrb theme "Drake": rough metal modules with grab handles and mustard paint lines, toggle
+   switches instead of buttons, an old picture tube in the centre, amber screens with a fine vertical
+   raster, backlit keys and a little desk fan.
    Derived from Martin's nine in-game screenshots of a Drake cockpit and his words "very rough, very
    mechanical, levers instead of buttons" (2026-12-24). Own artwork that evokes the mood of that
    cockpit (own drawings in assets/drake and Fan.svelte); no game artwork is used.
@@ -266,19 +267,6 @@
   -webkit-mask: var(--slices);
   mask: var(--slices);
 }
-/* The heading tape is a lit glass strip. */
-:root[data-theme='drake'] .hdg svg {
-  --dim: #eef4f5;
-  --txt: #ffffff;
-  --acc: #ffffff;
-  --line: #0c0d0b;
-  --bg: #1d2328;
-  box-sizing: border-box;
-  background: var(--lcd);
-  border: 2px solid #0c0d0b;
-  border-radius: 6px;
-  box-shadow: inset 0 0 16px rgb(0 0 0 / 0.5), 0 0 0 1px var(--metal);
-}
 /* The ship stands in the shield ring like a white wire hologram. */
 :root[data-theme='drake'] .shieldbody svg {
   --raised: rgb(190 210 225 / 0.16);
@@ -287,26 +275,20 @@
 }
 
 /* ---- keys: black with orange words; lit = red-brown with a glowing rim. The state word of every
-   switch is such a key, and so are the NAV / SCM boxes and ON / OFF. */
+   switch is such a key, and so are ON / OFF. */
 :root[data-theme='drake'] .tile .bottom .state,
-:root[data-theme='drake'] .tile .half,
-:root[data-theme='drake'] .seg span {
+:root[data-theme='drake'] .tile .half {
   border: 2px solid #050504;
   border-radius: 7px;
   background: linear-gradient(#1b1510, #0d0a07);
   color: var(--dim);
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 -3px 5px rgb(0 0 0 / 0.6);
 }
-:root[data-theme='drake'] .tile.lit .bottom .state,
-:root[data-theme='drake'] .seg span.active {
+:root[data-theme='drake'] .tile.lit .bottom .state {
   border-color: #ffc3a0;
   background: radial-gradient(90% 90% at 50% 50%, #8a4426, #5c2a17);
   color: #fff0dd;
   box-shadow: 0 0 12px rgb(255 140 90 / 0.55), inset 0 0 9px rgb(255 175 130 / 0.75);
-}
-:root[data-theme='drake'] .seg span.spooling {
-  border-style: dashed;
-  border-color: var(--dim);
 }
 
 /* ---- control tiles: a plate with a mustard paint line, the name in white print, the state as a
@@ -596,4 +578,90 @@
 }
 :root[data-theme='drake'] main .key.wide .sub {
   letter-spacing: -0.05em;
+}
+
+/* ---- the centre is an old picture tube (Martin, 2026-12-25): a housing with a bulging glass, lines across
+   the picture, a glow around every word and a pale band that rolls down now and then. The housing lies
+   over the picture, so nothing shows outside the glass; it takes no taps. */
+:root[data-theme='drake'] .zone-centre > section {
+  overflow: hidden;
+  border: none;
+  border-radius: 12px;
+  padding: 29px 33px 30px;
+  background:
+    radial-gradient(75% 75% at 50% 48%, #4a3614, #38280e 65%, #2b1e0a);
+  box-shadow: 0 0 0 1px #080807;
+  text-shadow: 0 0 9px rgb(255 150 70 / 0.55), 1px 0 1px rgb(255 70 40 / 0.4), -1px 0 1px rgb(110 170 255 / 0.22);
+  /* The raster takes light away, so the picture itself is brighter. */
+  --txt: #fff1de;
+  --dim: #ffac7c;
+  --acc: #ffdcb4;
+}
+:root[data-theme='drake'] .zone-centre > section::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    url('./assets/drake/tube.svg') 0 0 / 100% 100% no-repeat,
+    repeating-linear-gradient(rgb(0 0 0 / 0.26) 0 1px, transparent 1px 3px);
+}
+:root[data-theme='drake'] .zone-centre > section::before {
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 150px;
+  background: linear-gradient(transparent, rgb(255 205 150 / 0.09) 70%, transparent);
+  transform: translateY(-150px);
+  animation: drake-roll 9s linear infinite;
+}
+@keyframes drake-roll {
+  60%, 100% {
+    transform: translateY(640px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme='drake'] .zone-centre > section::before {
+    animation: none;
+  }
+}
+/* On the tube, words that are filled bars keep their dark letters sharp. */
+:root[data-theme='drake'] .zone-centre h2,
+:root[data-theme='drake'] .zone-centre .value.warn,
+:root[data-theme='drake'] .zone-centre .value.crit {
+  text-shadow: none;
+}
+:root[data-theme='drake'] .zone-centre h2,
+:root[data-theme='drake'] .zone-centre .bar .fill {
+  box-shadow: 0 0 12px rgb(255 160 80 / 0.45);
+}
+/* The glass is narrower than the flat screen was: four digits of speed and six of altitude still fit. */
+:root[data-theme='drake'] .zone-centre .row1.fast .big {
+  font-size: 102px;
+}
+:root[data-theme='drake'] .zone-centre .row3 .stat .value {
+  letter-spacing: -0.07em;
+}
+/* What is drawn on the tube is light only: the heading tape without its own glass, NAV / SCM as boxes, the
+   active one filled. */
+:root[data-theme='drake'] .zone-centre .hdg svg {
+  --line: #c98a55;
+  --bg: #33240c;
+}
+:root[data-theme='drake'] .zone-centre .seg span {
+  border: 2px solid var(--line);
+  border-radius: 3px;
+  background: none;
+  color: var(--dim);
+}
+:root[data-theme='drake'] .zone-centre .seg span.active {
+  border-color: var(--acc);
+  background: var(--acc);
+  color: var(--acc-txt);
+  text-shadow: none;
+  box-shadow: 0 0 16px rgb(255 160 80 / 0.5);
+}
+:root[data-theme='drake'] .zone-centre .seg span.spooling {
+  border: 2px dashed var(--acc);
+  color: var(--acc);
 }
