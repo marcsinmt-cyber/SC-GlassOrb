@@ -66,6 +66,15 @@ names are still to check:
 For the Anvil ships the widths were measured at regular stations along the hull and the finished silhouettes were
 compared with the chart by overlay; the outlines were then reduced to a few points per part.
 
+Drake ships (reference: Martin's Drake chart, 2026-12-24). Martin's standard for them is the reworked F8C Lightning.
+The Cutlass Black is the example and in review; the others follow after his OK. Ships on the chart, named by comparing
+their size with the official ship matrix: Vulture, Clipper, Herald, Marauder, Golem, Buccaneer, Pitbull, Ironclad,
+Caterpillar, Corsair, Cutlass Black. Not on the chart: Cutter, Dragonfly, Mule, Kraken.
+
+| Ship | Telemetry name | Length | Name |
+|---|---|---|---|
+| Drake Cutlass Black | `DRAK_Cutlass_Black` | 37.5 m | to check in game |
+
 The app matches a model by the class name; a model also covers class names that contain all words of its id
 (`RSI_Aurora_CL` covers `RSI_Aurora_Mk1_CL`). At the same number of words the id whose words come first wins
 (`ANVL_Valkyrie_Liberator` is a Valkyrie). SETUP › CONNECTION › SHIP DATA shows the class name of the current ship.
@@ -80,5 +89,5 @@ The app matches a model by the class name; a model also covers class names that 
    `SHIP_SHADED_TOP=0` skips the shaded top view, `SHIP_SAVE_BLEND=1` also saves `<id>.blend`.
 3. `python export.py <out_dir>` (needs Pillow) writes the three masks per ship that the app uses to
    `ui/src/lib/ships/` (`<id>.fill.png`, `<id>.lines.png`, `<id>.outline.png`, 320 x 320, greyscale).
-   For the Anvil ships it drops edge lines that appear on one side only.
+   For the Anvil ships and the symmetric Drake ships it drops edge lines that appear on one side only.
    `ui/src/lib/ShieldDiagram.svelte` colours them with the theme: fill `--raised`, lines `--line`, outline `--dim`.

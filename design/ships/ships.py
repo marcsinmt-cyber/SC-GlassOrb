@@ -2,7 +2,7 @@
 
 Each ship is our own coarse blockout made from simple shapes (boxes, extruded outlines,
 cylinders) in this script. Proportions come from a top-view reference chart: judged by eye for the
-RSI ships, from widths measured along the hull for the Anvil ships (see README.md). No game meshes,
+RSI ships, from widths measured along the hull for the Anvil and Drake ships (see README.md). No game meshes,
 textures, markings or logos are used (Star Citizen Developer Terms: no game artwork).
 
 Coordinates: metres, +Y = nose, +X = right (starboard) seen from above, +Z = up.
@@ -779,6 +779,38 @@ def anvl_liberator(M):
 
 # Keys are the vehicle names the telemetry sends. Only RSI_Constellation_Mk5_Centaurus is confirmed
 # (Martin's recording, 2026-12-20); the others follow the same pattern and still need checking in game.
+def drak_cutlass_black(M):
+    """Drake Cutlass Black, 37.5 m. Narrow cockpit nose, stub wings right behind it with a long gun pod on each tip,
+    boxy cargo hull under an A-shaped upper deck with the turret at its point, a spine that runs out into a pointed
+    tail, and two big engine pods on arms far out at the rear."""
+    prism('nose', mirror_x([(0, 18.7), (0.7, 18.6), (1.5, 16.0), (1.6, 10.0), (0, 10.0)]), 2.0, 4.4, M['hull'], bevel=0.2, top_inset=0.1)
+    prism('canopy', mirror_x([(0, 17.6), (0.6, 17.4), (1.0, 15.6), (1.0, 11.0), (0, 11.0)]), 4.4, 5.2, M['glass'], bevel=0.1, top_inset=0.2)
+    prism('hull', mirror_x([(0, 10.4), (1.7, 10.4), (3.5, 8.2), (5.3, 4.4), (5.3, -15.6), (3.1, -15.6), (3.1, -13.8), (0, -13.8)]),
+          0.0, 4.0, M['hull'], bevel=0.25)
+    prism('deck', mirror_x([(0, 6.4), (1.5, 6.0), (2.3, 4.0), (5.0, -7.2), (0, -7.2)]), 4.0, 5.0, M['dark'], bevel=0.15)
+    prism('spine', mirror_x([(0, 1.8), (1.0, 1.8), (1.6, 0.4), (1.6, -16.6), (0.8, -18.7), (0, -18.7)]), 4.2, 6.0, M['hull'], bevel=0.2)
+    cyl('turret', (0, 4.0, 5.2), 1.5, 1.6, M['dark'], axis='Z')
+
+    def side(s, n):
+        box(f'turretgun_{n}', (s * 0.55, 6.2, 5.6), (0.3, 2.2, 0.3), M['nozzle'], bevel=0.0)
+        plate(f'wing_{n}', [(s * 1.0, 14.8), (s * 9.4, 13.3), (s * 9.4, 9.6), (s * 3.4, 8.2), (s * 1.0, 8.2)], 2.6, 3.2, M['hull'], bevel=0.1)
+        plate(f'flap_{n}', [(s * 2.8, 12.2), (s * 9.3, 12.2), (s * 9.3, 10.4), (s * 2.8, 10.4)], 3.2, 3.6, M['dark'], bevel=0.05)
+        plate(f'tip_{n}', [(s * 9.2, 13.6), (s * 10.0, 13.6), (s * 10.5, 12.4), (s * 10.3, 9.2), (s * 9.5, 9.2)], 1.6, 4.4, M['dark'], bevel=0.1)
+        box(f'gun_{n}', (s * 9.65, 15.6, 2.4), (0.45, 5.2, 0.45), M['nozzle'], bevel=0.0)
+        box(f'skid_{n}', (s * 9.95, 8.4, 2.4), (0.45, 2.0, 0.45), M['nozzle'], bevel=0.0)
+        plate(f'bay_{n}', [(s * 2.0, -8.2), (s * 4.8, -8.2), (s * 4.8, -13.2), (s * 2.0, -13.2)], 4.0, 4.6, M['dark'], bevel=0.1)
+        # engine arm: a block beside the hull and the pivot that carries the pod
+        plate(f'arm_{n}', [(s * 5.9, -5.7), (s * 8.6, -5.7), (s * 8.6, -11.6), (s * 7.6, -12.8), (s * 5.9, -12.8)], 1.4, 3.6, M['dark'], bevel=0.15)
+        box(f'pivot_{n}', (s * 7.2, -9.2, 2.4), (4.2, 1.8, 1.4), M['nozzle'], bevel=0.1)
+        plate(f'pod_{n}', [(s * 10.0, -3.5), (s * 12.4, -3.5), (s * 13.2, -4.8), (s * 13.5, -8.4), (s * 12.7, -12.9), (s * 9.5, -12.9),
+                           (s * 9.0, -10.6), (s * 9.0, -4.9)], 0.6, 4.4, M['hull'], bevel=0.25)
+        plate(f'cowl_{n}', [(s * 11.2, -5.8), (s * 12.4, -7.8), (s * 12.0, -12.0), (s * 10.4, -12.0), (s * 10.0, -7.8)], 4.4, 5.2, M['dark'], bevel=0.1)
+        box(f'nozzle_{n}', (s * 11.1, -14.5, 2.5), (3.1, 3.2, 3.0), M['nozzle'], bevel=0.15)
+        box(f'ring_{n}', (s * 11.1, -14.4, 2.5), (3.5, 0.7, 3.4), M['dark'], bevel=0.05)
+    sides(side)
+    return {'length': 37.5, 'span': 27.0}
+
+
 SHIPS = {
     'RSI_Constellation_Mk5_Centaurus': rsi_constellation_mk5_centaurus,
     'RSI_Polaris': rsi_polaris,
@@ -812,6 +844,7 @@ SHIPS = {
     'ANVL_Crucible': anvl_crucible,
     'ANVL_Carrack': anvl_carrack,
     'ANVL_Liberator': anvl_liberator,
+    'DRAK_Cutlass_Black': drak_cutlass_black,
 }
 
 
