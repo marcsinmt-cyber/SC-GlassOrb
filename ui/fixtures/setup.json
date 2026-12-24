@@ -1,0 +1,432 @@
+{
+ "state": {
+  "conn": {
+   "state": "live",
+   "source": "game",
+   "rateHz": 20.0,
+   "silentSecs": null,
+   "detail": ""
+  },
+  "panel": {
+   "ship": {
+    "name": "GlassOrb Demo Ship",
+    "manufacturer": "Simulator",
+    "className": "SIM_DemoShip"
+   },
+   "crew": {
+    "role": "PILOT",
+    "locomotion": "SEATED",
+    "location": "Demo Field"
+   },
+   "place": {
+    "path": [
+     "Simulator System",
+     "Demo Planet",
+     "Demo Field"
+    ],
+    "jurisdiction": "Demo Authority",
+    "armistice": false
+   },
+   "controls": {
+    "gear": {
+     "text": "UP",
+     "on": false,
+     "switchable": true
+    },
+    "vtol": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "lights": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "coupled": {
+     "text": "ON",
+     "on": true,
+     "switchable": false
+    },
+    "gSafe": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "esp": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "speedLimiter": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "gravityComp": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "proxAssist": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    },
+    "power": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "engines": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "shields": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "weapons": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "gimbals": {
+     "text": "LOCK",
+     "on": true,
+     "switchable": true
+    },
+    "pip": {
+     "text": "LEAD",
+     "on": false,
+     "switchable": true
+    },
+    "stagger": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "navMode": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "scmMode": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "quantumNav": {
+     "text": "ON",
+     "on": true,
+     "switchable": true
+    },
+    "starmap": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    },
+    "atcRequest": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    },
+    "loadingArea": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    },
+    "dockingRequest": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    },
+    "doors": {
+     "text": "CLOSED",
+     "on": false,
+     "switchable": true
+    },
+    "doorLock": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    },
+    "miningMode": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "scanMode": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "salvageMode": {
+     "text": "OFF",
+     "on": false,
+     "switchable": true
+    },
+    "seatPress": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    },
+    "playerPress": {
+     "text": "TAP",
+     "on": false,
+     "switchable": true
+    }
+   },
+   "flight": {
+    "speed": 310.0,
+    "masterMode": "NAV",
+    "modeReady": true,
+    "gForce": 1.1950521,
+    "verticalSpeed": 0.0,
+    "heading": null,
+    "altitude": null,
+    "radarAltitude": null,
+    "atmosphere": 0.0,
+    "boost": {
+     "reserves": 1.0,
+     "engaged": false,
+     "critical": false
+    },
+    "hydrogen": 0.8755556,
+    "quantumFuel": 0.82,
+    "landed": false
+   },
+   "shields": {
+    "powered": false,
+    "level": 0.0,
+    "faces": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "hull": 1.0,
+   "quantum": {
+    "state": "TRAVELING",
+    "spool": 1.0,
+    "calibration": 1.0,
+    "destination": "Demo Station Alpha",
+    "etaSeconds": 14.0,
+    "distanceM": 16800000000.0,
+    "progress": 0.3
+   },
+   "defence": {
+    "decoy": 24,
+    "noise": 18
+   },
+   "lamps": [
+    {
+     "code": "PWR",
+     "level": "nominal",
+     "flashing": false
+    },
+    {
+     "code": "WPN",
+     "level": "off",
+     "flashing": false
+    },
+    {
+     "code": "THR",
+     "level": "major",
+     "flashing": false
+    },
+    {
+     "code": "SHLD",
+     "level": "off",
+     "flashing": false
+    },
+    {
+     "code": "COOL",
+     "level": "nominal",
+     "flashing": false
+    },
+    {
+     "code": "QDRV",
+     "level": "nominal",
+     "flashing": false
+    },
+    {
+     "code": "RADR",
+     "level": "nominal",
+     "flashing": false
+    },
+    {
+     "code": "PROX",
+     "level": "nominal",
+     "flashing": false
+    },
+    {
+     "code": "HIT",
+     "level": "nominal",
+     "flashing": false
+    },
+    {
+     "code": "MISL",
+     "level": "nominal",
+     "flashing": false
+    }
+   ],
+   "player": {
+    "name": "Simulator",
+    "vitals": {
+     "health": 1.0,
+     "oxygen": 0.98,
+     "hunger": 0.71760005,
+     "thirst": 0.6364,
+     "bodyTemp": 37.0,
+     "heartRate": 86.0,
+     "gravity": 1.0,
+     "pressure": 1.0,
+     "intoxication": 0
+    },
+    "environment": {
+     "externalTemp": 21.0,
+     "radiation": 0.0,
+     "breathable": true
+    },
+    "balance": 184250,
+    "crimeStat": 0,
+    "contract": {
+     "title": "Demo delivery to Demo Field",
+     "giver": "Demo Authority",
+     "objective": "Deliver 2/3 boxes to Demo Field",
+     "completed": 1,
+     "total": 3,
+     "endsAtMs": null
+    }
+   }
+  },
+  "actions": {
+   "status": "on",
+   "tappable": [
+    "gear",
+    "vtol",
+    "lights",
+    "coupled",
+    "gSafe",
+    "esp",
+    "speedLimiter",
+    "gravityComp",
+    "proxOn",
+    "proxOff",
+    "power",
+    "engines",
+    "shields",
+    "weapons",
+    "gimbals",
+    "pip",
+    "stagger",
+    "quantumEngage",
+    "navMode",
+    "scmMode",
+    "quantumNav",
+    "starmap",
+    "atcRequest",
+    "loadingArea",
+    "dockingRequest",
+    "doors",
+    "doorLock",
+    "miningMode",
+    "laserType",
+    "module1",
+    "module2",
+    "module3",
+    "jettison",
+    "scanMode",
+    "radarPing",
+    "focusDown",
+    "focusUp",
+    "salvageMode",
+    "salvageGimbal",
+    "salvageResetGimbal",
+    "salvageFocusLeft",
+    "salvageFocusAll",
+    "salvageFocusRight",
+    "fracture",
+    "disintegrate",
+    "salvageModifier",
+    "spacingDown",
+    "spacingUp",
+    "spacingAxis",
+    "mobiglas",
+    "helmet",
+    "flashlight",
+    "inventory",
+    "visorWipe",
+    "emoteAgree",
+    "emoteAngry",
+    "emoteAtEase",
+    "emoteAttention",
+    "emoteBlah",
+    "emoteBored",
+    "emoteBow",
+    "emoteBurp",
+    "emoteCheer",
+    "emoteChicken",
+    "emoteClap",
+    "emoteCome",
+    "emoteCry",
+    "emoteDance",
+    "emoteDisagree",
+    "emoteFailure",
+    "emoteFlex",
+    "emoteFlirt",
+    "emoteGasp",
+    "emoteGloat",
+    "emoteGreet",
+    "emoteLaugh",
+    "emoteLaunch",
+    "emotePoint",
+    "emoteRude",
+    "emoteSalute",
+    "emoteSit",
+    "emoteSleep",
+    "emoteSmell",
+    "emoteTaunt",
+    "emoteThreaten",
+    "emoteWait",
+    "emoteWave",
+    "emoteWhistle"
+   ]
+  }
+ },
+ "settings": {
+  "source": "game",
+  "port": 2942,
+  "replayPath": "C:\\Users\\Pilot\\Captures\\sample-flight.sctcap",
+  "theme": "auto",
+  "screen": "DISPLAY2"
+ },
+ "info": {
+  "version": null,
+  "commit": "a1b2c3d",
+  "buildDate": "2026-12-24",
+  "sdk": "sc-5.0.4",
+  "hasPassphrase": true,
+  "panelVisible": true,
+  "screens": [
+   {
+    "name": "DISPLAY1",
+    "label": "Display 1 · 3440 × 1440"
+   },
+   {
+    "name": "DISPLAY2",
+    "label": "Display 2 · 1920 × 720"
+   }
+  ],
+  "replay": {
+   "frames": 1080,
+   "seconds": 54,
+   "ship": "Sample ship"
+  },
+  "replayError": null
+ }
+}

@@ -1,8 +1,10 @@
+<img src="design/logo/svg/icon-large.svg" width="96" height="96" alt="SC GlassOrb app icon: an orb with a spaceship in orbit">
+
 # SC GlassOrb
 
 A free, unofficial touch cockpit for Star Citizen. SC GlassOrb shows live ship and player data and offers cockpit controls on a touchscreen next to the gaming PC, and later on iPad and Android tablets. It uses the Telemetry API that Cloud Imperium Games released with Star Citizen 5.0.
 
-> **Status:** version 0.1.0 is prepared and waits for the acceptance; the touch test passed on 2026-12-22. It has a panel window that never takes the focus, a settings window, a simulator mode and six pages (Flight, Quantum, Landing, Mining, Salvage, On foot) with live data and tap actions. No version has been released yet. How to install and run it: [apps/desktop/README.md](apps/desktop/README.md).
+> **Status:** version 0.1.0 is prepared and waits for the acceptance; the touch test passed on 2026-12-22. It has a panel window that never takes the focus, settings on the panel and in a window, a simulator mode and six pages (Flight, Quantum, Landing, Mining, Salvage, On foot) with live data and tap actions. No version has been released yet. How to install and run it: [apps/desktop/README.md](apps/desktop/README.md).
 
 ## What it will do
 
@@ -38,7 +40,7 @@ docs/research/     research notes on the Telemetry API and StarDeck
 docs/backlog/      IDEAS.md (idea list) and BUGS.md (bug list)
 docs/releases/     scope of each version, how to release (RELEASING.md)
 scripts/          check-version.mjs: all files name the same version
-design/            mockup generator for the UI concept
+design/            mockup generator for the UI concept, app logo, ship models, suit figure
 CHANGELOG.md       all changes per version
 WHATS_NEW.md       short overview of the latest version
 ```

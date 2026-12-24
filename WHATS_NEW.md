@@ -10,7 +10,9 @@ The first version: live data from Star Citizen on a touch panel, and cockpit con
   Shields, power and the lamp row are on every ship page.
 - ON FOOT shows your vitals around a pilot in a flight suit, the location, credits and the
   tracked contract, with personal controls and all 34 emotes.
-- The shield ring shows a top view of your ship for 15 RSI ships.
+- The shield ring shows a top view of your ship for 15 RSI and 17 Anvil ships.
+- Anvil ships get their own look. SETUP › THEME: automatic by ship, or choose one.
+- SETUP opens the settings right on the panel, no mouse or keyboard needed.
 - One tap on a control sends one action to the game; the tile then shows what the game
   reports. Switch this off under "Actions" to make the panel display only.
 - JETTISON CARGO needs a 2-second hold, so it cannot be sent by accident.

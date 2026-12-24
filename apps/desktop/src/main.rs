@@ -1,8 +1,9 @@
 //! SC GlassOrb: the Windows app around the hub core.
 //!
 //! Two windows: the **panel** (borderless, 1920 × 720, never takes the focus, so a tap leaves the
-//! keyboard and stick with the game) and the **settings** window (an ordinary window, because the
-//! panel never takes the keyboard). A tray icon reaches both and quits the app.
+//! keyboard and stick with the game; its SETUP page has the settings for the finger) and the
+//! **settings** window (an ordinary window with the same settings, for typing and for the time
+//! the panel is hidden). A tray icon reaches both and quits the app.
 //!
 //! A game action is sent in one place only: the `tap_control` command, which the panel calls
 //! when the player taps a control. It hands the tap to the action gateway of the hub core.
@@ -35,6 +36,8 @@ const PANEL_W: u32 = 1920;
 const PANEL_H: u32 = 720;
 /// How often the windows get the state. The game sends about 20 frames per second.
 const PUSH_INTERVAL: Duration = Duration::from_millis(50);
+/// How long quitting waits for the connection to end.
+const QUIT_WAIT: Duration = Duration::from_secs(2);
 /// The SDK tag the app is built against (see `Cargo.toml` of the workspace).
 const SDK_TAG: &str = "sc-5.0.4";
 
@@ -270,6 +273,13 @@ async fn get_info(handle: AppHandle, app: Shared<'_>) -> Result<AppInfo, ()> {
     })
 }
 
+/// Tells both windows that the settings, the stored passphrase or the recording changed, so the
+/// SETUP page and the settings window show the same.
+fn announce_settings(handle: &AppHandle, app: &App) {
+    let settings = lock(&app.settings).clone();
+    let _ = handle.emit("settings", settings);
+}
+
 /// Saves the settings and applies them: screen, always on top and the data source.
 #[tauri::command]
 async fn apply_settings(handle: AppHandle, app: Shared<'_>, settings: Settings) -> Result<(), String> {
@@ -277,6 +287,8 @@ async fn apply_settings(handle: AppHandle, app: Shared<'_>, settings: Settings) 
     // First of all, so that switching "send actions to the game" off holds whatever follows.
     app.link.set_sending(settings.send_actions);
     settings.save(&app.settings_path)?;
+    // At once, so the panel follows the theme without waiting for the data source.
+    announce_settings(&handle, &app);
 
     if let Some(panel) = handle.get_webview_window("panel") {
         if previous.screen != settings.screen || previous.always_on_top != settings.always_on_top {
@@ -285,6 +297,7 @@ async fn apply_settings(handle: AppHandle, app: Shared<'_>, settings: Settings) 
     }
     if previous.replay_path != settings.replay_path {
         inspect_replay(&app).await;
+        announce_settings(&handle, &app);
     }
     let source_changed = previous.source != settings.source
         || previous.port != settings.port
@@ -304,21 +317,26 @@ async fn reconnect(app: Shared<'_>) -> Result<(), String> {
 
 /// Takes the passphrase from the clipboard into the Windows Credential Manager.
 #[tauri::command]
-async fn paste_passphrase() -> Result<(), String> {
+async fn paste_passphrase(handle: AppHandle, app: Shared<'_>) -> Result<(), String> {
     let text = arboard::Clipboard::new()
         .and_then(|mut clipboard| clipboard.get_text())
         .map_err(|_| "The clipboard holds no text. Copy the passphrase in the game options first.".to_owned())?;
-    passphrase::set(&text)
+    passphrase::set(&text)?;
+    announce_settings(&handle, &app);
+    Ok(())
 }
 
 #[tauri::command]
-async fn set_passphrase(passphrase: String) -> Result<(), String> {
-    passphrase::set(&passphrase)
+async fn set_passphrase(handle: AppHandle, app: Shared<'_>, passphrase: String) -> Result<(), String> {
+    passphrase::set(&passphrase)?;
+    announce_settings(&handle, &app);
+    Ok(())
 }
 
 #[tauri::command]
-async fn clear_passphrase(app: Shared<'_>) -> Result<(), String> {
+async fn clear_passphrase(handle: AppHandle, app: Shared<'_>) -> Result<(), String> {
     passphrase::clear()?;
+    announce_settings(&handle, &app);
     if lock(&app.settings).source == SourceKind::Game {
         app.link.stop().await;
     }
@@ -331,7 +349,7 @@ async fn set_panel_visible(handle: AppHandle, visible: bool) -> Result<(), ()> {
     Ok(())
 }
 
-/// The SETUP button of the panel.
+/// SETTINGS WINDOW on the panel's SETUP page.
 #[tauri::command]
 async fn open_settings(handle: AppHandle) -> Result<(), ()> {
     show_settings(&handle);
@@ -339,13 +357,35 @@ async fn open_settings(handle: AppHandle) -> Result<(), ()> {
 }
 
 #[tauri::command]
-async fn quit(handle: AppHandle, app: Shared<'_>) -> Result<(), ()> {
-    app.link.stop().await;
-    handle.exit(0);
+async fn quit(handle: AppHandle) -> Result<(), ()> {
+    end_app(&handle).await;
     Ok(())
 }
 
+/// Ends the app: the connection first, then everything. A connection that does not end in time
+/// must not keep the app open.
+async fn end_app(handle: &AppHandle) {
+    let _ = tokio::time::timeout(QUIT_WAIT, handle.state::<Arc<App>>().link.stop()).await;
+    handle.exit(0);
+}
+
 // ---------------------------------------------------------------- start
+
+/// The app icon in the size Windows shows in the tray (16 px at 100 % scaling). `icon.ico` has an
+/// own drawing for the small sizes; the window icon (32 px and up) would be shrunk and get blurry.
+#[cfg(windows)]
+fn tray_icon() -> Option<tauri::image::Image<'static>> {
+    use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSMICON};
+
+    // SAFETY: a plain query without pointers; 0 means failure.
+    let size = u32::try_from(unsafe { GetSystemMetrics(SM_CXSMICON) }).ok().filter(|size| *size > 0)?;
+    tauri::image::Image::from_icon_resource(tauri::utils::platform::WINDOWS_APP_ICON_RESOURCE_ID, size, size).ok()
+}
+
+#[cfg(not(windows))]
+fn tray_icon() -> Option<tauri::image::Image<'static>> {
+    None
+}
 
 fn build_tray(handle: &AppHandle) -> tauri::Result<()> {
     let settings = MenuItem::with_id(handle, "settings", "Settings…", true, None::<&str>)?;
@@ -362,15 +402,12 @@ fn build_tray(handle: &AppHandle) -> tauri::Result<()> {
             "hide" => set_panel_shown(handle, false),
             "quit" => {
                 let handle = handle.clone();
-                tauri::async_runtime::spawn(async move {
-                    handle.state::<Arc<App>>().link.stop().await;
-                    handle.exit(0);
-                });
+                tauri::async_runtime::spawn(async move { end_app(&handle).await });
             }
             _ => {}
         });
-    if let Some(icon) = handle.default_window_icon() {
-        tray = tray.icon(icon.clone());
+    if let Some(icon) = tray_icon().or_else(|| handle.default_window_icon().cloned()) {
+        tray = tray.icon(icon);
     }
     tray.build(handle)?;
     Ok(())

@@ -31,20 +31,25 @@ function words(name: string): string[] {
 /**
  * The model id for a class name, or null. An exact match wins. Otherwise a model matches when every
  * word of its id appears in the class name, so `RSI_Aurora_CL` also covers `RSI_Aurora_Mk1_CL`;
- * of several matches the one with the most words wins. Only the Centaurus name is confirmed from a
- * recording so far; the other ids follow the same pattern.
+ * of several matches the one with the most words wins, and at the same number of words the one whose
+ * words come first (`ANVL_Valkyrie_Liberator` is a Valkyrie, not a Liberator). Only the Centaurus name
+ * is confirmed from a recording so far; the other ids follow the same pattern.
  */
 export function matchModel(className: string | null | undefined, ids: string[]): string | null {
   if (!className) return null;
   if (ids.includes(className)) return className;
-  const have = new Set(words(className));
+  const have = words(className);
   let best: string | null = null;
   let bestWords = 0;
+  let bestPlace = 0;
   for (const id of ids) {
-    const need = words(id);
-    if (need.length > bestWords && need.every((word) => have.has(word))) {
+    const places = words(id).map((word) => have.indexOf(word));
+    if (places.length === 0 || places.includes(-1)) continue;
+    const place = places.reduce((sum, at) => sum + at, 0);
+    if (places.length > bestWords || (places.length === bestWords && place < bestPlace)) {
       best = id;
-      bestWords = need.length;
+      bestWords = places.length;
+      bestPlace = place;
     }
   }
   return best;

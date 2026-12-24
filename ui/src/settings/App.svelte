@@ -1,15 +1,16 @@
 <script lang="ts">
-  // The settings window: an ordinary window for mouse and keyboard (scope R1), because the
-  // panel never takes the keyboard. Every change is applied at once.
+  // The settings window: an ordinary window for mouse and keyboard, because the panel never takes
+  // the keyboard. The SETUP page of the panel edits the same settings. Every change applies at once.
   import { onMount } from 'svelte';
   import whatsNew from '../../../WHATS_NEW.md?raw';
   import Mark from '../lib/Mark.svelte';
   import {
-    DEFAULT_SETTINGS, IDLE, applySettings, clearPassphrase, getInfo, getSettings, pastePassphrase,
-    pickRecording, quitApp, reconnect, setPanelVisible, setPassphrase, watchState,
+    DEFAULT_SETTINGS, IDLE, applySettings, clearPassphrase, getInfo, pastePassphrase,
+    pickRecording, quitApp, reconnect, setPanelVisible, setPassphrase, watchSettings, watchState,
   } from '../lib/backend';
   import { minutes, versionLabel } from '../lib/format';
   import { modelFor } from '../lib/shipModels';
+  import { shipTheme, themeLabel, THEMES } from '../lib/theme';
   import type { AppInfo, Conn, LinkState, Settings } from '../lib/types';
 
   let settings: Settings = $state({ ...DEFAULT_SETTINGS });
@@ -88,10 +89,16 @@
 
   onMount(() => {
     let stop = () => {};
-    getSettings().then((s) => (settings = s));
-    refresh();
+    let stopSettings = () => {};
+    watchSettings((s) => {
+      settings = s;
+      void refresh();
+    }).then((s) => (stopSettings = s));
     watchState((state) => (link = state)).then((s) => (stop = s));
-    return () => stop();
+    return () => {
+      stop();
+      stopSettings();
+    };
   });
 </script>
 
@@ -145,7 +152,8 @@
       {#if ship}
         <p class="note">
           Ship class: <span class="mono">{ship.className || '–'}</span> · shield picture:
-          {shipModel ? 'own ship model' : 'generic shape (no model for this ship)'}
+          {shipModel ? 'own ship model' : 'generic shape (no model for this ship)'} · manufacturer:
+          {ship.manufacturer || '–'} · theme on automatic: {themeLabel(shipTheme(ship))}
         </p>
       {/if}
     </section>
@@ -169,7 +177,7 @@
       {/if}
       <label class="choice">
         <input type="radio" name="sim" checked={settings.source === 'demo' || (settings.source === 'game' && !settings.replayPath)} onchange={() => { settings.source = 'demo'; apply(); }} />
-        <span class="main">Built-in demo flight</span><span class="sub">invented data, 90 s loop</span>
+        <span class="main">Built-in demo flight</span><span class="sub">invented data, three ships in turn</span>
       </label>
       <div class="row">
         <label class="choice">
@@ -191,6 +199,15 @@
           <option value={null}>Automatic (a 1920 × 720 screen if there is one)</option>
           {#each info?.screens ?? [] as screen (screen.name)}
             <option value={screen.name}>{screen.label}</option>
+          {/each}
+        </select>
+      </label>
+      <label class="field">
+        <span class="lab">THEME</span>
+        <select bind:value={settings.theme} onchange={apply}>
+          <option value="auto">Automatic by ship manufacturer</option>
+          {#each THEMES as theme (theme.id)}
+            <option value={theme.id}>{theme.label}</option>
           {/each}
         </select>
       </label>

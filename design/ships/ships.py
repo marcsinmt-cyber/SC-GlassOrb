@@ -1,9 +1,9 @@
 """SC GlassOrb - greybox ship models for the shield overview (idea I-023).
 
 Each ship is our own coarse blockout made from simple shapes (boxes, extruded outlines,
-cylinders) in this script. Proportions were judged by eye from a top-view reference chart;
-nothing was traced, extracted or copied, and no game meshes, textures, markings or logos are used
-(Star Citizen Developer Terms: no game artwork).
+cylinders) in this script. Proportions come from a top-view reference chart: judged by eye for the
+RSI ships, from widths measured along the hull for the Anvil ships (see README.md). No game meshes,
+textures, markings or logos are used (Star Citizen Developer Terms: no game artwork).
 
 Coordinates: metres, +Y = nose, +X = right (starboard) seen from above, +Z = up.
 
@@ -431,6 +431,343 @@ def rsi_perseus(M):
     return {'length': 100.0, 'span': 56.3}
 
 
+def anvl_hornet_f7c_mk2(M):
+    """Anvil F7C Hornet Mk II, 22.5 m. Narrow cockpit nose, compact body with a round dorsal ring,
+    wings with a swept leading edge and a straight trailing edge, a gun on each wing,
+    small swept fins behind the wings, twin tail booms with outward-canted fins around the engines."""
+    prism('nose', mirror_x([(0, 11.25), (0.6, 11.0), (0.8, 10.2), (1.25, 9.8), (1.5, 8.6), (1.6, 6.4), (0, 6.4)]),
+          0.5, 1.9, M['hull'], bevel=0.12, top_inset=0.15, ridge=2.3)
+    prism('canopy', mirror_x([(0, 10.0), (0.8, 9.6), (1.1, 8.4), (1.1, 6.8), (0, 6.5)]), 1.7, 2.7, M['glass'], bevel=0.1, top_inset=0.3, ridge=3.0)
+    prism('body', mirror_x([(0, 6.6), (2.4, 6.2), (3.0, 5.8), (3.15, 3.6), (3.6, 2.6), (3.6, -1.6), (2.6, -3.8), (1.6, -4.4), (0, -4.4)]),
+          0.0, 2.0, M['hull'], bevel=0.2, top_inset=0.1, ridge=2.4)
+    # round dorsal ring with a low dome in it
+    cyl('ring', (0, 0.4, 2.35), 2.2, 0.5, M['dark'], axis='Z', verts=32, bevel=0.05)
+    cyl('ring_inner', (0, 0.4, 2.5), 1.6, 0.5, M['hull'], axis='Z', verts=32, bevel=0.05)
+    sphere('dome', (0, 0.4, 2.7), 1.0, M['dark'], squash=0.45)
+    # engine block between the booms, joined to them by a cross piece at the rear
+    prism('engines', mirror_x([(0, -4.4), (1.6, -4.4), (1.6, -8.0), (2.4, -8.2), (2.4, -9.3), (0, -9.3)]), 0.2, 1.8, M['dark'], bevel=0.15, ridge=2.0)
+
+    def side(s, n):
+        # wing: swept leading edge, straight trailing edge, drooping towards the tip (anhedral);
+        # it is rotated about the hull's centre line, so it starts higher to meet the body at its root
+        w = plate(f'wing_{n}', [(s * 3.4, 2.6), (s * 11.25, -0.3), (s * 11.35, -1.45), (s * 3.4, -1.5)], 1.6, 2.0, M['hull'], bevel=0.1)
+        w.rotation_euler = (0, math.radians(s * 12), 0)
+        # wing gun under the wing, its barrel reaching forward past the leading edge
+        box(f'gun_{n}', (s * 8.0, -0.2, -0.4), (0.6, 2.4, 0.5), M['dark'], bevel=0.06)
+        cyl(f'barrel_{n}', (s * 8.0, 2.7, -0.4), 0.18, 3.6, M['nozzle'], verts=10)
+        # small swept fin behind the wing
+        plate(f'strake_{n}', [(s * 3.4, -0.6), (s * 6.0, -1.6), (s * 6.9, -2.2), (s * 6.9, -3.5), (s * 6.2, -3.5), (s * 4.6, -2.8), (s * 3.4, -2.8)],
+              0.7, 1.0, M['hull'], bevel=0.08)
+        # tail boom, flared at the end, with an outward-canted fin
+        plate(f'boom_{n}', [(s * 2.6, -2.0), (s * 3.5, -2.2), (s * 3.7, -8.5), (s * 4.3, -10.2), (s * 4.0, -11.25), (s * 3.5, -11.2), (s * 2.8, -9.8), (s * 2.3, -9.2), (s * 2.3, -3.8)],
+              0.3, 1.9, M['hull'], bevel=0.12)
+        box(f'tailfin_{n}', (s * 3.9, -9.9, 2.9), (0.25, 2.6, 2.4), M['hull'], bevel=0.06, rot=(0, s * 28, 0))
+        cyl(f'engine_{n}', (s * 0.8, -9.35, 1.0), 0.6, 0.6, M['nozzle'])
+    sides(side)
+    return {'length': 22.5, 'span': 22.2}
+
+
+def anvl_hornet_f7cm(M):
+    """Anvil F7C-M Super Hornet, 25.5 m. Hornet layout, stretched: long two-seat canopy, intakes beside the
+    cockpit, round dorsal ring, swept wings with a small fin behind each tip, long open tail booms."""
+    prism('nose', mirror_x([(0, 12.75), (0.9, 12.6), (1.1, 11.6), (1.9, 10.5), (1.9, 9.2), (2.2, 8.1), (1.7, 7.0), (0, 7.0)]),
+          0.5, 2.0, M['hull'], bevel=0.12, top_inset=0.15, ridge=2.4)
+    prism('canopy', mirror_x([(0, 11.8), (1.0, 11.3), (1.4, 9.8), (1.4, 7.6), (0, 7.3)]), 1.8, 2.9, M['glass'], bevel=0.1, top_inset=0.3, ridge=3.2)
+    prism('body', mirror_x([(0, 7.2), (1.8, 7.0), (4.2, 5.9), (4.5, 4.6), (3.9, 3.5), (4.9, 2.3), (3.6, -2.3), (2.6, -4.2), (1.5, -5.0), (0, -5.0)]),
+          0.0, 2.1, M['hull'], bevel=0.2, top_inset=0.1, ridge=2.5)
+    cyl('ring', (0, -0.4, 2.45), 2.4, 0.5, M['dark'], axis='Z', verts=32, bevel=0.05)
+    cyl('ring_inner', (0, -0.4, 2.6), 1.8, 0.5, M['hull'], axis='Z', verts=32, bevel=0.05)
+    sphere('dome', (0, -0.4, 2.8), 1.1, M['dark'], squash=0.45)
+    prism('engines', mirror_x([(0, -5.0), (1.5, -5.0), (1.5, -7.4), (1.1, -7.8), (0, -7.8)]), 0.2, 1.8, M['dark'], bevel=0.15, ridge=2.0)
+    box('crossbar', (0, -9.2, 1.0), (5.6, 0.7, 0.6), M['hull'], bevel=0.08)
+
+    def side(s, n):
+        w = plate(f'wing_{n}', [(s * 3.6, 2.4), (s * 10.5, 0.0), (s * 11.9, -1.0), (s * 11.9, -1.7), (s * 3.6, -1.9)], 1.6, 2.0, M['hull'], bevel=0.1)
+        w.rotation_euler = (0, math.radians(s * 10), 0)
+        plate(f'tipfin_{n}', [(s * 6.4, -1.4), (s * 7.6, -1.4), (s * 7.6, -2.8), (s * 6.4, -2.4)], 0.5, 0.8, M['dark'], bevel=0.06)
+        plate(f'boom_{n}', [(s * 2.4, -2.6), (s * 3.5, -2.3), (s * 3.6, -5.8), (s * 3.9, -11.6), (s * 3.7, -12.75), (s * 3.4, -12.75), (s * 2.9, -10.5), (s * 2.4, -7.0)],
+              0.3, 1.9, M['hull'], bevel=0.12)
+        box(f'tailfin_{n}', (s * 3.3, -11.0, 2.9), (0.25, 2.8, 2.4), M['hull'], bevel=0.06, rot=(0, s * 20, 0))
+        cyl(f'engine_{n}', (s * 0.7, -7.9, 1.0), 0.55, 0.5, M['nozzle'])
+    sides(side)
+    return {'length': 25.5, 'span': 23.8}
+
+
+def anvl_hurricane(M):
+    """Anvil Hurricane, 22 m. Long triangular hull from a narrow cockpit nose, dorsal turret,
+    swept wings at the rear third, two engine nacelles at the tail."""
+    prism('hull', mirror_x([(0, 11.0), (0.6, 10.6), (1.9, 9.0), (2.0, 6.4), (4.5, -1.0), (4.2, -6.0), (3.4, -7.6), (0, -7.6)]),
+          0.0, 2.2, M['hull'], bevel=0.2, top_inset=0.12, ridge=2.8)
+    prism('canopy', mirror_x([(0, 10.0), (0.9, 9.6), (1.2, 8.2), (1.2, 6.2), (0, 5.8)]), 2.0, 3.0, M['glass'], bevel=0.1, top_inset=0.3, ridge=3.3)
+    prism('deck', mirror_x([(0, 5.4), (0.5, 5.4), (2.4, -0.6), (2.4, -5.0), (0, -5.0)]), 2.3, 2.9, M['dark'], bevel=0.12, ridge=3.1)
+    cyl('ring', (0, -2.0, 3.1), 1.9, 0.5, M['hull'], axis='Z', verts=32, bevel=0.05)
+    cyl('ring_inner', (0, -2.0, 3.3), 1.3, 0.5, M['dark'], axis='Z', verts=32, bevel=0.05)
+
+    def side(s, n):
+        plate(f'wing_{n}', [(s * 4.4, -0.6), (s * 9.3, -3.4), (s * 9.4, -5.6), (s * 8.6, -5.9), (s * 4.4, -6.2)], 0.8, 1.3, M['hull'], bevel=0.1)
+        box(f'nacelle_{n}', (s * 2.3, -7.9, 1.1), (1.6, 2.6, 1.8), M['dark'], bevel=0.2)
+        cyl(f'engine_{n}', (s * 2.3, -9.3, 1.1), 0.65, 0.5, M['nozzle'])
+        plate(f'tailfin_{n}', [(s * 3.0, -6.0), (s * 3.95, -6.0), (s * 3.95, -10.4), (s * 3.6, -11.0), (s * 3.1, -9.8)], 0.4, 2.6, M['hull'], bevel=0.08)
+    sides(side)
+    return {'length': 22.0, 'span': 18.8}
+
+
+def anvl_gladiator(M):
+    """Anvil Gladiator, 22.5 m. Narrow cockpit nose, wings with a forward spike beside the cockpit and a
+    trailing edge swept inwards, a second pair of short wings behind them, two tail booms and a centre engine."""
+    prism('hull', mirror_x([(0, 10.0), (0.8, 9.4), (1.4, 6.5), (1.8, 4.7), (2.6, 3.0), (2.8, -3.0), (2.6, -7.5), (1.2, -8.0), (1.0, -9.8), (0, -9.8)]),
+          0.0, 2.0, M['hull'], bevel=0.18, top_inset=0.12, ridge=2.6)
+    prism('canopy', mirror_x([(0, 9.2), (0.7, 8.8), (1.0, 7.2), (1.0, 5.0), (0, 4.6)]), 1.8, 2.8, M['glass'], bevel=0.1, top_inset=0.3, ridge=3.0)
+    cyl('ring', (0, -0.4, 2.3), 2.0, 0.5, M['dark'], axis='Z', verts=32, bevel=0.05)
+    cyl('engine', (0, -10.0, 1.0), 0.8, 0.6, M['nozzle'])
+
+    def side(s, n):
+        plate(f'wing_{n}', [(s * 2.2, 4.0), (s * 2.7, 4.6), (s * 3.5, 6.0), (s * 3.9, 5.6), (s * 4.5, 4.7), (s * 5.8, 2.8), (s * 10.4, 2.0),
+                            (s * 10.4, 0.8), (s * 7.95, -0.9), (s * 5.2, -2.8), (s * 2.4, -3.2)], 0.8, 1.3, M['hull'], bevel=0.1)
+        plate(f'aftwing_{n}', [(s * 2.6, -3.4), (s * 5.2, -3.6), (s * 7.5, -4.5), (s * 7.5, -4.9), (s * 6.1, -5.4), (s * 2.6, -5.6)], 0.7, 1.1, M['hull'], bevel=0.08)
+        plate(f'boom_{n}', [(s * 4.2, -5.0), (s * 6.1, -5.0), (s * 6.1, -9.4), (s * 5.5, -11.2), (s * 5.2, -11.2), (s * 4.4, -10.3), (s * 3.9, -9.0), (s * 3.9, -6.4)],
+              0.3, 1.7, M['dark'], bevel=0.12)
+        box(f'tailfin_{n}', (s * 5.2, -7.8, 2.5), (0.25, 3.0, 2.0), M['hull'], bevel=0.06, rot=(0, s * 20, 0))
+    sides(side)
+    return {'length': 22.5, 'span': 20.8}
+
+
+def anvl_hawk(M):
+    """Anvil Hawk, 17 m. Pointed nose, broad wing swept back to the tips, narrow fuselage,
+    two long booms under the wing reaching back past the tail."""
+    prism('wing', mirror_x([(0, 8.5), (1.7, 6.9), (4.0, 6.0), (11.4, -0.1), (11.2, -1.5), (6.8, 0.8), (0, 1.6)]), 0.8, 1.4, M['hull'], bevel=0.1, ridge=1.9)
+    prism('fuselage', mirror_x([(0, 8.2), (0.8, 7.2), (1.0, 2.0), (0.8, -6.6), (0, -7.0)]), 0.0, 2.0, M['dark'], bevel=0.15, top_inset=0.15, ridge=2.6)
+    prism('canopy', mirror_x([(0, 7.4), (0.6, 6.8), (0.8, 5.0), (0, 4.4)]), 1.8, 2.7, M['glass'], bevel=0.08, top_inset=0.3, ridge=2.9)
+    cyl('engine', (0, -7.1, 1.0), 0.6, 0.4, M['nozzle'])
+
+    def side(s, n):
+        plate(f'boom_{n}', [(s * 2.4, 2.4), (s * 5.4, 2.4), (s * 5.0, -0.6), (s * 5.0, -8.5), (s * 4.2, -8.5), (s * 3.1, -1.0), (s * 2.4, 0.0)],
+              0.0, 0.7, M['hull'], bevel=0.1)
+    sides(side)
+    return {'length': 17.0, 'span': 22.8}
+
+
+def anvl_f8c_lightning(M):
+    """Anvil F8C Lightning, 26 m. Cockpit nose between two forward gun prongs, broad body, swept wings whose
+    trailing booms run back inwards to the tail fins, leaving an open slot on each side; twin engines."""
+    prism('hull', mirror_x([(0, 13.0), (0.7, 12.6), (1.1, 10.2), (3.4, 9.8), (4.8, 4.3), (3.6, 0.0), (3.6, -6.0), (2.9, -7.0),
+                            (2.9, -12.4), (1.1, -12.8), (1.1, -8.4), (0, -8.4)]),
+          0.0, 2.2, M['hull'], bevel=0.2, top_inset=0.1, ridge=2.8)
+    prism('canopy', mirror_x([(0, 12.2), (0.8, 11.6), (1.1, 9.6), (1.1, 7.0), (0, 6.6)]), 2.0, 3.0, M['glass'], bevel=0.1, top_inset=0.3, ridge=3.3)
+    prism('spine', mirror_x([(0, 6.0), (2.0, 5.0), (2.4, -5.0), (0, -6.0)]), 2.4, 3.0, M['dark'], bevel=0.12, ridge=3.2)
+
+    def side(s, n):
+        box(f'prong_{n}', (s * 2.2, 10.6, 1.0), (1.1, 3.6, 1.2), M['dark'], bevel=0.1)
+        plate(f'wing_{n}', [(s * 4.4, 2.4), (s * 7.0, 2.0), (s * 12.1, -3.2), (s * 13.2, -6.6), (s * 9.5, -7.4), (s * 3.6, -6.8)], 0.8, 1.3, M['hull'], bevel=0.1)
+        plate(f'trail_{n}', [(s * 8.7, -7.2), (s * 10.1, -7.5), (s * 7.6, -10.6), (s * 6.6, -11.9), (s * 5.6, -11.9), (s * 6.8, -10.0)], 0.7, 1.2, M['dark'], bevel=0.08)
+        plate(f'tail_{n}', [(s * 2.9, -7.0), (s * 7.0, -7.0), (s * 4.2, -10.2), (s * 3.7, -11.9), (s * 2.9, -11.9)],
+              0.5, 1.4, M['hull'], bevel=0.08)
+        plate(f'tailjoin_{n}', [(s * 3.7, -10.6), (s * 7.6, -10.6), (s * 6.6, -11.9), (s * 3.7, -11.9)], 0.6, 1.1, M['hull'], bevel=0.06)
+        cyl(f'engine_{n}', (s * 2.0, -12.9, 1.1), 0.8, 0.5, M['nozzle'])
+    sides(side)
+    return {'length': 26.0, 'span': 26.4}
+
+
+def anvl_terrapin(M):
+    """Anvil Terrapin, 20 m. Armoured box hull with a blunt cockpit nose, a round dorsal hatch ring,
+    side blocks at the front and the rear, two engines at the tail."""
+    prism('hull', mirror_x([(0, 10.0), (1.4, 10.0), (4.2, 7.4), (4.9, 5.5), (5.6, 2.0), (5.6, -0.8), (4.4, -3.6), (4.3, -8.0),
+                            (3.3, -9.8), (0, -9.8)]),
+          0.0, 3.0, M['hull'], bevel=0.3, top_inset=0.1, ridge=3.6)
+    prism('canopy', mirror_x([(0, 9.8), (1.4, 9.6), (2.4, 8.6), (2.6, 7.4), (0, 7.0)]), 2.6, 3.4, M['glass'], bevel=0.12, top_inset=0.25, ridge=3.7)
+    cyl('ring', (0, 0.0, 3.6), 2.6, 0.5, M['dark'], axis='Z', verts=32, bevel=0.05)
+    cyl('ring_inner', (0, 0.0, 3.75), 2.0, 0.5, M['hull'], axis='Z', verts=32, bevel=0.05)
+
+    def side(s, n):
+        box(f'front_block_{n}', (s * 6.2, 3.6, 1.5), (2.6, 2.4, 2.4), M['dark'], bevel=0.2)
+        box(f'rear_block_{n}', (s * 6.1, -5.9, 1.6), (3.4, 3.6, 2.6), M['dark'], bevel=0.25)
+        cyl(f'engine_{n}', (s * 2.2, -9.9, 1.4), 1.0, 0.5, M['nozzle'])
+    sides(side)
+    return {'length': 20.0, 'span': 15.5}
+
+
+def anvl_arrow(M):
+    """Anvil Arrow, 16 m. Slim delta wing from a needle nose, notched trailing edge,
+    centre fuselage with the canopy, two tail fins swept out to the rear."""
+    prism('wing', mirror_x([(0, 8.0), (0.5, 7.5), (5.6, -4.0), (5.6, -5.2), (4.5, -4.2), (0, -4.0)]), 0.4, 0.9, M['hull'], bevel=0.08, ridge=1.3)
+    prism('fuselage', mirror_x([(0, 8.0), (0.6, 6.6), (1.3, 2.0), (1.5, -2.0), (1.1, -4.6), (0, -4.6)]), 0.0, 1.6, M['dark'], bevel=0.12, top_inset=0.15, ridge=2.2)
+    prism('canopy', mirror_x([(0, 6.4), (0.6, 5.6), (0.8, 3.6), (0, 3.0)]), 1.5, 2.2, M['glass'], bevel=0.08, top_inset=0.3, ridge=2.4)
+    cyl('engine', (0, -4.7, 0.8), 0.7, 0.4, M['nozzle'])
+
+    def side(s, n):
+        plate(f'fin_{n}', [(s * 1.5, -3.2), (s * 2.5, -3.2), (s * 2.6, -4.4), (s * 3.3, -5.8), (s * 4.0, -7.0), (s * 4.0, -8.0), (s * 3.1, -7.3), (s * 2.1, -6.6), (s * 1.7, -5.2)],
+              0.0, 0.35, M['hull'], bevel=0.06)
+    sides(side)
+    return {'length': 16.0, 'span': 11.4}
+
+
+def anvl_c8_pisces(M):
+    """Anvil C8 Pisces, 12 m. Small rounded hull, wide glass canopy at the front, the hull flares out into
+    two short stub wings at the rear, twin engines."""
+    prism('hull', mirror_x([(0, 5.0), (1.4, 4.8), (2.0, 3.4), (2.7, 0.5), (2.9, -1.8), (4.6, -3.4), (4.6, -4.5), (2.4, -5.4),
+                            (0.9, -6.0), (0, -6.0)]),
+          0.0, 2.0, M['hull'], bevel=0.15, top_inset=0.2, ridge=2.7)
+    prism('canopy', mirror_x([(0, 4.9), (1.2, 4.6), (1.6, 3.5), (1.5, 2.2), (0, 2.0)]), 1.7, 2.7, M['glass'], bevel=0.08, top_inset=0.3, ridge=2.9)
+    prism('spine', mirror_x([(0, 1.6), (1.0, 1.4), (1.2, -4.0), (0, -4.4)]), 2.3, 2.9, M['dark'], bevel=0.08, ridge=3.0)
+
+    def side(s, n):
+        cyl(f'gun_{n}', (s * 0.6, 5.4, 0.9), 0.1, 1.4, M['nozzle'], verts=8)
+        cyl(f'engine_{n}', (s * 1.4, -5.6, 1.0), 0.5, 0.4, M['nozzle'])
+    sides(side)
+    return {'length': 12.0, 'span': 9.4}
+
+
+def anvl_asgard(M):
+    """Anvil Asgard, 48 m. Cockpit between two short nose prongs, wide hull with a round dorsal ring,
+    forward engine pods on both sides, wings at mid length, rear pods on short stubs, narrow tail with small wings."""
+    prism('cockpit', mirror_x([(0, 24.0), (1.0, 24.0), (2.0, 21.0), (2.0, 19.0), (0, 19.0)]), 1.5, 4.6, M['hull'], bevel=0.2, top_inset=0.2, ridge=5.2)
+    prism('canopy', mirror_x([(0, 23.4), (0.8, 23.2), (1.4, 21.0), (1.4, 19.6), (0, 19.4)]), 4.0, 5.2, M['glass'], bevel=0.1, top_inset=0.3, ridge=5.5)
+    prism('hull', mirror_x([(0, 20.5), (5.5, 20.5), (8.5, 15.0), (9.3, 11.5), (9.3, -5.0), (12.3, -6.0), (12.3, -9.5), (6.8, -13.0),
+                            (6.8, -19.0), (5.0, -23.5), (0, -23.5)]),
+          0.0, 5.0, M['hull'], bevel=0.4, top_inset=0.12, ridge=6.4)
+    cyl('ring', (0, 3.0, 6.2), 4.0, 0.8, M['dark'], axis='Z', verts=40, bevel=0.08)
+    cyl('ring_inner', (0, 3.0, 6.4), 3.0, 0.8, M['hull'], axis='Z', verts=40, bevel=0.08)
+    prism('spine', mirror_x([(0, -2.0), (2.6, -2.5), (3.2, -18.0), (0, -20.0)]), 5.0, 6.8, M['dark'], bevel=0.2, ridge=7.2)
+
+    def side(s, n):
+        box(f'front_pod_{n}', (s * 11.95, 10.2, 2.6), (3.4, 7.4, 3.6), M['dark'], bevel=0.3)
+        plate(f'wing_{n}', [(s * 9.0, 5.2), (s * 15.2, 4.4), (s * 15.5, 0.8), (s * 13.9, -0.3), (s * 9.0, -1.6)], 2.0, 3.0, M['hull'], bevel=0.15)
+        box(f'rear_pod_{n}', (s * 14.8, -7.4, 2.6), (3.2, 8.6, 3.6), M['dark'], bevel=0.3)
+        plate(f'tailwing_{n}', [(s * 6.6, -18.6), (s * 13.8, -19.4), (s * 13.9, -23.2), (s * 5.6, -22.6)], 1.6, 2.4, M['hull'], bevel=0.12)
+        cyl(f'engine_{n}', (s * 4.0, -23.8, 2.4), 1.0, 0.8, M['nozzle'])
+    sides(side)
+    return {'length': 48.0, 'span': 33.6}
+
+
+def anvl_valkyrie(M):
+    """Anvil Valkyrie, 46 m. Cockpit nose, broad troop hull with a round dorsal ring, forward pods on both sides,
+    wings swept back at mid length, rear pods close to the hull, narrow tail with small wings."""
+    prism('cockpit', mirror_x([(0, 23.0), (0.9, 23.0), (1.7, 21.3), (1.9, 19.0), (0, 19.0)]), 1.5, 4.6, M['hull'], bevel=0.2, top_inset=0.2, ridge=5.2)
+    prism('canopy', mirror_x([(0, 22.4), (0.8, 22.0), (1.3, 20.6), (1.3, 19.4), (0, 19.2)]), 4.0, 5.2, M['glass'], bevel=0.1, top_inset=0.3, ridge=5.5)
+    prism('hull', mirror_x([(0, 20.0), (5.5, 20.0), (8.5, 14.0), (9.5, 10.5), (9.5, -4.5), (7.0, -6.5), (6.6, -18.5), (4.7, -22.5),
+                            (0, -22.5)]),
+          0.0, 5.0, M['hull'], bevel=0.4, top_inset=0.12, ridge=6.4)
+    cyl('ring', (0, 3.0, 6.2), 3.6, 0.8, M['dark'], axis='Z', verts=40, bevel=0.08)
+    cyl('ring_inner', (0, 3.0, 6.4), 2.6, 0.8, M['hull'], axis='Z', verts=40, bevel=0.08)
+    prism('ramp', mirror_x([(0, -4.0), (3.4, -4.5), (3.8, -15.0), (0, -15.5)]), 5.0, 6.4, M['dark'], bevel=0.2, ridge=6.8)
+
+    def side(s, n):
+        box(f'front_pod_{n}', (s * 12.1, 9.0, 2.6), (3.0, 7.8, 3.6), M['dark'], bevel=0.3)
+        plate(f'wing_{n}', [(s * 9.0, 3.6), (s * 16.0, -2.0), (s * 16.5, -5.4), (s * 9.0, -4.6)], 2.0, 3.0, M['hull'], bevel=0.15)
+        box(f'rear_pod_{n}', (s * 9.4, -10.2, 2.6), (3.2, 8.8, 3.6), M['dark'], bevel=0.3)
+        box(f'rear_strut_{n}', (s * 7.6, -10.6, 2.4), (1.4, 3.2, 1.2), M['nozzle'], bevel=0.1)
+        plate(f'tailwing_{n}', [(s * 6.6, -18.2), (s * 12.0, -19.2), (s * 12.6, -19.4), (s * 12.6, -22.4), (s * 5.6, -21.8)], 1.6, 2.4, M['hull'], bevel=0.12)
+        cyl(f'engine_{n}', (s * 3.9, -22.8, 2.4), 0.9, 0.8, M['nozzle'])
+    sides(side)
+    return {'length': 46.0, 'span': 33.2}
+
+
+def anvl_legionnaire(M):
+    """Anvil Legionnaire, 32 m. Wedge-shaped front hull with two short nose prongs, separate engine pods beside it,
+    a narrow rear body, and a second pair of pods behind on short wings."""
+    prism('hull', mirror_x([(0, 15.0), (4.5, 14.5), (5.5, 11.0), (8.7, 1.5), (8.5, -0.5), (5.5, -2.0), (3.2, -5.5), (3.2, -7.5),
+                            (5.0, -9.0), (5.0, -11.0), (2.0, -12.0), (0, -13.6)]),
+          0.0, 3.6, M['hull'], bevel=0.3, top_inset=0.12, ridge=4.8)
+    prism('canopy', mirror_x([(0, 14.6), (1.6, 14.4), (2.2, 12.6), (2.0, 10.8), (0, 10.4)]), 3.2, 4.4, M['glass'], bevel=0.12, top_inset=0.3, ridge=4.9)
+    prism('spine', mirror_x([(0, 9.0), (2.4, 8.4), (2.8, -2.0), (1.4, -11.0), (0, -11.6)]), 3.8, 5.2, M['dark'], bevel=0.15, ridge=5.6)
+    cyl('engine', (0, -13.7, 1.8), 0.8, 0.6, M['nozzle'])
+
+    def side(s, n):
+        box(f'prong_{n}', (s * 2.0, 15.3, 1.6), (0.5, 1.6, 0.8), M['dark'], bevel=0.05)
+        plate(f'front_pod_{n}', [(s * 9.5, 10.0), (s * 10.5, 10.0), (s * 11.7, 5.5), (s * 11.7, 1.2), (s * 9.5, 1.2)],
+              0.6, 3.4, M['dark'], bevel=0.25)
+        box(f'strut_{n}', (s * 8.9, 1.8, 1.8), (1.4, 1.2, 0.8), M['nozzle'], bevel=0.05)
+        plate(f'rear_wing_{n}', [(s * 4.4, -8.8), (s * 7.6, -9.2), (s * 7.6, -10.8), (s * 4.8, -11.0)], 1.2, 1.8, M['hull'], bevel=0.1)
+        plate(f'rear_pod_{n}', [(s * 7.7, -7.3), (s * 8.9, -7.3), (s * 9.6, -9.9), (s * 9.5, -15.0), (s * 8.5, -16.0), (s * 7.1, -15.0), (s * 7.1, -9.0)],
+              0.6, 3.0, M['dark'], bevel=0.2)
+    sides(side)
+    return {'length': 32.0, 'span': 23.7}
+
+
+def anvl_paladin(M):
+    """Anvil Paladin, 53 m. Pointed armoured bow widening into broad wings with guns at the tips,
+    a central dorsal turret, and two long rear hull halves with an open bay between them."""
+    prism('hull', mirror_x([(0, 26.5), (2.0, 26.5), (3.6, 20.5), (9.5, 15.5), (13.0, 6.0), (18.2, 0.5), (18.0, -3.0), (12.0, -5.6),
+                            (11.5, -8.5), (1.5, -9.4), (0, -10.5)]),
+          0.0, 5.0, M['hull'], bevel=0.4, top_inset=0.15, ridge=7.0)
+    prism('canopy', mirror_x([(0, 25.6), (1.6, 25.4), (2.4, 22.8), (2.4, 20.6), (0, 20.2)]), 4.6, 6.6, M['glass'], bevel=0.15, top_inset=0.3, ridge=7.2)
+    prism('spine', mirror_x([(0, 19.5), (2.2, 18.4), (3.0, -8.0), (0, -9.4)]), 5.6, 7.6, M['dark'], bevel=0.25, ridge=8.0)
+    cyl('turret_ring', (0, 2.0, 7.8), 3.2, 0.8, M['hull'], axis='Z', verts=40, bevel=0.08)
+    sphere('turret', (0, 2.0, 8.2), 2.2, M['dark'], squash=0.5)
+
+    def side(s, n):
+        plate(f'rear_hull_{n}', [(s * 4.2, -8.0), (s * 11.4, -8.0), (s * 10.0, -18.0), (s * 9.0, -26.5), (s * 5.5, -26.5),
+                            (s * 3.9, -23.0), (s * 4.6, -17.0)], 0.0, 4.6, M['hull'], bevel=0.3)
+        box(f'pod_{n}', (s * 13.1, -12.2, 2.4), (2.4, 4.4, 3.0), M['dark'], bevel=0.25)
+        plate(f'fin_{n}', [(s * 10.0, -20.0), (s * 11.0, -20.4), (s * 10.8, -24.5), (s * 10.0, -24.5)], 1.6, 2.6, M['dark'], bevel=0.08)
+        cyl(f'gun_{n}', (s * 17.8, 2.6, 2.4), 0.25, 3.4, M['nozzle'], verts=10)
+        cyl(f'engine_{n}', (s * 7.0, -26.8, 2.2), 1.4, 0.8, M['nozzle'])
+    sides(side)
+    return {'length': 53.0, 'span': 36.6}
+
+
+def anvl_crucible(M):
+    """Anvil Crucible, 90 m. Large boxy repair bay at the bow framed by side rails, a mid section with a round
+    dorsal ring, long wings with engine pods, and two long rear hull halves with an open space between them."""
+    prism('bay', mirror_x([(0, 45.0), (3.0, 45.0), (4.0, 42.5), (13.7, 42.5), (14.6, 41.0), (14.6, 6.0), (0, 6.0)]), 0.0, 11.0, M['hull'], bevel=0.6, ridge=12.0)
+    box('bay_door', (0, 42.0, 11.4), (24.0, 3.0, 1.2), M['dark'], bevel=0.3)
+    prism('mid', mirror_x([(0, 6.0), (13.0, 6.0), (11.0, 2.0), (12.5, -2.0), (12.0, -14.0), (6.6, -21.0), (0, -21.5)]),
+          0.0, 8.0, M['hull'], bevel=0.5, top_inset=0.1, ridge=9.5)
+    cyl('ring', (0, -10.5, 9.8), 5.8, 1.0, M['dark'], axis='Z', verts=48, bevel=0.1)
+    cyl('ring_inner', (0, -10.5, 10.2), 4.4, 1.0, M['hull'], axis='Z', verts=48, bevel=0.1)
+    prism('bridge', mirror_x([(0, 4.6), (3.0, 4.0), (3.4, -2.0), (0, -2.6)]), 8.0, 10.6, M['glass'], bevel=0.2, top_inset=0.2, ridge=11.0)
+
+    def side(s, n):
+        plate(f'rail_{n}', [(s * 15.2, 39.5), (s * 19.5, 39.5), (s * 19.6, -3.0), (s * 16.2, -6.0), (s * 15.2, -6.0)], 1.0, 6.0, M['dark'], bevel=0.3)
+        plate(f'wing_{n}', [(s * 12.0, -7.5), (s * 36.4, -8.6), (s * 36.4, -12.6), (s * 19.6, -14.4), (s * 12.0, -14.4)], 3.0, 4.5, M['hull'], bevel=0.2)
+        box(f'wing_pod_{n}', (s * 21.9, -10.5, 4.0), (3.2, 11.0, 4.2), M['dark'], bevel=0.3)
+        plate(f'leg_{n}', [(s * 6.7, -14.0), (s * 19.7, -14.0), (s * 18.5, -21.0), (s * 11.5, -45.0), (s * 10.2, -45.0),
+                            (s * 5.2, -41.5), (s * 9.2, -32.5), (s * 6.7, -23.0)], 0.0, 6.0, M['hull'], bevel=0.35)
+        cyl(f'engine_{n}', (s * 9.0, -43.6, 3.0), 1.6, 1.2, M['nozzle'])
+    sides(side)
+    return {'length': 90.0, 'span': 72.8}
+
+
+def anvl_carrack(M):
+    """Anvil Carrack, 126.5 m. Long rounded explorer hull with the bridge at the bow, a dorsal spine,
+    stub wings with large angled fins at two thirds of its length, a turret ring and engines at the stern."""
+    prism('hull', mirror_x([(0, 63.0), (2.0, 63.0), (4.0, 55.0), (9.5, 50.5), (13.5, 30.0), (15.0, 5.0), (15.3, -9.0), (19.6, -17.0),
+                            (19.6, -27.0), (18.3, -33.0), (15.5, -58.0), (13.0, -61.0), (0, -62.0)]),
+          0.0, 15.0, M['hull'], bevel=0.8, top_inset=0.18, ridge=19.0)
+    prism('bridge', mirror_x([(0, 62.4), (1.6, 62.0), (3.4, 58.5), (3.6, 54.0), (0, 53.4)]), 13.0, 17.0, M['glass'], bevel=0.3, top_inset=0.3, ridge=17.6)
+    prism('spine', mirror_x([(0, 48.0), (4.0, 46.0), (6.0, -44.0), (0, -46.0)]), 16.0, 19.6, M['dark'], bevel=0.4, ridge=20.4)
+    cyl('ring', (0, -50.0, 17.6), 6.0, 1.2, M['dark'], axis='Z', verts=48, bevel=0.1)
+    cyl('ring_inner', (0, -50.0, 18.0), 4.4, 1.2, M['hull'], axis='Z', verts=48, bevel=0.1)
+
+    def side(s, n):
+        plate(f'wing_{n}', [(s * 19.0, -16.0), (s * 26.3, -20.0), (s * 26.3, -28.0), (s * 24.8, -29.5), (s * 18.5, -31.0)], 6.0, 9.0, M['hull'], bevel=0.3)
+        plate(f'fin_{n}', [(s * 31.2, -12.5), (s * 34.5, -22.0), (s * 31.7, -30.0), (s * 31.7, -34.0), (s * 27.0, -34.0),
+                            (s * 26.3, -28.0), (s * 28.5, -21.0)], 4.0, 12.0, M['dark'], bevel=0.4)
+        box(f'engine_{n}', (s * 8.0, -61.6, 6.0), (10.0, 1.6, 8.0), M['nozzle'], bevel=0.3)
+    sides(side)
+    return {'length': 126.5, 'span': 69.4}
+
+
+def anvl_liberator(M):
+    """Anvil Liberator, 123.4 m. Carrier: two long side hulls with forward rails, an open flight deck
+    between them, turrets on the hulls and two large engines at the stern."""
+    box('deck', (0, -2.0, 3.0), (26.0, 110.0, 6.0), M['dark'], bevel=0.4)
+    for i, y in enumerate((38.0, 14.0, -12.0, -36.0)):
+        box(f'pad_{i}', (0, y, 6.2), (20.0, 20.0, 0.4), M['dark'], bevel=0.1)
+
+    def side(s, n):
+        plate(f'side_hull_{n}', [(s * 13.0, 54.6), (s * 28.8, 54.6), (s * 31.8, 6.0), (s * 30.7, -1.0), (s * 31.0, -12.0),
+                            (s * 34.0, -18.0), (s * 33.8, -33.0), (s * 25.0, -41.0), (s * 26.2, -55.0), (s * 13.0, -55.0)], 0.0, 11.0, M['hull'], bevel=0.6)
+        plate(f'side_top_{n}', [(s * 14.5, 50.0), (s * 22.0, 50.0), (s * 22.0, -34.0), (s * 14.5, -34.0)], 11.0, 13.0, M['hull'], bevel=0.3)
+        box(f'rail_{n}', (s * 13.2, 58.8, 6.0), (0.8, 5.6, 1.2), M['dark'], bevel=0.1)
+        sphere(f'turret_{n}', (s * 18.5, -14.0, 13.2), 2.2, M['dark'], squash=0.6)
+        sphere(f'turret_front_{n}', (s * 18.5, 18.0, 13.2), 2.0, M['dark'], squash=0.6)
+        plate(f'prong_{n}', [(s * 26.6, 54.0), (s * 28.9, 54.0), (s * 24.6, 60.6), (s * 22.6, 61.2), (s * 22.4, 59.6)], 4.0, 6.0, M['dark'], bevel=0.15)
+        cyl(f'engine_{n}', (s * 19.8, -58.4, 6.0), 6.4, 6.6, M['nozzle'], verts=24)
+    sides(side)
+    return {'length': 123.4, 'span': 68.4}
+
+
 # Keys are the vehicle names the telemetry sends. Only RSI_Constellation_Mk5_Centaurus is confirmed
 # (Martin's recording, 2026-12-20); the others follow the same pattern and still need checking in game.
 SHIPS = {
@@ -449,6 +786,23 @@ SHIPS = {
     'RSI_Salvation': rsi_salvation,
     'RSI_Ursa_Rover': rsi_ursa_rover,
     'RSI_Skylark': rsi_skylark,
+    'ANVL_Hornet_F7C_Mk2': anvl_hornet_f7c_mk2,
+    'ANVL_Hornet_F7A_Mk2': anvl_hornet_f7c_mk2,
+    'ANVL_Hornet_F7CM': anvl_hornet_f7cm,
+    'ANVL_Hurricane': anvl_hurricane,
+    'ANVL_Gladiator': anvl_gladiator,
+    'ANVL_Hawk': anvl_hawk,
+    'ANVL_Lightning_F8C': anvl_f8c_lightning,
+    'ANVL_Terrapin': anvl_terrapin,
+    'ANVL_Arrow': anvl_arrow,
+    'ANVL_Pisces': anvl_c8_pisces,
+    'ANVL_Asgard': anvl_asgard,
+    'ANVL_Valkyrie': anvl_valkyrie,
+    'ANVL_Legionnaire': anvl_legionnaire,
+    'ANVL_Paladin': anvl_paladin,
+    'ANVL_Crucible': anvl_crucible,
+    'ANVL_Carrack': anvl_carrack,
+    'ANVL_Liberator': anvl_liberator,
 }
 
 

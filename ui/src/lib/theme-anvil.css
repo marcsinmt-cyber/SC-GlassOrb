@@ -1,0 +1,224 @@
+/* SC GlassOrb theme "Anvil" (draft for review): teal glass, pale mint tags, yellow warnings,
+   square boxes, glowing button rings, segmented bars, corner brackets.
+   Derived from Martin's in-game screenshots of the Anvil F7C Hornet Mk II and the Liberator
+   (2026-12-23). Own artwork that evokes the mood of those displays; no game artwork is used.
+   Switched on by data-theme="anvil" on the root element; the RSI theme stays the default. */
+@import '@fontsource-variable/saira/standard.css';
+
+:root[data-theme='anvil'] {
+  --bg: #021716;
+  --panel: #04211f;
+  --raised: #062b28;
+  --raised-on: #0a4436;
+  --line: #1f6553;
+  --led-off: #173f4b;
+  --txt: #e6fff2;
+  --dim: #8fc8b3;
+  --acc: #a6f7c6;
+  --acc-txt: #04302a;
+  --ok: #5ef0b8;
+  --warn: #e8cd62;
+  --warn-txt: #1d1700;
+  --crit: #ff5c47;
+  --crit-txt: #1f0606;
+  /* Anvil only: the glowing ring of a lit button, the slate blue of an unlit one. */
+  --glow: #45e6b0;
+  --steel: #173f4b;
+  --steel-txt: #b4daf0;
+  --font: 'Saira Variable', 'Saira', system-ui, sans-serif;
+  font-stretch: 108%;
+}
+
+/* Square boxes: no cut corners. */
+:root[data-theme='anvil'] .cut {
+  clip-path: none;
+  background: var(--bg-fill);
+}
+
+/* A faint line raster over the whole panel, like the glass of the cockpit screens. */
+:root[data-theme='anvil'] .root::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.16) 0 1px, transparent 1px 3px);
+}
+:root[data-theme='anvil'] .root {
+  position: relative;
+}
+
+/* ---- top bar: tabs as a row of boxes, the open page filled mint */
+:root[data-theme='anvil'] header,
+:root[data-theme='anvil'] footer {
+  background: #011110;
+}
+/* Numbers stay at normal width, so long values fit where the RSI theme fits them. */
+:root[data-theme='anvil'] .big,
+:root[data-theme='anvil'] .num {
+  font-stretch: 100%;
+}
+:root[data-theme='anvil'] header .side.right {
+  font-stretch: 100%;
+}
+:root[data-theme='anvil'] .tab {
+  --bc: var(--line);
+  --bg-fill: #0b3b31;
+  font-stretch: 108%;
+}
+:root[data-theme='anvil'] .tab.active {
+  --bc: var(--acc);
+  --bg-fill: var(--acc);
+  color: var(--acc-txt);
+}
+
+/* ---- sections: thin frame with bright corner brackets, mint title tag, dashed rule */
+:root[data-theme='anvil'] section {
+  position: relative;
+  border-color: #123f36;
+}
+:root[data-theme='anvil'] section::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  --k: 18px;
+  --t: 2px;
+  --b: var(--glow);
+  background:
+    linear-gradient(var(--b), var(--b)) left top / var(--k) var(--t) no-repeat,
+    linear-gradient(var(--b), var(--b)) left top / var(--t) var(--k) no-repeat,
+    linear-gradient(var(--b), var(--b)) right top / var(--k) var(--t) no-repeat,
+    linear-gradient(var(--b), var(--b)) right top / var(--t) var(--k) no-repeat,
+    linear-gradient(var(--b), var(--b)) left bottom / var(--k) var(--t) no-repeat,
+    linear-gradient(var(--b), var(--b)) left bottom / var(--t) var(--k) no-repeat,
+    linear-gradient(var(--b), var(--b)) right bottom / var(--k) var(--t) no-repeat,
+    linear-gradient(var(--b), var(--b)) right bottom / var(--t) var(--k) no-repeat;
+}
+:root[data-theme='anvil'] section h2 {
+  letter-spacing: 0.18em;
+  font-weight: 600;
+  padding: 2px 14px;
+}
+:root[data-theme='anvil'] section .rule {
+  height: 0;
+  background: none;
+  border-top: 2px dotted var(--line);
+}
+
+/* ---- chips: filled tags like the value tags on the screens */
+:root[data-theme='anvil'] section .chip {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--acc-txt);
+}
+:root[data-theme='anvil'] section .chip.dim {
+  background: var(--steel);
+  border-color: var(--steel);
+  color: var(--steel-txt);
+}
+:root[data-theme='anvil'] section .chip.warn {
+  background: var(--warn);
+  border-color: var(--warn);
+  color: var(--warn-txt);
+}
+
+/* ---- control tiles: dark key with a rounded inner ring that glows when the function is on */
+:root[data-theme='anvil'] .tile,
+:root[data-theme='anvil'] .engage,
+:root[data-theme='anvil'] .half {
+  --ring: #1d5a4a;
+  border: 1px solid #0e2f2a;
+  border-radius: 10px;
+  outline: 2px var(--bs) var(--ring);
+  outline-offset: -7px;
+  background: #031c1a;
+}
+:root[data-theme='anvil'] .tile.s {
+  outline-offset: -5px;
+}
+:root[data-theme='anvil'] .tile.on,
+:root[data-theme='anvil'] .engage.ready {
+  --ring: var(--glow);
+  background: #06302a;
+  box-shadow:
+    inset 0 0 18px rgb(69 230 176 / 0.22),
+    0 0 10px rgb(69 230 176 / 0.12);
+}
+:root[data-theme='anvil'] .tile.on .name {
+  color: #fff;
+}
+:root[data-theme='anvil'] .tile.on .state {
+  color: var(--acc);
+}
+:root[data-theme='anvil'] .tile.hold,
+:root[data-theme='anvil'] .tile.refused {
+  --ring: var(--bc);
+}
+:root[data-theme='anvil'] .tile .led {
+  border-radius: 1px;
+  background: var(--steel);
+}
+:root[data-theme='anvil'] .tile.lit .led {
+  background: var(--glow);
+  box-shadow: 0 0 8px rgb(69 230 176 / 0.6);
+}
+/* Hold to confirm (cannot be taken back): yellow and black stripes along the bottom edge of the
+   key, below its ring. */
+:root[data-theme='anvil'] .tile.hold::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 4px;
+  background: repeating-linear-gradient(135deg, var(--warn) 0 7px, #111 7px 14px);
+}
+
+/* NAV / SCM switch in the instruments: square boxes, the active mode filled mint. */
+:root[data-theme='anvil'] .seg span {
+  --bc: var(--line);
+  --bg-fill: #052a26;
+}
+:root[data-theme='anvil'] .seg span.active {
+  --bc: var(--acc);
+  --bg-fill: var(--acc);
+}
+
+/* ---- bars: segments, mint when filled, slate blue when empty */
+:root[data-theme='anvil'] .bar .track {
+  border: none;
+  background: repeating-linear-gradient(90deg, var(--steel) 0 11px, transparent 11px 15px);
+}
+:root[data-theme='anvil'] .bar .track .fill {
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 11px, transparent 11px 15px);
+  mask: repeating-linear-gradient(90deg, #000 0 11px, transparent 11px 15px);
+}
+
+/* ---- lamp row: lit = dark box with a teal frame, off = only the word, warning = yellow box */
+:root[data-theme='anvil'] .lamp {
+  --bc: #2fba98;
+  --bg-fill: #09291f;
+  color: #65f6cd;
+  border-width: 2px;
+  font-stretch: 108%;
+}
+:root[data-theme='anvil'] .lamp.off {
+  --bc: transparent;
+  --bg-fill: transparent;
+  color: #a7b3ae;
+}
+:root[data-theme='anvil'] .lamp.none {
+  --bc: transparent;
+  --bg-fill: transparent;
+  color: #4f6f68;
+}
+:root[data-theme='anvil'] .lamp.minor {
+  --bc: #b8a343;
+  --bg-fill: var(--warn);
+  color: var(--warn-txt);
+}
+:root[data-theme='anvil'] .lamp.major {
+  --bc: #b8372a;
+  --bg-fill: var(--crit);
+  color: var(--crit-txt);
+}

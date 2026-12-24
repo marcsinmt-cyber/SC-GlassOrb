@@ -4,6 +4,9 @@
 //! SCM, descent and landing. It exists so that the app shows something without the game and
 //! without a private recording. It follows what the recorded flight showed about the real data
 //! (no altitude or radar altitude in space, shields off in NAV, destination only during a jump).
+//!
+//! The simulator plays [`tour`]: the same flight in three ships in turn, with a few seconds on
+//! foot in between, so the change of ship, shield picture and theme can be seen without the game.
 
 use std::time::Duration;
 
@@ -26,9 +29,78 @@ pub const INTERVAL: Duration = Duration::from_millis(50);
 const LOOP_SECONDS: f32 = 90.0;
 const LOOP_FRAMES: u64 = 1800;
 
-/// One loop of the demo flight.
+/// The tour starts at this second of the first ship's flight, shortly before its landing. So the
+/// first change of ship comes about ten seconds after every start of the simulator.
+const TOUR_START: f32 = 80.0;
+const ON_FOOT_FRAMES: usize = 100;
+
+struct DemoShip {
+    name: &'static str,
+    class_name: &'static str,
+    manufacturer: &'static str,
+}
+
+const RSI: DemoShip = DemoShip {
+    name: "Constellation Andromeda",
+    class_name: "RSI_Constellation_Andromeda",
+    manufacturer: "Roberts Space Industries",
+};
+const ANVIL: DemoShip = DemoShip {
+    name: "F7C Hornet Mk II",
+    class_name: "ANVL_Hornet_F7C_Mk2",
+    manufacturer: "Anvil Aerospace",
+};
+/// A ship of a maker without a theme and without a ship model.
+const NEUTRAL: DemoShip = DemoShip {
+    name: "GlassOrb Demo Ship",
+    class_name: "SIM_DemoShip",
+    manufacturer: "Simulator",
+};
+
+/// One flight, in the neutral demo ship.
 pub fn flight() -> Vec<TelemetryStreamResponse> {
-    (0..LOOP_FRAMES).map(frame).collect()
+    fly(&NEUTRAL)
+}
+
+/// What the simulator repeats: landing in the RSI ship, a flight in the Anvil ship, a flight in
+/// the neutral ship, then the RSI ship's flight up to where the tour started.
+pub fn tour() -> Vec<TelemetryStreamResponse> {
+    let start = (TOUR_START / INTERVAL.as_secs_f32()) as usize;
+    let mut rsi = fly(&RSI);
+    let mut frames = rsi.split_off(start);
+    for next in [fly(&ANVIL), fly(&NEUTRAL), rsi] {
+        let landed = frames.last().cloned().expect("a flight has frames");
+        frames.extend(std::iter::repeat_n(on_foot(landed), ON_FOOT_FRAMES));
+        frames.extend(next);
+    }
+    for (index, frame) in frames.iter_mut().enumerate() {
+        frame.header = Some(header(index as u64));
+    }
+    frames
+}
+
+/// The player has left the seat: the game then sends no ship and no crew role.
+fn on_foot(mut frame: TelemetryStreamResponse) -> TelemetryStreamResponse {
+    frame.vehicle = None;
+    frame.weapons = None;
+    if let Some(actor) = frame.actor.as_mut().and_then(|a| a.state.as_mut()) {
+        actor.locomotion = ActorLocomotionState::OnFoot.into();
+        actor.crew_role = ActorCrewRole::Unspecified.into();
+        actor.seat_name = String::new();
+        actor.operator_mode = None;
+    }
+    frame
+}
+
+fn fly(ship: &DemoShip) -> Vec<TelemetryStreamResponse> {
+    (0..LOOP_FRAMES).map(|index| frame(ship, index)).collect()
+}
+
+fn header(index: u64) -> FrameHeader {
+    FrameHeader {
+        sequence: index + 1,
+        game_time_unix_ms: 1_800_000_000_000 + (index as i64) * 50,
+    }
 }
 
 fn ramp(t: f32, from: f32, to: f32) -> f32 {
@@ -39,7 +111,7 @@ fn setting(active: bool) -> Option<Availability> {
     Some(Availability { enabled: true, active })
 }
 
-fn frame(index: u64) -> TelemetryStreamResponse {
+fn frame(ship: &DemoShip, index: u64) -> TelemetryStreamResponse {
     let t = index as f32 * INTERVAL.as_secs_f32();
 
     // Phases, in seconds: 0 on the pad, doors open · 3 doors closed and locked · 4 take-off ·
@@ -137,9 +209,9 @@ fn frame(index: u64) -> TelemetryStreamResponse {
     };
 
     let vehicle = VehicleState {
-        name: "GlassOrb Demo Ship".to_owned(),
-        class_name: "SIM_DemoShip".to_owned(),
-        manufacturer: "Simulator".to_owned(),
+        name: ship.name.to_owned(),
+        class_name: ship.class_name.to_owned(),
+        manufacturer: ship.manufacturer.to_owned(),
         r#type: VehicleType::Spaceship.into(),
         lights_enabled: !in_space,
         annunciators: Some(annunciators),
@@ -253,10 +325,7 @@ fn frame(index: u64) -> TelemetryStreamResponse {
     };
 
     TelemetryStreamResponse {
-        header: Some(FrameHeader {
-            sequence: index + 1,
-            game_time_unix_ms: 1_800_000_000_000 + (index as i64) * 50,
-        }),
+        header: Some(header(index)),
         vehicle: Some(VehicleFrame { state: Some(vehicle) }),
         weapons: Some(weapons),
         actor: Some(actor),

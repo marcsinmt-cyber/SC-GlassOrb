@@ -1,0 +1,53 @@
+// Which theme the panel shows. The RSI theme is the default; every other theme is a style sheet
+// (theme-<id>.css) that data-theme="<id>" on the root element switches on.
+//
+// THEMES is the one list of themes: the automatic choice, the theme picker on the SETUP page and
+// the settings window all read it. A new manufacturer needs an entry here, its style sheet, its
+// id in ThemeName and in the enum Theme of the hub core.
+import type { ThemeChoice, ThemeName } from './types';
+
+type ShipInfo = { manufacturer: string; className: string };
+
+export interface ThemeInfo {
+  id: ThemeName;
+  /** Short name on the buttons. */
+  label: string;
+  /** The ship's manufacturer text or class name of the ships that get this theme on auto. */
+  manufacturer: RegExp;
+  className: RegExp;
+  /** Surface, accent and warning colour, shown in the picker. */
+  colors: [string, string, string];
+}
+
+/** In alphabetical order, as the picker shows them. */
+export const THEMES: ThemeInfo[] = [
+  { id: 'anvil', label: 'ANVIL', manufacturer: /anvil/i, className: /^ANVL_/i, colors: ['#0a4436', '#a6f7c6', '#e8cd62'] },
+  { id: 'rsi', label: 'RSI', manufacturer: /roberts space/i, className: /^RSI_/i, colors: ['#47455f', '#d2ccf7', '#f5a033'] },
+];
+
+/** The theme for ships of a manufacturer that has none yet, and before the first ship. */
+export const DEFAULT_THEME: ThemeName = 'rsi';
+
+export function themeLabel(id: ThemeName): string {
+  return THEMES.find((theme) => theme.id === id)?.label ?? '';
+}
+
+/** The theme of the ship's manufacturer. */
+export function shipTheme(ship: ShipInfo): ThemeName {
+  const match = THEMES.find((theme) => theme.manufacturer.test(ship.manufacturer) || theme.className.test(ship.className));
+  return match?.id ?? DEFAULT_THEME;
+}
+
+/**
+ * The theme to show. A fixed choice wins. On auto it follows the manufacturer of the ship the
+ * player is in; without a ship (on foot) the last theme stays, so the panel does not change its
+ * look each time the player leaves the seat.
+ */
+export function themeFor(choice: ThemeChoice, ship: ShipInfo | null, last: ThemeName): ThemeName {
+  if (choice !== 'auto') return choice;
+  return ship === null ? last : shipTheme(ship);
+}
+
+export function applyTheme(theme: ThemeName) {
+  document.documentElement.dataset.theme = theme;
+}

@@ -42,7 +42,7 @@ First target: 12.3-inch touch monitor, 1920×720 (24:9), next to the gaming PC.
 
 ## 4. Style directions (decision U2: which one is worked out first)
 
-Own artwork that evokes a manufacturer mood. Colours and shapes are a first interpretation and will be tuned against in-game references.
+Own artwork that evokes a manufacturer mood. Colours and shapes are a first interpretation and will be tuned against in-game references. Style 1 was tuned to the RSI screenshots (section 7); style 2 was redrawn from the Anvil screenshots on 2026-12-23 (section 7b).
 
 | | 1 · Cold blue (evokes RSI) | 2 · Field green (evokes Anvil) | 3 · Industrial yellow (evokes Argo) |
 |---|---|---|---|
@@ -115,6 +115,22 @@ Kept from our own rules instead of the game: amber and red are reserved for warn
 
 **Decision U3 (Martin, 2026-12-19, by card): lavender and amber.** The tuned variant is the RSI style; cold blue is dropped. All layout A pages and the icon set are redrawn in it. The first cold-blue boards stay on the canvas as decision history only.
 
+## 7b. Reference screenshots and Anvil theme (2026-12-23)
+
+Martin supplied nine in-game screenshots for the Anvil design (3440×1440): eight of the Anvil F7C Hornet Mk II cockpit (MFD pages Power management, Shields, Self status, Target status, Scanning, Configuration, Diagnostics) and one of the Anvil Liberator cockpit (four displays, the lamp block, lit keys under the displays). Project files `In Game Captures/Anvil F7C Hornet Mk II/` and `In Game Captures/Anvil Liberator/`. Reference only, not used as artwork. They replace the guessed style 2 (olive and lime) of section 4.
+
+What the in-game Anvil displays look like (Claude's reading):
+
+- **Colours:** deep teal glass instead of black, with a fine line raster; pale mint for value tags, the page title bar and the open tab, always with dark text; mint white for text; slate blue for unlit segments, the arrow keys and an unlit switch; yellow (not amber) for warnings and lit warning lamps; red for damage.
+- **Shapes:** square boxes with thin outlines, no cut corners; L-shaped corner brackets around a view; dotted separator lines; small yellow triangles as list bullets; power levels as segments.
+- **Lamps:** lit lamp = dark box with a teal frame and mint word; warning = yellow box with dark word; off = only the word, grey, no box.
+- **Keys under the displays (Liberator):** dark square keys with a rounded inner ring that glows green when the function is on and stays dim when it is off.
+- **Typeface:** wide and squared, upper case with wide letter spacing.
+
+Theme in the app (theme key `anvil`, file `ui/src/lib/theme-anvil.css`, switched on with `data-theme="anvil"` on the panel's root element): teal ground with a faint line raster, mint title tags and value tags, corner brackets and dotted rules on every panel, tabs as boxes with the open page filled mint, control tiles as dark keys with a rounded ring that glows when on, segmented bars (mint filled, slate blue empty), lamps as above, yellow warnings, typeface Saira (free licence, not the game's typeface) at 108 % width for words and normal width for numbers. Hold-to-confirm tiles get a yellow and black stripe. Layout, controls and texts stay exactly as in the RSI theme. Previews in project files `previews/anvil-theme/` (Flight page in SCM with warnings, in NAV during a jump, and RSI next to Anvil in the same state).
+
+**Martin's review (2026-12-23): "sehr gut"**, built into the app. Setting Panel display › Theme, as in the setup draft of section 8 (idea I-006): automatic by ship manufacturer (default; an Anvil ship is one whose manufacturer text contains "Anvil" or whose class name starts with `ANVL_`, both confirmed in game on 2026-12-24 with a Super Hornet; without a ship the last theme stays), RSI or Anvil. The settings window stays in the RSI look. The shield ring shows the Anvil ship models of pull request 19.
+
 ## 8. Setup pages (draft, 2026-12-19)
 
 Martin gave the go for this part and accepted the design of the flight pages ("das Design können wir für diesen Part lassen"). Setup uses the same frame: top bar with SETUP active, a rail of four sections on the left, the lamp row at the bottom, so alerts stay visible while in setup. Every control is at least 64 px high. Values are set with steppers and pickers, so no keyboard is needed except for the rule name and the passphrase. All texts and values are sample data; feedback from Martin is pending.
@@ -126,13 +142,16 @@ Martin gave the go for this part and accepted the design of the flight pages ("d
 | Setup · Display and auto page | Theme (auto by ship manufacturer, or fixed), screen, UI scale (idea I-013), sound volume, lamp names API or in-game (idea I-016), night mode (idea I-014), touch without taking focus, always on top. Auto page: on / off, pause after a manual page change, and one line per situation (on foot, pilot seat, route set, gear down, mining, salvage, scan, major alert). |
 | Setup · About | App name, version, build date, unofficial notice (final wording from the Developer Terms), SDK pin, support and privacy contact, licences, releases page. "What's new" of the installed version with a link to the full changelog. Data and diagnostics: data stays local, capture for bug reports (contains player data), log folder, export / import / reset of settings. |
 
+**Built (2026-12-24, idea I-038):** one SETUP page in place of the rail, because 0.1.0 has neither alert rules nor paired devices: four columns CONNECTION, SIMULATOR, PANEL DISPLAY, ACTIONS and ABOUT above the lamp row. Theme choice as Martin asked: AUTO, and MANUAL, which turns the left half of the page into the theme picker. It lists the finished themes only (name and three colours each); 20 fit without scrolling (RSI's ship matrix lists 19 manufacturers), more scroll with the finger. A manufacturer without a theme gets the RSI theme on AUTO. All themes come from the list `THEMES` in `ui/src/lib/theme.ts`. Previews in project files `previews/setup-page/`.
+
 Rules built into these pages: a rule can only show, sound, vibrate, switch the page and offer one action button (licence §4, decision D3); auto page only changes what is shown; the passphrase never appears in clear text.
 
 Open on these pages: which telemetry fields and comparisons the condition picker offers (from the SDK field catalog), the default rule set, sounds and voice phrases per rule (ideas I-019 to I-021), and whether a rule may carry an OR.
 
 ## 9. Open points for the next step
 
-- App name (licence §3): **SC GlassOrb**, set by Martin on 2026-12-19, spelling confirmed. All boards show SC GLASSORB with the line "unofficial fan tool". Open: an own app mark, and whether the prefix "SC" is acceptable under the Developer Terms (no CIG names in the app name; "SC" abbreviates the game's name). To be asked together with the other questions to CIG.
+- App name (licence §3): **SC GlassOrb**, set by Martin on 2026-12-19, spelling confirmed. All boards show SC GLASSORB with the line "unofficial fan tool". Open: whether the prefix "SC" is acceptable under the Developer Terms (no CIG names in the app name; "SC" abbreviates the game's name). To be asked together with the other questions to CIG.
+- App mark: an orb with a spaceship in orbit, whose engine trail is the orbit. Idea by Martin, chosen from four drafts and approved for the app on 2026-12-24. Colours: orb in the accent colour, trail and ship in the warning colour of the theme (RSI: lavender and amber). Files and rules: `design/logo/`.
 - Setup pages (section 8) and the Salvage page: Martin answered "sehr gut", no change requests.
 - Sounds and voice warnings (ideas I-019 to I-021): Martin wants distinct tones per event and spoken warnings with a suggestion ("pull up", "missile lock"). The rule editor already has the hook ("also signal with: sound"); which sound or phrase a rule plays is not drawn yet. To be brainstormed once a base version exists (Martin).
 - Tablet layouts (iPad 4:3, Android 16:10) for layout A.

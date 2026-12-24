@@ -450,6 +450,26 @@ async fn idle_until_started() {
     assert_eq!(state.panel, PanelState::empty());
 }
 
+#[test]
+fn the_demo_changes_ships_with_a_walk_in_between() {
+    let mut seen: Vec<Option<String>> = Vec::new();
+    for frame in demo::tour() {
+        let state = PanelState::from_frame(&frame);
+        assert_eq!(state.ship.is_some(), state.crew.role == Some("PILOT"));
+        let class = state.ship.map(|s| s.class_name);
+        if seen.last() != Some(&class) {
+            seen.push(class);
+        }
+    }
+    let seen: Vec<_> = seen.iter().map(Option::as_deref).collect();
+    let (rsi, anvil, neutral) =
+        (Some("RSI_Constellation_Andromeda"), Some("ANVL_Hornet_F7C_Mk2"), Some("SIM_DemoShip"));
+    assert_eq!(seen, [rsi, None, anvil, None, neutral, None, rsi]);
+
+    let sequence: Vec<u64> = demo::tour().iter().map(|f| f.header.as_ref().unwrap().sequence).collect();
+    assert!(sequence.windows(2).all(|pair| pair[1] == pair[0] + 1));
+}
+
 #[tokio::test]
 async fn demo_flight_goes_live_and_stops() {
     let link = Link::new();

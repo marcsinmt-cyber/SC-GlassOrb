@@ -204,7 +204,7 @@ impl Link {
         let (simulator, port, pasted) = match source {
             Source::Game { port, passphrase } => (None, port, passphrase),
             Source::Demo => {
-                let mock = simulator(demo::flight(), demo::INTERVAL, true).await;
+                let mock = simulator(demo::tour(), demo::INTERVAL, true).await;
                 let port = mock.addr().port();
                 (Some(mock), port, SIMULATOR_PASSPHRASE.to_owned())
             }
