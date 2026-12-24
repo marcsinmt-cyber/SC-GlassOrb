@@ -371,6 +371,22 @@ async fn end_app(handle: &AppHandle) {
 
 // ---------------------------------------------------------------- start
 
+/// The app icon in the size Windows shows in the tray (16 px at 100 % scaling). `icon.ico` has an
+/// own drawing for the small sizes; the window icon (32 px and up) would be shrunk and get blurry.
+#[cfg(windows)]
+fn tray_icon() -> Option<tauri::image::Image<'static>> {
+    use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXSMICON};
+
+    // SAFETY: a plain query without pointers; 0 means failure.
+    let size = u32::try_from(unsafe { GetSystemMetrics(SM_CXSMICON) }).ok().filter(|size| *size > 0)?;
+    tauri::image::Image::from_icon_resource(tauri::utils::platform::WINDOWS_APP_ICON_RESOURCE_ID, size, size).ok()
+}
+
+#[cfg(not(windows))]
+fn tray_icon() -> Option<tauri::image::Image<'static>> {
+    None
+}
+
 fn build_tray(handle: &AppHandle) -> tauri::Result<()> {
     let settings = MenuItem::with_id(handle, "settings", "Settings…", true, None::<&str>)?;
     let show = MenuItem::with_id(handle, "show", "Show panel", true, None::<&str>)?;
@@ -390,8 +406,8 @@ fn build_tray(handle: &AppHandle) -> tauri::Result<()> {
             }
             _ => {}
         });
-    if let Some(icon) = handle.default_window_icon() {
-        tray = tray.icon(icon.clone());
+    if let Some(icon) = tray_icon().or_else(|| handle.default_window_icon().cloned()) {
+        tray = tray.icon(icon);
     }
     tray.build(handle)?;
     Ok(())

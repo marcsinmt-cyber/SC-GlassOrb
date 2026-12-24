@@ -150,7 +150,8 @@ Open on these pages: which telemetry fields and comparisons the condition picker
 
 ## 9. Open points for the next step
 
-- App name (licence §3): **SC GlassOrb**, set by Martin on 2026-12-19, spelling confirmed. All boards show SC GLASSORB with the line "unofficial fan tool". Open: an own app mark, and whether the prefix "SC" is acceptable under the Developer Terms (no CIG names in the app name; "SC" abbreviates the game's name). To be asked together with the other questions to CIG.
+- App name (licence §3): **SC GlassOrb**, set by Martin on 2026-12-19, spelling confirmed. All boards show SC GLASSORB with the line "unofficial fan tool". Open: whether the prefix "SC" is acceptable under the Developer Terms (no CIG names in the app name; "SC" abbreviates the game's name). To be asked together with the other questions to CIG.
+- App mark: an orb with a spaceship in orbit, whose engine trail is the orbit. Idea by Martin, chosen from four drafts and approved for the app on 2026-12-24. Colours: orb in the accent colour, trail and ship in the warning colour of the theme (RSI: lavender and amber). Files and rules: `design/logo/`.
 - Setup pages (section 8) and the Salvage page: Martin answered "sehr gut", no change requests.
 - Sounds and voice warnings (ideas I-019 to I-021): Martin wants distinct tones per event and spoken warnings with a suggestion ("pull up", "missile lock"). The rule editor already has the hook ("also signal with: sound"); which sound or phrase a rule plays is not drawn yet. To be brainstormed once a base version exists (Martin).
 - Tablet layouts (iPad 4:3, Android 16:10) for layout A.
