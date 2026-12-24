@@ -36,6 +36,8 @@ const PANEL_W: u32 = 1920;
 const PANEL_H: u32 = 720;
 /// How often the windows get the state. The game sends about 20 frames per second.
 const PUSH_INTERVAL: Duration = Duration::from_millis(50);
+/// How long quitting waits for the connection to end.
+const QUIT_WAIT: Duration = Duration::from_secs(2);
 /// The SDK tag the app is built against (see `Cargo.toml` of the workspace).
 const SDK_TAG: &str = "sc-5.0.4";
 
@@ -355,10 +357,16 @@ async fn open_settings(handle: AppHandle) -> Result<(), ()> {
 }
 
 #[tauri::command]
-async fn quit(handle: AppHandle, app: Shared<'_>) -> Result<(), ()> {
-    app.link.stop().await;
-    handle.exit(0);
+async fn quit(handle: AppHandle) -> Result<(), ()> {
+    end_app(&handle).await;
     Ok(())
+}
+
+/// Ends the app: the connection first, then everything. A connection that does not end in time
+/// must not keep the app open.
+async fn end_app(handle: &AppHandle) {
+    let _ = tokio::time::timeout(QUIT_WAIT, handle.state::<Arc<App>>().link.stop()).await;
+    handle.exit(0);
 }
 
 // ---------------------------------------------------------------- start
@@ -378,10 +386,7 @@ fn build_tray(handle: &AppHandle) -> tauri::Result<()> {
             "hide" => set_panel_shown(handle, false),
             "quit" => {
                 let handle = handle.clone();
-                tauri::async_runtime::spawn(async move {
-                    handle.state::<Arc<App>>().link.stop().await;
-                    handle.exit(0);
-                });
+                tauri::async_runtime::spawn(async move { end_app(&handle).await });
             }
             _ => {}
         });

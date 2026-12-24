@@ -212,7 +212,7 @@
     <div class="group">
       <span class="label">FLIGHT</span>
       <div class="cols two">
-        {@render choice('DEMO', settings.source === 'demo', () => change({ source: 'demo' }), false, '90 s loop')}
+        {@render choice('DEMO', settings.source === 'demo', () => change({ source: 'demo' }), false, '3 ships in turn')}
         {@render choice('RECORDING', settings.source === 'replay', () => change({ source: 'replay' }), !settings.replayPath, '.sctcap')}
       </div>
     </div>
