@@ -1,0 +1,453 @@
+<script lang="ts">
+  // The settings on the panel, for the finger: no field here needs a keyboard, because the panel
+  // never takes the focus from the game. The settings window stays for typing (passphrase) and
+  // for the time the panel is hidden; both edit the same settings. Every change applies at once.
+  import { onDestroy, onMount } from 'svelte';
+  import {
+    DEFAULT_SETTINGS, applySettings, clearPassphrase, getInfo, openSettings, pastePassphrase, pickRecording,
+    reconnect, watchSettings,
+  } from '../lib/backend';
+  import Chip from '../lib/Chip.svelte';
+  import { minutes, versionLabel } from '../lib/format';
+  import { Hold } from '../lib/hold.svelte';
+  import Mark from '../lib/Mark.svelte';
+  import Section from '../lib/Section.svelte';
+  import type { AppInfo, LinkState, Settings } from '../lib/types';
+  import type { ThemeName } from '../lib/theme';
+  import { HOLD_TO_CONFIRM_MS } from './deck';
+
+  let { link, theme }: { link: LinkState; theme: ThemeName } = $props();
+
+  let settings: Settings = $state({ ...DEFAULT_SETTINGS });
+  let info = $state<AppInfo | null>(null);
+  let error = $state('');
+  /** The digits typed on the number pad; null: the pad is closed. */
+  let pad = $state<string | null>(null);
+
+  let conn = $derived(link.conn);
+  let simulator = $derived(settings.source !== 'game');
+  let recording = $derived(settings.replayPath?.split(/[\\/]/).pop() ?? null);
+  let screens = $derived(
+    (info?.screens ?? []).map(({ name, label }) => {
+      const [title, size = ''] = label.split(' · ');
+      return { name, title: title.toUpperCase(), size };
+    }),
+  );
+  let padPort = $derived(pad === null ? null : Number(pad));
+  let padValid = $derived(padPort !== null && padPort >= 1 && padPort <= 65535);
+
+  let status = $derived.by((): { text: string; tone: string } => {
+    switch (conn.state) {
+      case 'live':
+        return {
+          text: conn.source === 'game' ? `Connected, ${Math.round(conn.rateHz ?? 0)} frames per second` : 'The simulator is running',
+          tone: 'ok',
+        };
+      case 'stale':
+        return { text: `Connected, but no data for ${conn.silentSecs ?? 0} s`, tone: 'warn' };
+      case 'offline':
+        return { text: conn.detail || 'No connection, trying again', tone: 'crit' };
+      case 'rejected':
+        return { text: conn.detail, tone: 'crit' };
+      case 'connecting':
+        return { text: conn.detail || 'Connecting…', tone: 'dim' };
+      default:
+        return { text: 'Not connected', tone: 'dim' };
+    }
+  });
+
+  async function run(action: () => Promise<void>) {
+    error = '';
+    try {
+      await action();
+    } catch (e) {
+      error = String(e);
+    }
+    info = await getInfo();
+  }
+
+  /** Changes some settings, saves and applies them. */
+  function change(part: Partial<Settings>) {
+    settings = { ...settings, ...part };
+    return run(() => applySettings($state.snapshot(settings)));
+  }
+
+  async function browse() {
+    const path = await pickRecording();
+    if (path !== null) await change({ replayPath: path, source: 'replay' });
+  }
+
+  const paste = () =>
+    run(async () => {
+      await pastePassphrase();
+      if (settings.source === 'game') await reconnect();
+    });
+
+  // The stored passphrase is gone after this, so it takes a hold like the other final actions.
+  const forget = new Hold(HOLD_TO_CONFIRM_MS, () => void run(clearPassphrase));
+  onDestroy(forget.cancel);
+
+  function key(digit: string) {
+    if (pad !== null && pad.length < 5) pad = (pad + digit).replace(/^0+/, '');
+  }
+  function savePort() {
+    if (!padValid || padPort === null) return;
+    pad = null;
+    void change({ port: padPort });
+  }
+
+  onMount(() => {
+    let stop = () => {};
+    watchSettings((s) => (settings = s)).then((s) => (stop = s));
+    getInfo().then((i) => (info = i));
+    return () => stop();
+  });
+</script>
+
+{#snippet choice(label: string, active: boolean, pick: () => void, disabled = false, sub = '')}
+  <button type="button" class={['key cut', { active }]} aria-pressed={active} {disabled} onclick={pick}>
+    <span class="word">{label}</span>{#if sub}<span class="sub">{sub}</span>{/if}
+  </button>
+{/snippet}
+
+{#snippet toggle(label: string, on: boolean, flip: () => void)}
+  <button type="button" class="key cut wide" role="switch" aria-checked={on} onclick={flip}>
+    <span class="word">{label}</span>
+    <span class={['onoff', { on }]}>{on ? 'ON' : 'OFF'}</span>
+    <span class={['led', { on }]} aria-hidden="true"></span>
+  </button>
+{/snippet}
+
+<div class="setup">
+  <Section title="CONNECTION">
+    {#snippet right()}
+      {#if simulator}<Chip text="SIMULATOR" tone="accent" />
+      {:else}<Chip text={conn.state.toUpperCase()} tone={conn.state === 'live' ? 'ok' : 'warn'} />{/if}
+    {/snippet}
+    {#if pad === null}
+      <div class="group">
+        <span class="label">DATA SOURCE</span>
+        <div class="cols two">
+          {@render choice('STAR CITIZEN', !simulator, () => change({ source: 'game' }))}
+          {@render choice('SIMULATOR', simulator, () => change({ source: settings.replayPath ? 'replay' : 'demo' }))}
+        </div>
+      </div>
+      <div class="group">
+        <span class="label">PASSPHRASE · {info?.hasPassphrase ? 'STORED' : 'NOT SET'}</span>
+        <div class="cols two">
+          <button type="button" class="key cut" onclick={paste}><span class="word">PASTE</span></button>
+          <button
+            type="button"
+            class="key cut hold"
+            disabled={!info?.hasPassphrase}
+            onpointerdown={forget.start}
+            onpointerup={forget.cancel}
+            onpointercancel={forget.cancel}
+            onlostpointercapture={forget.cancel}
+            oncontextmenu={(event) => event.preventDefault()}
+          >
+            {#if forget.progress > 0}<span class="fill" aria-hidden="true" style:width="{forget.progress * 100}%"></span>{/if}
+            <span class="word">FORGET</span><span class="sub">HOLD {HOLD_TO_CONFIRM_MS / 1000} s</span>
+          </button>
+        </div>
+      </div>
+      <div class="group">
+        <span class="label">GAME PORT</span>
+        <div class="cols two">
+          <button type="button" class="key cut" onclick={() => (pad = '')} aria-label="Game port {settings.port}: change">
+            <span class="word num">{settings.port}</span><span class="sub">CHANGE</span>
+          </button>
+          <button type="button" class="key cut" onclick={() => run(reconnect)}><span class="word">TEST</span></button>
+        </div>
+      </div>
+      <p class="status {error ? 'crit' : status.tone}" role="status">{error || status.text}</p>
+      <p class="note">Copy the passphrase in the game: Options › Comms, FOIP, VR &amp; Head Tracking. Then tap PASTE.</p>
+    {:else}
+      <div class="padhead">
+        <span class="label">GAME PORT</span>
+        <span class={['entry num', { empty: pad === '' }]}>{pad === '' ? settings.port : pad}</span>
+      </div>
+      <div class="pad">
+        {#each ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as digit (digit)}
+          <button type="button" class="key cut mid" onclick={() => key(digit)}><span class="word num">{digit}</span></button>
+        {/each}
+        <button type="button" class="key cut mid" onclick={() => (pad = pad?.slice(0, -1) ?? '')} aria-label="Delete the last digit"><span class="word">DEL</span></button>
+        <button type="button" class="key cut mid" onclick={() => key('0')}><span class="word num">0</span></button>
+        <button type="button" class="key cut mid" onclick={() => (pad = String(DEFAULT_SETTINGS.port))}><span class="word">DEFAULT</span></button>
+      </div>
+      <div class="cols two">
+        <button type="button" class="key cut mid" onclick={() => (pad = null)}><span class="word">CANCEL</span></button>
+        <button type="button" class={['key cut mid', { active: padValid }]} disabled={!padValid} onclick={savePort}><span class="word">SAVE</span></button>
+      </div>
+    {/if}
+  </Section>
+
+  <Section title="SIMULATOR">
+    {#snippet right()}<Chip text={simulator ? 'ON' : 'OFF'} tone={simulator ? 'accent' : 'dim'} />{/snippet}
+    <div class="group">
+      <span class="label">FLIGHT</span>
+      <div class="cols two">
+        {@render choice('DEMO', settings.source === 'demo', () => change({ source: 'demo' }), false, '90 s loop')}
+        {@render choice('RECORDING', settings.source === 'replay', () => change({ source: 'replay' }), !settings.replayPath, '.sctcap')}
+      </div>
+    </div>
+    <div class="group">
+      <span class="label">RECORDING</span>
+      <button type="button" class="key cut wide" onclick={browse}>
+        <span class="word file">{recording ?? 'No recording chosen'}</span><span class="sub">CHOOSE</span>
+      </button>
+      {#if info?.replayError}<p class="note crit">{info.replayError}</p>
+      {:else if info?.replay}
+        <p class="note">{info.replay.ship ?? 'No ship'} · {minutes(info.replay.seconds)} · {info.replay.frames.toLocaleString('en-US')} frames</p>
+      {/if}
+    </div>
+    <div class="group">
+      <span class="label">PLAYBACK</span>
+      {@render toggle('REPEAT AT THE END', settings.replayRepeat, () => change({ replayRepeat: !settings.replayRepeat }))}
+      <button type="button" class="key cut wide" disabled={!simulator} onclick={() => run(reconnect)}><span class="word">RESTART</span></button>
+    </div>
+    <p class="note">CHOOSE opens the Windows file dialog on the PC. It takes the focus from the game.</p>
+  </Section>
+
+  <Section title="PANEL DISPLAY">
+    <div class="group">
+      <span class="label">THEME</span>
+      <div class="cols three">
+        {@render choice('AUTO', settings.theme === 'auto', () => change({ theme: 'auto' }), false, settings.theme === 'auto' ? `now ${theme === 'anvil' ? 'Anvil' : 'RSI'}` : 'by ship')}
+        {@render choice('RSI', settings.theme === 'rsi', () => change({ theme: 'rsi' }))}
+        {@render choice('ANVIL', settings.theme === 'anvil', () => change({ theme: 'anvil' }))}
+      </div>
+    </div>
+    <div class="group">
+      <span class="label">SCREEN</span>
+      <div class="cols two screens">
+        {@render choice('AUTO', settings.screen === null, () => change({ screen: null }), false, '1920 × 720 first')}
+        {#each screens as screen (screen.name)}
+          {@render choice(screen.title, settings.screen === screen.name, () => change({ screen: screen.name }), false, screen.size)}
+        {/each}
+      </div>
+    </div>
+    <div class="group">
+      <span class="label">WINDOW</span>
+      {@render toggle('ALWAYS ON TOP', settings.alwaysOnTop, () => change({ alwaysOnTop: !settings.alwaysOnTop }))}
+    </div>
+    <p class="note">Taps on the panel always leave the focus in the game.</p>
+  </Section>
+
+  <div class="stack">
+    <Section title="ACTIONS">
+      {#snippet right()}
+        {#if !settings.sendActions}<Chip text="DISPLAY ONLY" tone="warn" />
+        {:else if link.actions.status === 'unlisted'}<Chip text="OFF IN THE GAME" tone="warn" />{/if}
+      {/snippet}
+      {@render toggle('SEND ACTIONS TO THE GAME', settings.sendActions, () => change({ sendActions: !settings.sendActions }))}
+      <p class="note">
+        {#if settings.sendActions && link.actions.status === 'unlisted'}
+          The game offers no actions. Switch on "Game Telemetry Actions" in the game options.
+        {:else}One tap sends one action. Nothing is sent without a tap.{/if}
+      </p>
+    </Section>
+    <Section title="ABOUT">
+      <div class="about">
+        <Mark />
+        <div>
+          <div class="appname">SC GLASSORB</div>
+          <div class="note">{[versionLabel(info?.version), info?.commit].filter(Boolean).join(' · ')}</div>
+          <div class="note">{[info?.buildDate, info?.sdk ? `SDK ${info.sdk}` : ''].filter(Boolean).join(' · ')}</div>
+        </div>
+      </div>
+      <p class="note">Unofficial fan-made tool. Not endorsed by or affiliated with Cloud Imperium or Roberts Space Industries.</p>
+      <button type="button" class="key cut wide" onclick={openSettings}><span class="word">SETTINGS WINDOW</span><span class="sub">ON THE PC, KEYBOARD</span></button>
+    </Section>
+  </div>
+</div>
+
+<style>
+  .setup {
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .stack {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 12px;
+    min-width: 0;
+    min-height: 0;
+  }
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .cols {
+    display: grid;
+    gap: 8px;
+  }
+  .two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* More than three screens: the list scrolls with the finger. */
+  .screens {
+    max-height: 136px;
+    overflow-y: auto;
+    touch-action: pan-y;
+    scrollbar-width: none;
+  }
+  .key {
+    --c: 8px;
+    position: relative;
+    height: 64px;
+    margin: 0;
+    padding: 0 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    color: var(--txt);
+    text-align: left;
+    appearance: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .key:enabled:active {
+    filter: brightness(1.35);
+  }
+  .key:focus-visible {
+    outline: none;
+  }
+  .key:disabled {
+    --bs: dashed;
+    --bg-fill: transparent;
+    color: var(--dim);
+    cursor: default;
+  }
+  .key.active {
+    --bc: var(--acc);
+    --bg-fill: var(--acc);
+    color: var(--acc-txt);
+  }
+  .key.hold:enabled {
+    --bc: var(--crit);
+  }
+  .key.hold:enabled .sub {
+    color: var(--crit);
+  }
+  .fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background: var(--crit);
+    opacity: 0.28;
+    pointer-events: none;
+  }
+  .key.wide {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .key.mid {
+    align-items: center;
+  }
+  .word {
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wide .word {
+    flex: 1;
+    min-width: 0;
+  }
+  .file {
+    letter-spacing: 0;
+    font-size: 17px;
+  }
+  .sub {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .active .sub {
+    color: inherit;
+  }
+  .onoff {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--dim);
+  }
+  .onoff.on {
+    color: var(--acc);
+  }
+  .led {
+    width: 8px;
+    height: 36px;
+    background: var(--led-off);
+  }
+  .led.on {
+    background: var(--acc);
+  }
+  .note,
+  .status {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.3;
+    color: var(--dim);
+  }
+  .status {
+    font-weight: 600;
+  }
+  .status.ok {
+    color: var(--ok);
+  }
+  .status.warn {
+    color: var(--warn);
+  }
+  .crit,
+  .status.crit {
+    color: var(--crit);
+  }
+  .about {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .appname {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+  }
+  .padhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .entry {
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .entry.empty {
+    color: var(--dim);
+  }
+  .pad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+</style>

@@ -2,7 +2,7 @@
   // The touch panel in layout A, designed for 1920 × 720: top bar with the page tabs, the page in
   // three zones, shields and power on the right of every ship page, the lamp row at the bottom.
   // The On foot page fills the right column itself and has no lamp row (Martin, 2026-12-21).
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import Chip from '../lib/Chip.svelte';
   import Lamp from '../lib/Lamp.svelte';
   import Mark from '../lib/Mark.svelte';
@@ -10,7 +10,7 @@
   import Bar from '../lib/Bar.svelte';
   import ShieldDiagram from '../lib/ShieldDiagram.svelte';
   import Stat from '../lib/Stat.svelte';
-  import { getInfo, IDLE, openSettings, tapControl, watchSettings, watchState } from '../lib/backend';
+  import { getInfo, IDLE, tapControl, watchSettings, watchState } from '../lib/backend';
   import { DASH, fuelTone, percent, versionLabel } from '../lib/format';
   import { modelFor } from '../lib/shipModels';
   import { feedbackFor, FLASH_MS, WORD_MS, type Feedback } from '../lib/taps';
@@ -26,6 +26,7 @@
   import OnFootPage from './OnFootPage.svelte';
   import QuantumPage from './QuantumPage.svelte';
   import SalvagePage from './SalvagePage.svelte';
+  import SetupPage from './SetupPage.svelte';
 
   const W = 1920;
   const H = 720;
@@ -34,6 +35,8 @@
   let scale = $state(1);
   // The player changes the page with the tabs. A tab only changes what the panel shows.
   let page = $state<PageId>('flight');
+  // SETUP covers the page until it is tapped again or a page tab is tapped.
+  let setup = $state(false);
   // "dev build" until the app answers, and in every build that is not a release.
   let version = $state('dev build');
 
@@ -43,9 +46,9 @@
   // Theme (setup: auto by ship manufacturer, RSI or Anvil). On auto, the theme of the last ship
   // stays while there is no ship, so stepping out of the seat does not change the look.
   let themeChoice = $state<ThemeChoice>('auto');
-  let theme: ThemeName = 'rsi';
+  let theme = $state<ThemeName>('rsi');
   $effect(() => {
-    theme = themeFor(themeChoice, panel.ship, theme);
+    theme = themeFor(themeChoice, panel.ship, untrack(() => theme));
     applyTheme(theme);
   });
   let stale = $derived(conn.state === 'stale');
@@ -92,7 +95,7 @@
   ];
   const FACES = ['FRONT', 'REAR', 'LEFT', 'RIGHT'];
 
-  let onFoot = $derived(page === 'onfoot');
+  let onFoot = $derived(page === 'onfoot' && !setup);
   let shipTop = $derived(
     panel.ship
       ? [panel.ship.manufacturer.toUpperCase(), panel.crew.role].filter(Boolean).join(' · ')
@@ -159,9 +162,9 @@
         {#each PAGES as item (item.id)}
           <button
             type="button"
-            class={["tab cut", { active: page === item.id }]}
-            aria-current={page === item.id ? 'page' : undefined}
-            onclick={() => (page = item.id)}>{item.title}</button
+            class={["tab cut", { active: page === item.id && !setup }]}
+            aria-current={page === item.id && !setup ? 'page' : undefined}
+            onclick={() => ((page = item.id), (setup = false))}>{item.title}</button
           >
         {/each}
       </nav>
@@ -170,13 +173,15 @@
         <div class={["plain-chip", actionChip.tone]} role="status">
           <span class="dot" aria-hidden="true"></span><span class="title">{actionChip.title}</span><span class="sub">{version}</span>
         </div>
-        <button type="button" class="tab cut" onclick={openSettings}>SETUP</button>
+        <button type="button" class={["tab cut", { active: setup }]} aria-pressed={setup} onclick={() => (setup = !setup)}>SETUP</button>
         <QuitButton />
       </div>
     </header>
 
-    <main class={{ stale, foot: onFoot }}>
-      {#if page === 'quantum'}
+    <main class={{ stale: stale && !setup, foot: onFoot }}>
+      {#if setup}
+        <SetupPage {link} {theme} />
+      {:else if page === 'quantum'}
         <QuantumPage {panel} {deck} />
       {:else if page === 'landing'}
         <LandingPage {panel} {deck} />
@@ -190,7 +195,7 @@
         <FlightPage {panel} {deck} />
       {/if}
 
-      {#if !onFoot}
+      {#if !onFoot && !setup}
       <div class="shields">
         <Section title="SHIELDS">
           {#snippet right()}
