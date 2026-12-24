@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { shipTheme, themeFor } from './theme';
 
 const hornet = { manufacturer: 'Anvil Aerospace', className: 'ANVL_Hornet_F7C_Mk2' };
+const cutlass = { manufacturer: 'Drake Interplanetary', className: 'DRAK_Cutlass_Black' };
 const centaurus = { manufacturer: 'Roberts Space Industries', className: 'RSI_Constellation_Mk5_Centaurus' };
 
 describe('theme', () => {
   it('finds the theme by the manufacturer text or the class prefix', () => {
     expect(shipTheme(hornet)).toBe('anvil');
     expect(shipTheme({ manufacturer: '', className: 'ANVL_Liberator' })).toBe('anvil');
+    expect(shipTheme(cutlass)).toBe('drake');
+    expect(shipTheme({ manufacturer: '', className: 'DRAK_Corsair' })).toBe('drake');
     expect(shipTheme(centaurus)).toBe('rsi');
   });
 

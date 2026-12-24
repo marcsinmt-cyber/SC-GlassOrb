@@ -22,6 +22,7 @@ export interface ThemeInfo {
 /** In alphabetical order, as the picker shows them. */
 export const THEMES: ThemeInfo[] = [
   { id: 'anvil', label: 'ANVIL', manufacturer: /anvil/i, className: /^ANVL_/i, colors: ['#0a4436', '#a6f7c6', '#e8cd62'] },
+  { id: 'drake', label: 'DRAKE', manufacturer: /drake/i, className: /^DRAK_/i, colors: ['#44453d', '#ffd0a0', '#ff9d69'] },
   { id: 'rsi', label: 'RSI', manufacturer: /roberts space/i, className: /^RSI_/i, colors: ['#47455f', '#d2ccf7', '#f5a033'] },
 ];
 

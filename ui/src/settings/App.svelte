@@ -177,7 +177,7 @@
       {/if}
       <label class="choice">
         <input type="radio" name="sim" checked={settings.source === 'demo' || (settings.source === 'game' && !settings.replayPath)} onchange={() => { settings.source = 'demo'; apply(); }} />
-        <span class="main">Built-in demo flight</span><span class="sub">invented data, three ships in turn</span>
+        <span class="main">Built-in demo flight</span><span class="sub">invented data, four ships in turn</span>
       </label>
       <div class="row">
         <label class="choice">

@@ -143,7 +143,7 @@ What the cockpit looks like (Claude's reading):
 - **Lamps:** fine = dark box with an orange outline and a white word; warning = the box filled cream inside its outline; critical = filled salmon red; off = only the word.
 - **Typeface:** narrow monospace with wide spacing on the screens, wide white print on the metal.
 
-Second draft (theme key `drake`, file `ui/src/lib/theme-drake.css`, own drawings in `ui/src/lib/assets/drake/` and `ui/src/lib/Fan.svelte`; not selectable in the app yet):
+The theme (key `drake`, file `ui/src/lib/theme-drake.css`, own drawings in `ui/src/lib/assets/drake/` and `ui/src/lib/Fan.svelte`):
 
 - Modules with switches are metal plates, all others amber screens.
 - A control with a state is a toggle switch: lever up and a lit key = on, lever down and a dark key = off. A momentary control (TAP) is a round push button, a hold-to-confirm control sits under a red guard. The whole plate takes the tap, as before.
@@ -152,7 +152,9 @@ Second draft (theme key `drake`, file `ui/src/lib/theme-drake.css`, own drawings
 - Low values (minor and critical) are shown in inverse video, because orange and cream are normal here.
 - Typefaces: Martian Mono on the screens and Saira on the metal (both SIL Open Font License, not the game's typefaces).
 
-Layout, controls and texts stay as in the RSI theme. Previews in project files `previews/drake-theme/` (4 to 7; 1 to 3 are the dropped first draft). Open: Martin's review. Then: entry in `THEMES`, the enum `Theme` of the hub core, tests and CHANGELOG. The manufacturer text "Drake Interplanetary" and the class prefix `DRAK_` are assumed and to be checked in the game.
+Layout, controls and texts stay as in the RSI theme. Previews in project files `previews/drake-theme/` (4 to 7; 1 to 3 are the dropped first draft).
+
+**Martin's review (2026-12-24): "sehr gut"**, built into the app: on automatic a Drake ship gets the theme (manufacturer text contains "Drake" or the class name starts with `DRAK_`), and the picker offers it. The demo flight has a Drake ship as its third ship. The manufacturer text "Drake Interplanetary" and the class prefix `DRAK_` are assumed and to be checked in the game.
 
 ## 8. Setup pages (draft, 2026-12-19)
 

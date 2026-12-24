@@ -1,5 +1,4 @@
-/* SC GlassOrb theme "Drake" (second draft for review, not selectable in the app yet): rough metal
-   modules with grab handles and mustard paint lines, toggle switches instead of buttons, amber
+/* SC GlassOrb theme "Drake": rough metal modules with grab handles and mustard paint lines, toggle switches instead of buttons, amber
    screens with a fine vertical raster, backlit keys and a little desk fan.
    Derived from Martin's nine in-game screenshots of a Drake cockpit and his words "very rough, very
    mechanical, levers instead of buttons" (2026-12-24). Own artwork that evokes the mood of that
@@ -74,7 +73,6 @@
   position: relative;
   z-index: 2;
   margin: -10px -10px -26px -14px;
-  filter: drop-shadow(0 4px 5px rgb(0 0 0 / 0.65));
 }
 :root[data-theme='drake'] nav {
   gap: 0;
@@ -115,6 +113,7 @@
   color: #f2f7f8;
 }
 :root[data-theme='drake'] header .sub {
+  letter-spacing: -0.05em;
   color: #c3ced3;
 }
 
@@ -465,8 +464,17 @@
 :root[data-theme='drake'] .tile.refused {
   outline-color: var(--warn);
 }
-:root[data-theme='drake'] .tile .state.answer {
+:root[data-theme='drake'] .tile .bottom .state.answer,
+:root[data-theme='drake'] .tile.lit .bottom .state.answer {
+  border-color: #050504;
+  background: linear-gradient(#1b1510, #0d0a07);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 -3px 5px rgb(0 0 0 / 0.6);
   color: var(--warn);
+}
+/* A small tile has no room for the longer answer and the switch side by side. */
+:root[data-theme='drake'] .tile.s.refused.refused:not(.na, .hold)::before,
+:root[data-theme='drake'] .tile.s.refused.refused:not(.na, .hold)::after {
+  display: none;
 }
 :root[data-theme='drake'] .tile .half {
   --bg-fill: transparent;
@@ -585,4 +593,7 @@
 /* ---- SETUP page: long words stay whole */
 :root[data-theme='drake'] main .word {
   letter-spacing: -0.06em;
+}
+:root[data-theme='drake'] main .key.wide .sub {
+  letter-spacing: -0.05em;
 }

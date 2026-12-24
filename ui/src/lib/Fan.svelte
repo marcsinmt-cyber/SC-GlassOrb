@@ -1,6 +1,7 @@
 <script lang="ts">
   // The little desk fan of a Drake cockpit (Martin: "Drake Markenzeichen"), clamped into the top bar
   // between the ship name and the tabs. It runs while the ship has power. Own drawing.
+  // The colours of the picture are fixed: it is a thing, not a reading.
   let { on }: { on: boolean } = $props();
   const BLADES = [0, 120, 240];
 </script>
@@ -14,6 +15,7 @@
       <stop offset="0" stop-color="#e9e6d8" /><stop offset="0.45" stop-color="#77786d" /><stop offset="1" stop-color="#1c1d19" />
     </radialGradient>
   </defs>
+  <circle cx="40" cy="41.5" r="38.5" fill="#000" opacity="0.4" />
   <circle cx="40" cy="40" r="37" fill="#0b0b09" />
   <circle cx="40" cy="40" r="36" fill="none" stroke="#c79a35" stroke-width="3.500" />
   <circle cx="40" cy="40" r="33.500" fill="#171813" />

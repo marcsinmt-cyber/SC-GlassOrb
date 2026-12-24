@@ -5,7 +5,7 @@
 //! without a private recording. It follows what the recorded flight showed about the real data
 //! (no altitude or radar altitude in space, shields off in NAV, destination only during a jump).
 //!
-//! The simulator plays [`tour`]: the same flight in three ships in turn, with a few seconds on
+//! The simulator plays [`tour`]: the same flight in four ships in turn, with a few seconds on
 //! foot in between, so the change of ship, shield picture and theme can be seen without the game.
 
 use std::time::Duration;
@@ -50,6 +50,11 @@ const ANVIL: DemoShip = DemoShip {
     class_name: "ANVL_Hornet_F7C_Mk2",
     manufacturer: "Anvil Aerospace",
 };
+const DRAKE: DemoShip = DemoShip {
+    name: "Cutlass Black",
+    class_name: "DRAK_Cutlass_Black",
+    manufacturer: "Drake Interplanetary",
+};
 /// A ship of a maker without a theme and without a ship model.
 const NEUTRAL: DemoShip = DemoShip {
     name: "GlassOrb Demo Ship",
@@ -62,13 +67,13 @@ pub fn flight() -> Vec<TelemetryStreamResponse> {
     fly(&NEUTRAL)
 }
 
-/// What the simulator repeats: landing in the RSI ship, a flight in the Anvil ship, a flight in
+/// What the simulator repeats: landing in the RSI ship, a flight each in the Anvil, the Drake and
 /// the neutral ship, then the RSI ship's flight up to where the tour started.
 pub fn tour() -> Vec<TelemetryStreamResponse> {
     let start = (TOUR_START / INTERVAL.as_secs_f32()) as usize;
     let mut rsi = fly(&RSI);
     let mut frames = rsi.split_off(start);
-    for next in [fly(&ANVIL), fly(&NEUTRAL), rsi] {
+    for next in [fly(&ANVIL), fly(&DRAKE), fly(&NEUTRAL), rsi] {
         let landed = frames.last().cloned().expect("a flight has frames");
         frames.extend(std::iter::repeat_n(on_foot(landed), ON_FOOT_FRAMES));
         frames.extend(next);

@@ -44,7 +44,7 @@
   let conn = $derived(link.conn);
   let panel = $derived(link.panel);
 
-  // Theme (setup: auto by ship manufacturer, RSI or Anvil). On auto, the theme of the last ship
+  // Theme (setup: auto by ship manufacturer, or a fixed one). On auto, the theme of the last ship
   // stays while there is no ship, so stepping out of the seat does not change the look.
   let themeChoice = $state<ThemeChoice>('auto');
   let theme = $state<ThemeName>(DEFAULT_THEME);
