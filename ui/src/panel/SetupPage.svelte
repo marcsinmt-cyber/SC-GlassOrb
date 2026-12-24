@@ -12,7 +12,8 @@
   import { Hold } from '../lib/hold.svelte';
   import Mark from '../lib/Mark.svelte';
   import Section from '../lib/Section.svelte';
-  import { themeLabel, THEMES } from '../lib/theme';
+  import { modelFor } from '../lib/shipModels';
+  import { shipTheme, themeLabel, THEMES } from '../lib/theme';
   import type { AppInfo, LinkState, Settings, ThemeName } from '../lib/types';
   import { HOLD_TO_CONFIRM_MS } from './deck';
 
@@ -28,6 +29,8 @@
   let picking = $state(false);
 
   let conn = $derived(link.conn);
+  /** What the game sends about the ship: the theme and the ship model depend on it. */
+  let ship = $derived(link.panel.ship);
   let simulator = $derived(settings.source !== 'game');
   let recording = $derived(settings.replayPath?.split(/[\\/]/).pop() ?? null);
   let screens = $derived(
@@ -186,7 +189,19 @@
         </div>
       </div>
       <p class="status {error ? 'crit' : status.tone}" role="status">{error || status.text}</p>
-      <p class="note">Copy the passphrase in the game: Options › Comms, FOIP, VR &amp; Head Tracking. Then tap PASTE.</p>
+      {#if !info?.hasPassphrase}
+        <p class="note">Copy the passphrase in the game: Options › Comms, FOIP, VR &amp; Head Tracking. Then tap PASTE.</p>
+      {/if}
+      <div class="group">
+        <span class="label">SHIP DATA</span>
+        {#if ship}
+          <dl class="facts">
+            <dt>Class</dt><dd>{ship.className || '–'}</dd>
+            <dt>Maker</dt><dd>{ship.manufacturer || '–'}</dd>
+            <dt>Shows</dt><dd>{modelFor(ship.className) ? 'own ship model' : 'generic shape'} · {themeLabel(shipTheme(ship))} on AUTO</dd>
+          </dl>
+        {:else}<p class="note">Appears when you sit in the pilot seat.</p>{/if}
+      </div>
     {:else}
       <div class="padhead">
         <span class="label">GAME PORT</span>
@@ -474,6 +489,23 @@
     font-size: 16px;
     line-height: 1.3;
     color: var(--dim);
+  }
+  .facts {
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 14px;
+    font-size: 16px;
+    line-height: 1.3;
+  }
+  .facts dt {
+    color: var(--dim);
+  }
+  .facts dd {
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .status {
     font-weight: 600;
