@@ -15,7 +15,7 @@ class FakeGame : Form {
   bool Has(string m) { return mode == m || mode == "all"; }
   FakeGame(string mode) {
     this.mode = mode; Text = "Fake Game"; FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual;
-    Bounds = new Rectangle(0, 580, 1024, 188); BackColor = Color.DarkBlue;
+    Bounds = new Rectangle(0, 910, 1920, 170); BackColor = Color.DarkBlue;
   }
   protected override void OnShown(EventArgs e) {
     base.OnShown(e); Activate();
@@ -26,7 +26,7 @@ class FakeGame : Form {
     }
     var t = new System.Windows.Forms.Timer { Interval = 10 };
     t.Tick += (s, a) => {
-      if (Has("clip")) { Cursor.Clip = Bounds; Cursor.Position = new Point(512, 670); }
+      if (Has("clip")) { Cursor.Clip = Bounds; Cursor.Position = new Point(960, 990); }
       if (Has("capture")) SetCapture(Handle);
     };
     t.Start();

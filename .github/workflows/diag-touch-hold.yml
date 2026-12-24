@@ -28,3 +28,9 @@ jobs:
         shell: pwsh
         run: |
           ./spikes/touch-hold/run.ps1 -Exe (Get-ChildItem app/*-portable.exe).FullName
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: touch-hold-screens
+          path: shots/
+          retention-days: 7
