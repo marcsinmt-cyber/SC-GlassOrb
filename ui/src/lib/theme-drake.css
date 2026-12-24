@@ -1,310 +1,588 @@
-/* SC GlassOrb theme "Drake" (first draft for review, not in the app yet): olive CRT glass with
-   scanlines in a thick charcoal housing with screws, cream title bands, chunky keys that glow
-   orange when on, spaced monospace type.
-   Based on written descriptions of the in-game displays only; to be matched to Martin's cockpit
-   screenshots. Own artwork that evokes the mood of those displays; no game artwork is used.
-   Switched on by data-theme="drake" on the root element; the RSI theme stays the default.
-
-   Orange is the normal colour of a Drake panel (on, lamp fine), so it never means a warning here:
-   normal is outlined orange, a warning is filled yellow with stripes, a major warning filled red. */
+/* SC GlassOrb theme "Drake" (second draft for review, not selectable in the app yet): rough metal
+   modules with grab handles and mustard paint lines, toggle switches instead of buttons, amber
+   screens with a fine vertical raster, backlit keys and a little desk fan.
+   Derived from Martin's nine in-game screenshots of a Drake cockpit and his words "very rough, very
+   mechanical, levers instead of buttons" (2026-12-24). Own artwork that evokes the mood of that
+   cockpit (own drawings in assets/drake and Fan.svelte); no game artwork is used.
+   Switched on by data-theme="drake" on the root element; the RSI theme stays the default. */
 @import '@fontsource-variable/martian-mono/standard.css';
+@import '@fontsource-variable/saira/standard.css';
 
 :root[data-theme='drake'] {
-  --bg: #0b0c06;
-  --panel: #15180c;
-  --raised: #262a17;
-  --raised-on: #3a3216;
-  --line: #5d6338;
-  --led-off: #34361f;
-  --txt: #f1ecd0;
-  --dim: #b3b487;
-  --acc: #ebe0b0;
-  --acc-txt: #1a1a0c;
-  --ok: #a9d35c;
-  --warn: #ffdc3a;
-  --warn-txt: #1a1500;
-  --crit: #ff4a33;
-  --crit-txt: #1f0504;
-  /* Drake only: the backlight of a lit key, the phosphor of bars and arcs, the housing. */
-  --glow: #ff9326;
-  --phos: #c0c95a;
-  --case: #33322d;
-  --case-hi: #4b4942;
-  --case-lo: #1a1916;
-  --font: 'Martian Mono Variable', 'Martian Mono', ui-monospace, monospace;
+  --bg: #0d0d0b;
+  --panel: #2a1f0f;
+  --raised: #171008;
+  --raised-on: #6e3a20;
+  --line: #a9713f;
+  --led-off: #46331a;
+  --txt: #ffe6c9;
+  --dim: #ff9d69;
+  --acc: #ffd0a0;
+  --acc-txt: #2a1606;
+  --ok: #a5d64c;
+  --warn: #ffe14d;
+  --warn-txt: #231a00;
+  --crit: #ff6a54;
+  --crit-txt: #2b0803;
+  /* Drake only: metal, paint, print on the metal, the small white-blue windows. */
+  --metal: #44453d;
+  --metal-hi: #6a6b60;
+  --metal-lo: #1f201b;
+  --plate: #33342d;
+  --paint: #c4922f;
+  --print: #f3f0e4;
+  --lcd: linear-gradient(#39424a, #272e34);
+  --raster: repeating-linear-gradient(90deg, rgb(0 0 0 / 0.26) 0 1px, transparent 1px 3px);
+  --screw: radial-gradient(circle at 42% 38%, #a2a295 0 1px, #56574d 2.4px, #10110e 3.6px 4.4px, transparent 5px);
+  --mono: 'Martian Mono Variable', 'Martian Mono', ui-monospace, monospace;
+  --stencil: 'Saira Variable', 'Saira', system-ui, sans-serif;
+  --font: var(--mono);
   font-stretch: 75%;
 }
 
-/* Square boxes with slightly rounded, worn edges: no cut corners. */
+/* No cut corners: square boxes. */
 :root[data-theme='drake'] .cut {
   clip-path: none;
   background: var(--bg-fill);
-  border-radius: 4px;
+  border-radius: 3px;
 }
 
-/* ---- top bar and lamp row: the charcoal housing itself */
-:root[data-theme='drake'] header {
-  background: linear-gradient(#2b2a26, #1f1e1b);
-  border-bottom: 2px solid var(--case-lo);
-}
-:root[data-theme='drake'] footer {
-  background: linear-gradient(#1f1e1b, #282722);
-}
+/* ---- top bar: a metal rail; the tabs are a strip of screen, the chips are small windows */
 :root[data-theme='drake'] .stage,
 :root[data-theme='drake'] main {
-  background: #11110e;
+  background: #11120f;
+}
+:root[data-theme='drake'] header {
+  background: url('./assets/drake/wear.svg'), linear-gradient(var(--metal), #2f302a 85%, var(--metal-lo));
+  border-bottom: 2px solid #0a0a08;
+}
+:root[data-theme='drake'] h1,
+:root[data-theme='drake'] header .small {
+  font-family: var(--stencil);
+  font-stretch: 112%;
+  color: var(--print);
+}
+:root[data-theme='drake'] header .small {
+  font-stretch: 100%;
+  color: #c9c6b6;
+}
+:root[data-theme='drake'] .shipname {
+  color: var(--print);
+}
+/* The fan hangs over the edge of the top bar, in front of the consoles. */
+:root[data-theme='drake'] .fan {
+  position: relative;
+  z-index: 2;
+  margin: -10px -10px -26px -14px;
+  filter: drop-shadow(0 4px 5px rgb(0 0 0 / 0.65));
+}
+:root[data-theme='drake'] nav {
+  gap: 0;
+  padding: 4px;
+  background: var(--raster), #2a1f0f;
+  border-radius: 5px;
+  box-shadow: 0 0 0 2px #0a0a08, 0 0 0 3px var(--metal-hi), inset 0 0 14px rgb(0 0 0 / 0.7);
 }
 :root[data-theme='drake'] .tab {
-  --bc: #57544a;
-  --bg-fill: #171712;
-  letter-spacing: 0;
+  --bc: transparent;
+  --bg-fill: transparent;
+  letter-spacing: 0.03em;
+  color: var(--dim);
+}
+:root[data-theme='drake'] nav .tab {
+  height: 44px;
+  border-radius: 0;
+  border-bottom: 2px solid var(--line);
 }
 :root[data-theme='drake'] .tab.active {
-  --bc: var(--acc);
   --bg-fill: var(--acc);
   color: var(--acc-txt);
 }
+:root[data-theme='drake'] header .side .tab {
+  --bc: #0a0a08;
+  --bg-fill: #14130f;
+  border-radius: 6px;
+}
+:root[data-theme='drake'] header .side .tab.active {
+  --bg-fill: var(--acc);
+}
+:root[data-theme='drake'] header .chip,
+:root[data-theme='drake'] header .plain-chip {
+  background: var(--lcd);
+  border: 2px solid #0c0d0b;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--metal-hi), inset 0 0 12px rgb(0 0 0 / 0.45);
+  color: #f2f7f8;
+}
+:root[data-theme='drake'] header .sub {
+  color: #c3ced3;
+}
 
-/* ---- sections: a screen in a thick housing. The frame takes the room of border and padding of
-   the RSI theme (15 px), so the content keeps its place and size. */
+/* ---- every panel is a metal module. The bevelled frame and the padding take the room they take
+   in the RSI theme (15 px), so the content keeps its place and size. */
 :root[data-theme='drake'] section {
   position: relative;
-  border: 6px solid var(--case);
-  border-radius: 10px;
-  padding: 9px;
-  background:
-    radial-gradient(120% 130% at 50% 45%, transparent 55%, rgb(0 0 0 / 0.5) 100%),
-    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.3) 0 1px, transparent 1px 3px),
-    #212110;
-  box-shadow:
-    inset 0 0 0 1px #000,
-    inset 0 2px 8px rgb(0 0 0 / 0.7),
-    0 0 0 1px var(--case-lo);
+  border: 5px solid;
+  border-color: var(--metal-hi) #35362f #24251f #55564c;
+  border-radius: 7px;
+  padding: 10px;
+  background: url('./assets/drake/wear.svg'), linear-gradient(160deg, #45463d, #383931 40%, #2b2c26);
+  box-shadow: 0 0 0 1px #080807, inset 0 0 0 2px #0f100d;
 }
-/* Four slotted screws in the corners of the housing. */
 :root[data-theme='drake'] section::before {
   content: '';
   position: absolute;
-  inset: -6px;
+  inset: -3px;
   pointer-events: none;
-  --s: 13px;
-  --screw:
-    linear-gradient(38deg, transparent calc(50% - 1px), #0c0b09 calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
-    radial-gradient(circle, #6d695d 0 3.6px, #14130f 4.4px 5.4px, transparent 6px);
   background: var(--screw), var(--screw), var(--screw), var(--screw);
-  background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom;
-  background-size: var(--s) var(--s);
+  background-position: left top, right top, left bottom, right bottom;
+  background-size: 11px 11px;
   background-repeat: no-repeat;
 }
 
-/* Title band: the name on cream, the rest of the band in worn khaki with a hatch. */
+/* A module without switches is a screen: amber glass, darker at the rim, vertical raster. */
+:root[data-theme='drake'] section:not(:has(.tile)) {
+  background:
+    radial-gradient(110% 120% at 50% 45%, transparent 50%, rgb(0 0 0 / 0.45) 100%),
+    var(--raster),
+    linear-gradient(#33260f, #2c200e);
+  box-shadow: 0 0 0 1px #080807, inset 0 0 0 3px #0a0906, inset 0 0 26px rgb(255 150 70 / 0.14);
+}
+
+/* Title: on a screen a filled bar over a thin line, on metal the name in white print that breaks
+   a mustard paint line. */
 :root[data-theme='drake'] section > .head {
   gap: 0;
-  min-height: 26px;
-  align-items: stretch;
 }
 :root[data-theme='drake'] section h2 {
   font-size: 16px;
-  letter-spacing: 0.12em;
-  padding: 3px 14px 2px 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  padding: 3px 12px 2px 14px;
 }
 :root[data-theme='drake'] section .rule {
-  height: auto;
-  background: repeating-linear-gradient(135deg, #4a4a2b 0 5px, #33341d 5px 10px);
+  align-self: flex-end;
+  margin: 0 10px 2px 0;
+  height: 2px;
+  background: var(--acc);
+}
+:root[data-theme='drake'] section:has(.tile) h2 {
+  font-family: var(--stencil);
+  font-stretch: 122%;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--print);
+  background: none;
+  padding: 0 12px 0 4px;
+  text-shadow: 0 0 7px rgb(255 255 255 / 0.35);
+}
+:root[data-theme='drake'] section:has(.tile) .rule {
+  align-self: center;
+  margin: 0 10px 0 0;
+  background: var(--paint);
 }
 :root[data-theme='drake'] section .head .chip {
-  display: flex;
-  align-items: center;
-  font-size: 15px;
-  letter-spacing: 0.06em;
-  border: none;
-  padding: 1px 10px 0;
-  background: var(--acc);
-  color: var(--acc-txt);
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  padding: 1px 9px;
+  color: var(--acc);
+  border: 2px solid var(--acc);
 }
 :root[data-theme='drake'] section .head .chip.dim {
-  background: #4a4a2b;
-  color: var(--txt);
+  color: var(--dim);
+  border-color: var(--line);
 }
 :root[data-theme='drake'] section .head .chip.warn {
   background: var(--warn);
+  border-color: var(--warn);
   color: var(--warn-txt);
 }
+:root[data-theme='drake'] section:has(.tile) .head .chip {
+  background: var(--lcd);
+  border-color: #0c0d0b;
+  border-radius: 4px;
+  color: #f2f7f8;
+}
 
-/* ---- the CRT: phosphor green-yellow for arcs, bars and the heading tape, a soft glow on the
-   big numbers */
-:root[data-theme='drake'] .shieldbody,
-:root[data-theme='drake'] .hdg,
-:root[data-theme='drake'] .jump {
-  --acc: var(--phos);
+/* Grab handles at both edges of the big switch module. */
+:root[data-theme='drake'] .zone-left > section::after {
+  content: '';
+  position: absolute;
+  inset: 0 -5px;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    url('./assets/drake/handle.svg') left 0 top 24% / 13px 104px no-repeat,
+    url('./assets/drake/handle.svg') left 0 top 86% / 13px 104px no-repeat,
+    url('./assets/drake/handle.svg') right 0 top 24% / 13px 104px no-repeat,
+    url('./assets/drake/handle.svg') right 0 top 86% / 13px 104px no-repeat;
 }
-:root[data-theme='drake'] .big,
-:root[data-theme='drake'] .shieldbody svg {
-  filter: drop-shadow(0 0 9px rgb(192 201 90 / 0.28));
-}
+
+/* ---- readings on the screens: orange words, cream values, a warning in inverse video */
 :root[data-theme='drake'] .label {
-  letter-spacing: 0.04em;
-}
-/* The typeface is wide and tall: a smaller size and closer digits keep a four-digit speed and a
-   six-digit altitude inside the screen. */
-:root[data-theme='drake'] .big {
-  font-size: 108px;
-  line-height: 0.92;
-  letter-spacing: -0.06em;
-}
-:root[data-theme='drake'] .bigunit {
-  font-size: 24px;
-  letter-spacing: 0;
+  letter-spacing: 0.06em;
 }
 :root[data-theme='drake'] .stat .value {
   letter-spacing: -0.04em;
 }
-/* Bars: ten blocks, one for every 10 %. */
-:root[data-theme='drake'] .bar .track {
-  --blocks: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent calc(10% - 3px) 10%);
-  border: none;
-  background: #33371d;
-  -webkit-mask: var(--blocks);
-  mask: var(--blocks);
+:root[data-theme='drake'] .stat .value.warn,
+:root[data-theme='drake'] .stat .value.crit {
+  align-self: flex-start;
+  padding: 0 7px;
+  margin-left: -7px;
+  background: var(--warn);
+  color: var(--warn-txt);
 }
-:root[data-theme='drake'] .bar .track .fill:not(.warn, .crit) {
-  background: var(--phos);
+:root[data-theme='drake'] .stat .value.crit {
+  background: var(--crit);
+  color: var(--crit-txt);
 }
-
-/* ---- keys: chunky charcoal key caps; a lit key glows orange from within */
-:root[data-theme='drake'] .tile,
-:root[data-theme='drake'] .engage,
-:root[data-theme='drake'] .half {
-  --key: #2e2d28;
-  --key-lo: #211f1b;
-  border: 1px solid #0a0a08;
-  border-radius: 6px;
-  background: linear-gradient(var(--key), var(--key-lo));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    inset 0 -4px 0 rgb(0 0 0 / 0.38),
-    0 0 0 1px #45433a;
-}
-:root[data-theme='drake'] .tile .name {
-  letter-spacing: 0;
-}
-:root[data-theme='drake'] .tile.on {
-  --key: #6b3506;
-  --key-lo: #8f4a0a;
-  color: #ffc98a;
-  box-shadow:
-    inset 0 1px 0 rgb(255 220 170 / 0.35),
-    inset 0 -4px 0 rgb(0 0 0 / 0.3),
-    0 0 0 1px var(--glow),
-    0 0 12px rgb(255 147 38 / 0.35);
-}
-:root[data-theme='drake'] .tile.on .name,
-:root[data-theme='drake'] .tile.on .state {
-  color: #fff3df;
-}
-:root[data-theme='drake'] .tile .led {
-  border-radius: 1px;
-  background: #12110e;
-}
-:root[data-theme='drake'] .tile.lit .led {
-  background: var(--glow);
-  box-shadow: 0 0 8px rgb(255 147 38 / 0.8);
-}
-/* Cannot be switched right now, or not on this ship: a flat plate instead of a key. */
-:root[data-theme='drake'] .tile.locked,
-:root[data-theme='drake'] .tile.na {
-  border: 1px dashed #57544a;
-  background: transparent;
-  box-shadow: none;
-}
-:root[data-theme='drake'] .tile.refused,
-:root[data-theme='drake'] .engage.refused {
-  box-shadow: 0 0 0 2px var(--warn);
-}
-/* Hold to confirm: red word, black and yellow stripes along the bottom of the key. */
-:root[data-theme='drake'] .tile.hold {
-  box-shadow: 0 0 0 1px var(--crit);
-}
-:root[data-theme='drake'] .tile.hold::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 6px;
-  background: repeating-linear-gradient(135deg, var(--warn) 0 8px, #111 8px 16px);
-}
-:root[data-theme='drake'] .engage.ready {
-  --key: #ffa844;
-  --key-lo: #f08413;
-  color: #1a0f00;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.5),
-    inset 0 -4px 0 rgb(0 0 0 / 0.25),
-    0 0 14px rgb(255 147 38 / 0.5);
-}
-:root[data-theme='drake'] .engage.ready .ename {
+:root[data-theme='drake'] .stat .value.warn .unit,
+:root[data-theme='drake'] .stat .value.crit .unit {
   color: inherit;
 }
+/* The typeface is wide and tall: a smaller size and closer digits keep a four-digit speed and a
+   six-digit altitude inside the screen. */
+:root[data-theme='drake'] .row1 .big {
+  font-size: 108px;
+  line-height: 0.92;
+  letter-spacing: -0.06em;
+  text-shadow: 0 0 16px rgb(255 160 90 / 0.4);
+}
+:root[data-theme='drake'] .row1 .bigunit {
+  font-size: 24px;
+  letter-spacing: 0;
+}
+/* Bars: thin slices in an outlined well. */
+:root[data-theme='drake'] .bar .track {
+  height: 16px;
+  box-sizing: border-box;
+  padding: 2px;
+  background: #171008;
+  border-color: var(--line);
+}
+:root[data-theme='drake'] .bar .track .fill {
+  --slices: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 11px);
+  -webkit-mask: var(--slices);
+  mask: var(--slices);
+}
+/* The heading tape is a lit glass strip. */
+:root[data-theme='drake'] .hdg svg {
+  --dim: #eef4f5;
+  --txt: #ffffff;
+  --acc: #ffffff;
+  --line: #0c0d0b;
+  --bg: #1d2328;
+  box-sizing: border-box;
+  background: var(--lcd);
+  border: 2px solid #0c0d0b;
+  border-radius: 6px;
+  box-shadow: inset 0 0 16px rgb(0 0 0 / 0.5), 0 0 0 1px var(--metal);
+}
+/* The ship stands in the shield ring like a white wire hologram. */
+:root[data-theme='drake'] .shieldbody svg {
+  --raised: rgb(190 210 225 / 0.16);
+  --line: #a9bac6;
+  --dim: #eef5fa;
+}
 
-/* NAV / SCM: a slide switch, the cream cap with its grip sits on the active mode. */
-:root[data-theme='drake'] .seg {
-  gap: 0;
-  padding: 0 4px;
-  background: #0a0a07;
-  border-radius: 5px;
-  box-shadow: inset 0 0 0 1px #57544a, inset 0 3px 8px #000;
-}
+/* ---- keys: black with orange words; lit = red-brown with a glowing rim. The state word of every
+   switch is such a key, and so are the NAV / SCM boxes and ON / OFF. */
+:root[data-theme='drake'] .tile .bottom .state,
+:root[data-theme='drake'] .tile .half,
 :root[data-theme='drake'] .seg span {
-  border-color: transparent;
-  --bg-fill: transparent;
-  width: 118px;
-  height: 68px;
-  margin: 4px 0;
+  border: 2px solid #050504;
+  border-radius: 7px;
+  background: linear-gradient(#1b1510, #0d0a07);
+  color: var(--dim);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 -3px 5px rgb(0 0 0 / 0.6);
 }
+:root[data-theme='drake'] .tile.lit .bottom .state,
 :root[data-theme='drake'] .seg span.active {
-  color: var(--acc-txt);
-  background:
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.35) 0 2px, transparent 2px 6px) left 9px center / 14px 34px no-repeat,
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.35) 0 2px, transparent 2px 6px) right 7px center / 14px 34px no-repeat,
-    linear-gradient(#f3eac3, #cfc392);
+  border-color: #ffc3a0;
+  background: radial-gradient(90% 90% at 50% 50%, #8a4426, #5c2a17);
+  color: #fff0dd;
+  box-shadow: 0 0 12px rgb(255 140 90 / 0.55), inset 0 0 9px rgb(255 175 130 / 0.75);
 }
 :root[data-theme='drake'] .seg span.spooling {
-  --bg-fill: #3a3216;
-  border: 1px dashed var(--glow);
+  border-style: dashed;
+  border-color: var(--dim);
 }
 
-/* ---- lamp row: fine = orange outline and word, off = only the grey word, warning = filled yellow
-   between stripes, major warning = filled red */
+/* ---- control tiles: a plate with a mustard paint line, the name in white print, the state as a
+   key at the left and the switch at the right. The whole plate takes the tap. */
+:root[data-theme='drake'] .tile {
+  --sw: 54px;
+  border: none;
+  border-radius: 5px;
+  background: url('./assets/drake/wear.svg') 40px 90px, linear-gradient(165deg, #4d4e44, #393a32 55%, #2d2e28);
+  outline: 2px solid var(--paint);
+  outline-offset: -6px;
+  box-shadow: 0 0 0 1px #0c0d0a, inset 0 1px 0 rgb(255 255 255 / 0.14);
+  color: #d5d1bf;
+}
+:root[data-theme='drake'] .tile .name {
+  font-family: var(--stencil);
+  font-stretch: 112%;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--print);
+  text-shadow: 0 0 6px rgb(255 255 255 / 0.3);
+}
+:root[data-theme='drake'] .tile .led {
+  display: none;
+}
+:root[data-theme='drake'] .tile.m {
+  padding: 14px 14px 15px;
+}
+:root[data-theme='drake'] .tile.m .name {
+  font-size: 18px;
+}
+:root[data-theme='drake'] .tile.m.long .name {
+  font-size: 16px;
+  font-stretch: 100%;
+}
+:root[data-theme='drake'] .tile .bottom .state {
+  flex: none;
+  box-sizing: border-box;
+  text-align: center;
+}
+:root[data-theme='drake'] .tile.m .bottom .state {
+  min-width: 74px;
+  padding: 9px 7px 8px;
+  font-size: 21px;
+  letter-spacing: -0.02em;
+}
+:root[data-theme='drake'] .tile.m.longState .bottom .state,
+:root[data-theme='drake'] .tile.m.hold .bottom .state,
+:root[data-theme='drake'] .tile.m .bottom .state.answer {
+  min-width: 0;
+  padding: 12px 5px 11px;
+  font-size: 16px;
+  letter-spacing: -0.05em;
+}
+
+/* The switch: base and lever. ON = lever up, OFF = lever down; it flips over its pivot. */
+:root[data-theme='drake'] .tile:is(.m, .s):not(.na, .hold):has(.led)::before,
+:root[data-theme='drake'] .tile:is(.m, .s):not(.na, .hold):has(.led)::after {
+  content: '';
+  position: absolute;
+  right: 11px;
+  bottom: 9px;
+  width: var(--sw);
+  height: calc(var(--sw) * 1.6);
+  pointer-events: none;
+}
+:root[data-theme='drake'] .tile:not(.na, .hold):has(.led)::before {
+  background: url('./assets/drake/switch-base.svg') center / 100% 100% no-repeat;
+}
+:root[data-theme='drake'] .tile:not(.na, .hold):has(.led)::after {
+  background: url('./assets/drake/switch-lever.svg') center / 100% 100% no-repeat;
+  transform: scaleY(-1);
+  transition: transform 0.14s cubic-bezier(0.5, 0, 0.9, 0.6);
+}
+:root[data-theme='drake'] .tile.lit:not(.na, .hold)::after {
+  transform: scaleY(1);
+}
+/* A momentary control has a round push button, a hold-to-confirm control a red guard over it. */
+:root[data-theme='drake'] .tile:is(.m, .s):not(.na, .hold, :has(.led), :has(.halves))::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  bottom: 13px;
+  width: var(--sw);
+  height: var(--sw);
+  pointer-events: none;
+  background: url('./assets/drake/push.svg') center / 100% 100% no-repeat;
+}
+:root[data-theme='drake'] .tile.hold:not(.na)::after {
+  content: '';
+  position: absolute;
+  right: 11px;
+  bottom: 9px;
+  width: var(--sw);
+  height: calc(var(--sw) * 1.6);
+  pointer-events: none;
+  background: url('./assets/drake/guard.svg') center / 100% 100% no-repeat;
+}
+:root[data-theme='drake'] .tile.hold {
+  outline-color: var(--crit);
+}
+
+/* Small tiles: icon beside the name, switch at the right. */
+:root[data-theme='drake'] .tile.s {
+  --sw: 27px;
+  padding: 9px 11px 10px;
+  outline-offset: -4px;
+}
+:root[data-theme='drake'] .tile.s .name {
+  font-stretch: 92%;
+  font-size: 16px;
+}
+:root[data-theme='drake'] .tile.s .bottom {
+  position: static;
+}
+:root[data-theme='drake'] .tile.s .bottom svg {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 19px;
+  height: 19px;
+}
+:root[data-theme='drake'] .tile.s .bottom .state {
+  min-width: 48px;
+  padding: 6px 5px 5px;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  border-radius: 5px;
+}
+:root[data-theme='drake'] .tile.s:is(*):has(.led)::before,
+:root[data-theme='drake'] .tile.s:is(*):has(.led)::after {
+  right: 9px;
+  bottom: 7px;
+}
+:root[data-theme='drake'] .tile.s:not(.na, .hold, :has(.led))::after {
+  right: 10px;
+  bottom: 9px;
+}
+
+/* Cannot be switched right now: the paint line is broken and the switch dark. Not on this ship: a
+   blank plate. */
+:root[data-theme='drake'] .tile.locked {
+  outline-style: dashed;
+  outline-color: #8a7038;
+}
+:root[data-theme='drake'] .tile.locked::before,
+:root[data-theme='drake'] .tile.locked::after {
+  opacity: 0.45;
+}
+:root[data-theme='drake'] .tile.na {
+  outline-style: dashed;
+  outline-color: #6a6654;
+  background: #2a2b25;
+}
+:root[data-theme='drake'] .tile.refused {
+  outline-color: var(--warn);
+}
+:root[data-theme='drake'] .tile .state.answer {
+  color: var(--warn);
+}
+:root[data-theme='drake'] .tile .half {
+  --bg-fill: transparent;
+  height: 50px;
+  font-size: 23px;
+}
+:root[data-theme='drake'] .tile .halves {
+  gap: 10px;
+}
+
+/* ENGAGE: a heavy key between red and white stripes; lit when the drive is ready. */
+:root[data-theme='drake'] .engage {
+  --hatch: repeating-linear-gradient(135deg, #a8372c 0 9px, #d9d5c6 9px 18px);
+  border: 2px solid #0a0a08;
+  border-radius: 6px;
+  padding-left: 24px;
+  padding-right: 22px;
+  background:
+    var(--hatch) left / 12px 100% no-repeat,
+    var(--hatch) right / 12px 100% no-repeat,
+    linear-gradient(#1b1510, #0d0a07);
+  color: var(--dim);
+  box-shadow: 0 0 0 1px var(--metal-hi);
+}
+:root[data-theme='drake'] .engage .estate {
+  letter-spacing: -0.03em;
+}
+:root[data-theme='drake'] .engage.s .estate {
+  font-size: 21px;
+}
+:root[data-theme='drake'] .engage.s .ename {
+  letter-spacing: 0;
+}
+:root[data-theme='drake'] .engage.ready {
+  background:
+    var(--hatch) left / 12px 100% no-repeat,
+    var(--hatch) right / 12px 100% no-repeat,
+    radial-gradient(90% 90% at 50% 50%, #ffc9a4, #f08a58);
+  color: #2a1003;
+  box-shadow: 0 0 0 1px #ffc3a0, 0 0 18px rgb(255 140 90 / 0.65);
+}
+
+/* Counters of the DEFENCE module: small lit windows. */
+:root[data-theme='drake'] .drow .label {
+  font-family: var(--stencil);
+  font-stretch: 100%;
+  letter-spacing: 0.02em;
+  color: var(--print);
+}
+:root[data-theme='drake'] .drow .cnum {
+  min-width: 30px;
+  padding: 5px 6px 4px;
+  text-align: right;
+  font-size: 23px;
+  color: #f2f7f8;
+  background: var(--lcd);
+  border: 2px solid #0c0d0b;
+  border-radius: 4px;
+}
+:root[data-theme='drake'] .drow .count {
+  align-items: center;
+}
+
+/* ---- lamp row: black strips in a metal housing. Fine = outlined box with a warm glow and a
+   white word, off = only the word, warning = the box filled inside its outline, major = red. */
+:root[data-theme='drake'] footer {
+  gap: 0;
+  padding: 9px 12px;
+  background: url('./assets/drake/wear.svg') 0 60px, linear-gradient(var(--metal-hi), var(--metal) 12%, #2f302a 88%, var(--metal-lo));
+}
 :root[data-theme='drake'] .lamp {
-  --bc: #c26a14;
-  --bg-fill: #17140d;
-  border-width: 2px;
-  color: #ffab57;
+  margin: 0;
+  border: 7px solid #0b0b09;
+  border-width: 7px 5px;
+  border-radius: 0;
+  outline: 2px solid #e2965b;
+  outline-offset: -7px;
+  background: radial-gradient(90% 100% at 50% 50%, #55371a, #21160a);
+  color: #fff6e6;
   letter-spacing: 0.02em;
 }
-:root[data-theme='drake'] .lamp.off {
-  --bc: #3d3b34;
-  --bg-fill: transparent;
-  color: #a5a28f;
-  border-style: solid;
+:root[data-theme='drake'] .lamp:first-child {
+  border-radius: 8px 0 0 8px;
+}
+:root[data-theme='drake'] .lamp:last-child {
+  border-radius: 0 8px 8px 0;
+}
+:root[data-theme='drake'] .lamp.off,
+:root[data-theme='drake'] .lamp.none {
+  outline: none;
+  background: #0b0b09;
+  color: #c4c8c4;
 }
 :root[data-theme='drake'] .lamp.none {
-  --bc: #3d3b34;
-  --bg-fill: transparent;
-  color: #6f6d5e;
+  color: #77776c;
 }
 :root[data-theme='drake'] .lamp.minor {
-  --bc: var(--warn);
-  --bg-fill: var(--warn);
-  color: var(--warn-txt);
-  background:
-    repeating-linear-gradient(135deg, #1a1500 0 8px, transparent 8px 16px) left / 22px 100% no-repeat,
-    repeating-linear-gradient(135deg, #1a1500 0 8px, transparent 8px 16px) right / 22px 100% no-repeat,
-    var(--bg-fill);
+  background: linear-gradient(#ffdca9, #ffdca9) center / calc(100% - 14px) calc(100% - 14px) no-repeat, #0b0b09;
+  color: #2a1606;
 }
 :root[data-theme='drake'] .lamp.major {
-  --bc: #ff8a78;
-  --bg-fill: var(--crit);
-  color: #fff;
+  outline-color: var(--crit);
+  background: var(--crit);
+  color: #2b0803;
+}
+:root[data-theme='drake'] .lamp.flashing {
+  animation: drake-blink 0.8s steps(1) infinite;
+}
+@keyframes drake-blink {
+  50% {
+    background: #0b0b09;
+    color: #fff6e6;
+  }
+}
+
+/* ---- SETUP page: long words stay whole */
+:root[data-theme='drake'] main .word {
+  letter-spacing: -0.06em;
 }

@@ -4,6 +4,7 @@
   // The On foot page fills the right column itself and has no lamp row (Martin, 2026-12-21).
   import { onMount, untrack } from 'svelte';
   import Chip from '../lib/Chip.svelte';
+  import Fan from '../lib/Fan.svelte';
   import Lamp from '../lib/Lamp.svelte';
   import Mark from '../lib/Mark.svelte';
   import Section from '../lib/Section.svelte';
@@ -157,6 +158,7 @@
           <span class="small">{shipTop}</span>
           <span class="shipname">{shipName}</span>
         </div>
+        {#if theme === 'drake'}<Fan on={panel.controls.power?.on ?? false} />{/if}
       </div>
       <nav aria-label="Pages">
         {#each PAGES as item (item.id)}

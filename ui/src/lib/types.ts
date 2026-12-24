@@ -185,7 +185,7 @@ export interface Settings {
   theme: ThemeChoice;
 }
 
-export type ThemeName = 'rsi' | 'anvil';
+export type ThemeName = 'rsi' | 'anvil' | 'drake';
 export type ThemeChoice = 'auto' | ThemeName;
 
 export interface ReplayInfo {

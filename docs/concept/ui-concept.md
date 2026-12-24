@@ -131,15 +131,28 @@ Theme in the app (theme key `anvil`, file `ui/src/lib/theme-anvil.css`, switched
 
 **Martin's review (2026-12-23): "sehr gut"**, built into the app. Setting Panel display › Theme, as in the setup draft of section 8 (idea I-006): automatic by ship manufacturer (default; an Anvil ship is one whose manufacturer text contains "Anvil" or whose class name starts with `ANVL_`, both confirmed in game on 2026-12-24 with a Super Hornet; without a ship the last theme stays), RSI or Anvil. The settings window stays in the RSI look. The shield ring shows the Anvil ship models of pull request 19.
 
-## 7c. Drake theme (first draft, 2026-12-24)
+## 7c. Reference screenshots and Drake theme (2026-12-24)
 
-Martin asked to start the Drake design. There are no Drake cockpit screenshots in the project yet, so this draft rests on a written description only: the theme table of the community project [StarScreen](https://github.com/jade-on-mesh/StarScreen), which describes the displays of the Drake Command Module as an olive CRT with scanlines in a thick charcoal housing, spaced monospace type, amber-outlined lamp keys, a glowing orange keypad, a cream title band and active tab, and square slide switches. The colour values are Claude's guess and must be matched to Martin's own screenshots, as was done for Anvil (section 7b).
+Martin asked to start the Drake design and supplied nine in-game screenshots of a Drake cockpit (3440×1440, eight in the dark, one in daylight; ship not named; MFD pages Power management, Shields, Self status, Target status, Configuration, Communications, Diagnostics). Project files `In Game Captures/Drake Cockpit/`. Reference only, not used as artwork. His words: Drake is "a very rough and very mechanical design with levers instead of buttons", and "the fan is Drake's trademark". They replace the first draft of the same evening (olive glass, orange key caps), which rested on a written description of another project only.
 
-Draft (theme key `drake`, file `ui/src/lib/theme-drake.css`, not selectable in the app yet): olive glass with scanlines; every panel in a charcoal frame with four screws; cream title and value tags on a hatched band; control tiles as thick key caps that glow orange when on; NAV / SCM as a slide switch with a cream cap; bars in ten blocks, one per 10 %; arcs, bars and heading tape in yellow-green phosphor; typeface Martian Mono (SIL Open Font License, not the game's typeface) at 75 % width. Layout, controls and texts stay as in the RSI theme.
+What the cockpit looks like (Claude's reading):
 
-Colour rule of this theme: orange is the normal colour of a Drake panel (on, lamp fine), so it never means a warning. A minor warning is a filled yellow lamp with black stripes, a major one a filled red lamp; a fine lamp is only outlined.
+- **Colours:** dark amber-brown screens with a fine vertical raster; orange for words, cream for values, filled title bars and open tabs with dark text; matte olive-grey metal around them; mustard for paint lines and tubes; small windows with white text on blue-grey glass (speed, mode, counters).
+- **Shapes:** bolted metal modules with bevelled frames, screws and grab handles; mustard paint lines around groups of switches, broken by the printed name; red switch guards and red and white stripes at critical switches; cables and plugs; a small metal fan beside the centre screen.
+- **Controls:** toggle switches on a nut, round push buttons, a sliding lever; backlit keys, black with orange words, lit red-brown with a glowing rim.
+- **Lamps:** fine = dark box with an orange outline and a white word; warning = the box filled cream inside its outline; critical = filled salmon red; off = only the word.
+- **Typeface:** narrow monospace with wide spacing on the screens, wide white print on the metal.
 
-Previews in project files `previews/drake-theme/` (Flight page in SCM with warnings, in NAV during a jump, and RSI, Anvil and Drake in the same state). Open: Martin's review and his screenshots. Then: entry in `THEMES`, the enum `Theme` of the hub core, tests and CHANGELOG. The manufacturer text "Drake Interplanetary" and the class prefix `DRAK_` are assumed and to be checked in the game.
+Second draft (theme key `drake`, file `ui/src/lib/theme-drake.css`, own drawings in `ui/src/lib/assets/drake/` and `ui/src/lib/Fan.svelte`; not selectable in the app yet):
+
+- Modules with switches are metal plates, all others amber screens.
+- A control with a state is a toggle switch: lever up and a lit key = on, lever down and a dark key = off. A momentary control (TAP) is a round push button, a hold-to-confirm control sits under a red guard. The whole plate takes the tap, as before.
+- ENGAGE sits between red and white stripes and lights up when the drive is ready.
+- The fan hangs in the top bar between the ship name and the tabs. It runs while the ship has power and stands still without. With "reduce motion" in Windows it never turns.
+- Low values (minor and critical) are shown in inverse video, because orange and cream are normal here.
+- Typefaces: Martian Mono on the screens and Saira on the metal (both SIL Open Font License, not the game's typefaces).
+
+Layout, controls and texts stay as in the RSI theme. Previews in project files `previews/drake-theme/` (4 to 7; 1 to 3 are the dropped first draft). Open: Martin's review. Then: entry in `THEMES`, the enum `Theme` of the hub core, tests and CHANGELOG. The manufacturer text "Drake Interplanetary" and the class prefix `DRAK_` are assumed and to be checked in the game.
 
 ## 8. Setup pages (draft, 2026-12-19)
 
