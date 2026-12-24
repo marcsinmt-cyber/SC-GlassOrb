@@ -14,8 +14,8 @@
   import { DASH, fuelTone, percent, versionLabel } from '../lib/format';
   import { modelFor } from '../lib/shipModels';
   import { feedbackFor, FLASH_MS, WORD_MS, type Feedback } from '../lib/taps';
-  import { applyTheme, themeFor, type ThemeName } from '../lib/theme';
-  import type { ControlId, LinkState, ThemeChoice } from '../lib/types';
+  import { applyTheme, DEFAULT_THEME, themeFor } from '../lib/theme';
+  import type { ControlId, LinkState, ThemeChoice, ThemeName } from '../lib/types';
   import ConnChip from './ConnChip.svelte';
   import QuitButton from './QuitButton.svelte';
   import ControlTile from './ControlTile.svelte';
@@ -46,7 +46,7 @@
   // Theme (setup: auto by ship manufacturer, RSI or Anvil). On auto, the theme of the last ship
   // stays while there is no ship, so stepping out of the seat does not change the look.
   let themeChoice = $state<ThemeChoice>('auto');
-  let theme = $state<ThemeName>('rsi');
+  let theme = $state<ThemeName>(DEFAULT_THEME);
   $effect(() => {
     theme = themeFor(themeChoice, panel.ship, untrack(() => theme));
     applyTheme(theme);

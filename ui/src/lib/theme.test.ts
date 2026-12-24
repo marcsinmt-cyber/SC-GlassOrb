@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { isAnvil, themeFor } from './theme';
+import { shipTheme, themeFor } from './theme';
 
 const hornet = { manufacturer: 'Anvil Aerospace', className: 'ANVL_Hornet_F7C_Mk2' };
 const centaurus = { manufacturer: 'Roberts Space Industries', className: 'RSI_Constellation_Mk5_Centaurus' };
 
 describe('theme', () => {
-  it('knows Anvil ships by the manufacturer text or the class prefix', () => {
-    expect(isAnvil(hornet)).toBe(true);
-    expect(isAnvil({ manufacturer: '', className: 'ANVL_Liberator' })).toBe(true);
-    expect(isAnvil(centaurus)).toBe(false);
-    expect(isAnvil({ manufacturer: 'Simulator', className: 'SIM_DemoShip' })).toBe(false);
+  it('finds the theme by the manufacturer text or the class prefix', () => {
+    expect(shipTheme(hornet)).toBe('anvil');
+    expect(shipTheme({ manufacturer: '', className: 'ANVL_Liberator' })).toBe('anvil');
+    expect(shipTheme(centaurus)).toBe('rsi');
+  });
+
+  it('shows the default theme for a manufacturer without a theme', () => {
+    expect(shipTheme({ manufacturer: 'Simulator', className: 'SIM_DemoShip' })).toBe('rsi');
   });
 
   it('follows the ship on auto and keeps the last theme without a ship', () => {

@@ -10,7 +10,7 @@
   } from '../lib/backend';
   import { minutes, versionLabel } from '../lib/format';
   import { modelFor } from '../lib/shipModels';
-  import { isAnvil } from '../lib/theme';
+  import { shipTheme, themeLabel, THEMES } from '../lib/theme';
   import type { AppInfo, Conn, LinkState, Settings } from '../lib/types';
 
   let settings: Settings = $state({ ...DEFAULT_SETTINGS });
@@ -147,7 +147,7 @@
         <p class="note">
           Ship class: <span class="mono">{ship.className || '–'}</span> · shield picture:
           {shipModel ? 'own ship model' : 'generic shape (no model for this ship)'} · manufacturer:
-          {ship.manufacturer || '–'} · theme on automatic: {isAnvil(ship) ? 'Anvil' : 'RSI'}
+          {ship.manufacturer || '–'} · theme on automatic: {themeLabel(shipTheme(ship))}
         </p>
       {/if}
     </section>
@@ -199,9 +199,10 @@
       <label class="field">
         <span class="lab">THEME</span>
         <select bind:value={settings.theme} onchange={apply}>
-          <option value="auto">Automatic by ship manufacturer (Anvil ships: Anvil, all others: RSI)</option>
-          <option value="rsi">RSI</option>
-          <option value="anvil">Anvil</option>
+          <option value="auto">Automatic by ship manufacturer (RSI if there is no theme for it)</option>
+          {#each THEMES as theme (theme.id)}
+            <option value={theme.id}>{theme.label}</option>
+          {/each}
         </select>
       </label>
       <label class="choice">

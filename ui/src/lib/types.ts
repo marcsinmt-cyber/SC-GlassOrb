@@ -185,7 +185,8 @@ export interface Settings {
   theme: ThemeChoice;
 }
 
-export type ThemeChoice = 'auto' | 'rsi' | 'anvil';
+export type ThemeName = 'rsi' | 'anvil';
+export type ThemeChoice = 'auto' | ThemeName;
 
 export interface ReplayInfo {
   frames: number;

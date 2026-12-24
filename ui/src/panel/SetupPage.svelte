@@ -12,8 +12,8 @@
   import { Hold } from '../lib/hold.svelte';
   import Mark from '../lib/Mark.svelte';
   import Section from '../lib/Section.svelte';
-  import type { AppInfo, LinkState, Settings } from '../lib/types';
-  import type { ThemeName } from '../lib/theme';
+  import { themeLabel, THEMES } from '../lib/theme';
+  import type { AppInfo, LinkState, Settings, ThemeName } from '../lib/types';
   import { HOLD_TO_CONFIRM_MS } from './deck';
 
   let { link, theme }: { link: LinkState; theme: ThemeName } = $props();
@@ -23,6 +23,9 @@
   let error = $state('');
   /** The digits typed on the number pad; null: the pad is closed. */
   let pad = $state<string | null>(null);
+
+  /** The theme picker takes the left half of the page (Martin, 2026-12-24). */
+  let picking = $state(false);
 
   let conn = $derived(link.conn);
   let simulator = $derived(settings.source !== 'game');
@@ -119,6 +122,25 @@
 {/snippet}
 
 <div class="setup">
+  {#if picking}
+  <div class="picker">
+    <Section title="THEME">
+      {#snippet right()}<Chip text={settings.theme === 'auto' ? `AUTO · ${themeLabel(theme)}` : `MANUAL · ${themeLabel(theme)}`} />{/snippet}
+      <div class="themes">
+        {#each THEMES as item (item.id)}
+          <button type="button" class={['key cut', { active: settings.theme === item.id }]} aria-pressed={settings.theme === item.id} onclick={() => change({ theme: item.id })}>
+            <span class="word">{item.label}</span>
+            <span class="swatches" aria-hidden="true">{#each item.colors as color, i (i)}<span style:background={color}></span>{/each}</span>
+          </button>
+        {/each}
+      </div>
+      <div class="pickfoot">
+        <p class="note">A tap applies the theme at once. AUTO follows the manufacturer of the ship you are in.</p>
+        <button type="button" class="key cut mid" onclick={() => (picking = false)}><span class="word">DONE</span></button>
+      </div>
+    </Section>
+  </div>
+  {:else}
   <Section title="CONNECTION">
     {#snippet right()}
       {#if simulator}<Chip text="SIMULATOR" tone="accent" />
@@ -208,14 +230,16 @@
     </div>
     <p class="note">CHOOSE opens the Windows file dialog on the PC. It takes the focus from the game.</p>
   </Section>
+  {/if}
 
   <Section title="PANEL DISPLAY">
     <div class="group">
       <span class="label">THEME</span>
-      <div class="cols three">
-        {@render choice('AUTO', settings.theme === 'auto', () => change({ theme: 'auto' }), false, settings.theme === 'auto' ? `now ${theme === 'anvil' ? 'Anvil' : 'RSI'}` : 'by ship')}
-        {@render choice('RSI', settings.theme === 'rsi', () => change({ theme: 'rsi' }))}
-        {@render choice('ANVIL', settings.theme === 'anvil', () => change({ theme: 'anvil' }))}
+      <div class="cols two">
+        {@render choice('AUTO', settings.theme === 'auto', () => { picking = false; change({ theme: 'auto' }); }, false, settings.theme === 'auto' ? `now ${themeLabel(theme)}` : 'by ship')}
+        <button type="button" class={['key cut', { active: settings.theme !== 'auto', open: picking }]} aria-expanded={picking} onclick={() => (picking = !picking)}>
+          <span class="word">MANUAL</span><span class="sub">{settings.theme === 'auto' ? 'choose a theme' : themeLabel(settings.theme)}</span>
+        </button>
       </div>
     </div>
     <div class="group">
@@ -277,6 +301,45 @@
     min-width: 0;
     min-height: 0;
   }
+  .picker {
+    grid-column: span 2;
+    display: grid;
+    min-width: 0;
+    min-height: 0;
+  }
+  /* Five rows of four fill the height; more themes scroll with the finger. */
+  .themes {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: calc((100% - 4 * 8px) / 5);
+    gap: 8px;
+    overflow-y: auto;
+    touch-action: pan-y;
+    scrollbar-width: none;
+  }
+  .themes .key {
+    height: auto;
+    gap: 8px;
+  }
+  .swatches {
+    display: flex;
+    gap: 4px;
+  }
+  .swatches span {
+    width: 34px;
+    height: 10px;
+  }
+  .active .swatches span {
+    box-shadow: 0 0 0 1px var(--acc-txt);
+  }
+  .pickfoot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 214px;
+    align-items: center;
+    gap: 14px;
+  }
   .group {
     display: flex;
     flex-direction: column;
@@ -289,9 +352,6 @@
   }
   .two {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .three {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   /* More than three screens: the list scrolls with the finger. */
   .screens {
@@ -335,6 +395,9 @@
     --bc: var(--acc);
     --bg-fill: var(--acc);
     color: var(--acc-txt);
+  }
+  .key.open {
+    --bc: var(--acc);
   }
   .key.hold:enabled {
     --bc: var(--crit);
