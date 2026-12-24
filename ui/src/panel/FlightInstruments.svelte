@@ -15,6 +15,8 @@
   let boostPct = $derived(percent(f.boost?.reserves ?? null));
   let hydrogenPct = $derived(percent(f.hydrogen));
   let quantumFuelPct = $derived(percent(f.quantumFuel));
+  // Four digits need more room than the row has at full size (bug B-007).
+  let fast = $derived(f.speed !== null && Math.round(f.speed) >= 1000);
   // The active master mode is filled; while the ship is still changing into it, only tinted.
   const modeLook = (mode: 'NAV' | 'SCM') => (f.masterMode !== mode ? '' : f.modeReady ? 'active' : 'spooling');
 </script>
@@ -22,7 +24,7 @@
 <Section title="FLIGHT INSTRUMENTS">
   {#snippet right()}<Chip text={f.masterMode ?? DASH} tone={f.masterMode ? 'accent' : 'dim'} />{/snippet}
   <div class="instruments">
-    <div class="row1">
+    <div class={["row1", { fast }]}>
       <div class="speed">
         <span class="label">SPEED</span>
         <span class={["big num", { empty: f.speed === null }]}>
@@ -100,6 +102,16 @@
     color: var(--dim);
     margin-left: 10px;
   }
+  /* From 1,000 m/s on: smaller, so G-FORCE and VERT SPEED stay inside the panel. */
+  .fast {
+    gap: 16px;
+  }
+  .fast .big {
+    font-size: 92px;
+  }
+  .fast .bigunit {
+    font-size: 26px;
+  }
   .mode {
     display: flex;
     flex-direction: column;
@@ -120,6 +132,9 @@
     font-weight: 700;
     letter-spacing: 0.06em;
     color: var(--dim);
+  }
+  .fast .seg span {
+    width: 116px;
   }
   .seg .active {
     --bc: var(--acc);
