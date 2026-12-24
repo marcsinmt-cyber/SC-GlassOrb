@@ -96,7 +96,6 @@
   onpointerup={cancelHold}
   onpointercancel={cancelHold}
   onlostpointercapture={cancelHold}
-  oncontextmenu={(event) => kind === 'hold' && event.preventDefault()}
 >
   {#if progress > 0}<span class="fill" aria-hidden="true" style:width="{progress * 100}%"></span>{/if}
   <span class="top">

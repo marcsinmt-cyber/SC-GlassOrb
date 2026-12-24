@@ -141,7 +141,8 @@
   });
 </script>
 
-<svelte:window onresize={fit} />
+<!-- No browser menu (Back, Reload, Print …) on the panel: a long touch would open it (bug B-008). -->
+<svelte:window onresize={fit} oncontextmenu={(event) => event.preventDefault()} />
 
 <div class="stage">
   <div class="root" style:transform="scale({scale})">
