@@ -548,24 +548,33 @@ def anvl_hawk(M):
 
 
 def anvl_f8c_lightning(M):
-    """Anvil F8C Lightning, 26 m. Cockpit nose between two forward gun prongs, broad body, swept wings whose
-    trailing booms run back inwards to the tail fins, leaving an open slot on each side; twin engines."""
-    prism('hull', mirror_x([(0, 13.0), (0.7, 12.6), (1.1, 10.2), (3.4, 9.8), (4.8, 4.3), (3.6, 0.0), (3.6, -6.0), (2.9, -7.0),
-                            (2.9, -12.4), (1.1, -12.8), (1.1, -8.4), (0, -8.4)]),
-          0.0, 2.2, M['hull'], bevel=0.2, top_inset=0.1, ridge=2.8)
-    prism('canopy', mirror_x([(0, 12.2), (0.8, 11.6), (1.1, 9.6), (1.1, 7.0), (0, 6.6)]), 2.0, 3.0, M['glass'], bevel=0.1, top_inset=0.3, ridge=3.3)
-    prism('spine', mirror_x([(0, 6.0), (2.0, 5.0), (2.4, -5.0), (0, -6.0)]), 2.4, 3.0, M['dark'], bevel=0.12, ridge=3.2)
+    """Anvil F8C Lightning, 26 m. Slim cockpit nose between two long cheek pods, body that widens like an arrowhead,
+    wings in two steps swept far back with small tip fins, booms that run back inwards from the wing tips to the
+    tail (open slot on each side), engine blocks beside the body and two long tail fins with a gap between them."""
+    prism('hull', mirror_x([(0, 13.0), (0.9, 12.8), (1.3, 9.0), (3.2, 3.2), (3.9, -0.5), (3.4, -5.0), (2.9, -5.8), (0, -5.8)]),
+          0.0, 2.4, M['hull'], bevel=0.2, top_inset=0.1, ridge=3.0)
+    prism('canopy', mirror_x([(0, 9.4), (0.7, 9.0), (0.9, 7.2), (0, 6.6)]), 2.4, 3.2, M['glass'], bevel=0.1, top_inset=0.2, ridge=3.5)
+    prism('spine', mirror_x([(0, 5.0), (1.1, 4.4), (0.8, -1.0), (0, -1.0)]), 2.6, 3.4, M['dark'], bevel=0.1)
+    cyl('turret', (0, -2.6, 3.0), 1.9, 1.2, M['dark'], axis='Z')
+    box('tailblock', (0, -7.0, 1.2), (2.2, 2.4, 1.4), M['dark'], bevel=0.15)
 
     def side(s, n):
-        box(f'prong_{n}', (s * 2.2, 10.6, 1.0), (1.1, 3.6, 1.2), M['dark'], bevel=0.1)
-        plate(f'wing_{n}', [(s * 4.4, 2.4), (s * 7.0, 2.0), (s * 12.1, -3.2), (s * 13.2, -6.6), (s * 9.5, -7.4), (s * 3.6, -6.8)], 0.8, 1.3, M['hull'], bevel=0.1)
-        plate(f'trail_{n}', [(s * 8.7, -7.2), (s * 10.1, -7.5), (s * 7.6, -10.6), (s * 6.6, -11.9), (s * 5.6, -11.9), (s * 6.8, -10.0)], 0.7, 1.2, M['dark'], bevel=0.08)
-        plate(f'tail_{n}', [(s * 2.9, -7.0), (s * 7.0, -7.0), (s * 4.2, -10.2), (s * 3.7, -11.9), (s * 2.9, -11.9)],
-              0.5, 1.4, M['hull'], bevel=0.08)
-        plate(f'tailjoin_{n}', [(s * 3.7, -10.6), (s * 7.6, -10.6), (s * 6.6, -11.9), (s * 3.7, -11.9)], 0.6, 1.1, M['hull'], bevel=0.06)
-        cyl(f'engine_{n}', (s * 2.0, -12.9, 1.1), 0.8, 0.5, M['nozzle'])
+        plate(f'cheek_{n}', [(s * 1.6, 13.0), (s * 3.0, 11.8), (s * 3.9, 6.6), (s * 4.9, 4.4), (s * 3.6, 3.6), (s * 1.7, 9.0)],
+              0.4, 1.8, M['hull'], bevel=0.12)
+        plate(f'shoulder_{n}', [(s * 3.0, 3.2), (s * 8.2, 0.2), (s * 7.0, -2.2), (s * 3.6, -1.4)], 1.1, 1.8, M['hull'], bevel=0.1)
+        plate(f'wing_{n}', [(s * 8.2, 0.2), (s * 12.4, -3.6), (s * 11.6, -5.2), (s * 7.0, -2.2)], 0.9, 1.5, M['hull'], bevel=0.1)
+        plate(f'tip_{n}', [(s * 11.6, -4.6), (s * 13.7, -6.9), (s * 12.6, -7.3), (s * 10.7, -6.0)], 0.6, 1.0, M['dark'], bevel=0.06)
+        plate(f'rear_{n}', [(s * 4.0, -1.2), (s * 7.4, -1.6), (s * 11.6, -5.0), (s * 10.6, -6.8), (s * 8.4, -7.3), (s * 4.0, -7.3)],
+              0.4, 0.9, M['dark'], bevel=0.08)
+        plate(f'boom_{n}', [(s * 10.6, -6.6), (s * 6.4, -11.8), (s * 2.8, -11.8), (s * 2.8, -10.6), (s * 6.0, -10.6), (s * 8.8, -7.0)],
+              0.3, 0.8, M['hull'], bevel=0.08)
+        box(f'gun_{n}', (s * 8.6, 1.0, 1.2), (0.25, 2.6, 0.3), M['nozzle'], bevel=0.0)
+        box(f'engine_{n}', (s * 4.9, -5.8, 1.4), (1.9, 5.6, 1.8), M['hull'], bevel=0.2)
+        cyl(f'nozzle_{n}', (s * 4.9, -8.9, 1.3), 0.7, 0.8, M['nozzle'])
+        plate(f'fin_{n}', [(s * 1.0, -5.6), (s * 2.9, -5.6), (s * 2.6, -9.0), (s * 2.9, -12.2), (s * 1.1, -13.0), (s * 1.1, -7.0)],
+              1.6, 2.4, M['hull'], bevel=0.08)
     sides(side)
-    return {'length': 26.0, 'span': 26.4}
+    return {'length': 26.0, 'span': 27.4}
 
 
 def anvl_terrapin(M):
