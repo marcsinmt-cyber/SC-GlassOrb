@@ -39,13 +39,14 @@ Greybox quality on purpose: each model is a coarse blockout that shows the ship'
 Martin approved all 15 shapes on 2026-12-21 (Mantis and Salvation after one rework).
 
 Anvil ships (reference: Martin's Anvil chart, 2026-12-23). Martin approved the example, the F7C Hornet Mk II, on
-2026-12-24; the other shapes are in review. All class names are still to check in game:
+2026-12-24; the other shapes are in review. Confirmed in game (Martin, 2026-12-24): `ANVL_Hornet_F7CM_Mk2`, which gets the Super
+Hornet model. The other class names are still to check:
 
 | Ship | Telemetry name | Length |
 |---|---|---|
 | Anvil F7C Hornet Mk II | `ANVL_Hornet_F7C_Mk2` | 22.5 m |
 | Anvil F7A Hornet Mk II (same model as the F7C) | `ANVL_Hornet_F7A_Mk2` | 22.5 m |
-| Anvil F7C-M Super Hornet | `ANVL_Hornet_F7CM` | 25.5 m |
+| Anvil F7C-M Super Hornet | `ANVL_Hornet_F7CM` (game: `ANVL_Hornet_F7CM_Mk2`) | 25.5 m |
 | Anvil C8 Pisces | `ANVL_Pisces` | 12 m |
 | Anvil Arrow | `ANVL_Arrow` | 16 m |
 | Anvil Hawk | `ANVL_Hawk` | 17 m |
@@ -66,7 +67,7 @@ compared with the chart by overlay; the outlines were then reduced to a few poin
 
 The app matches a model by the class name; a model also covers class names that contain all words of its id
 (`RSI_Aurora_CL` covers `RSI_Aurora_Mk1_CL`). At the same number of words the id whose words come first wins
-(`ANVL_Valkyrie_Liberator` is a Valkyrie). The settings window shows the class name of the current ship.
+(`ANVL_Valkyrie_Liberator` is a Valkyrie). SETUP › CONNECTION › SHIP DATA shows the class name of the current ship.
 
 ## Build
 
