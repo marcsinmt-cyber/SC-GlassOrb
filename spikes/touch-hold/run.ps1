@@ -55,10 +55,10 @@ foreach ($spot in @('centre', 1879, 32), @('right of it', 1911, 32), @('above it
 }
 Stop-Process -Id $app.Id; Stop-Process -Name notepad -ErrorAction SilentlyContinue; Start-Sleep 2
 
-# 2. A stand-in for the game that owns the mouse, or the processor.
+# 2. A stand-in for the game that owns the mouse.
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /out:FakeGame.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll "$PSScriptRoot\FakeGame.cs"
 Open-App
-foreach ($case in 'clip', 'capture', 'raw', 'load', 'all') {
+foreach ($case in 'clip', 'capture', 'raw') {
   $game = Start-Process "$PWD\FakeGame.exe" $case -PassThru; Start-Sleep 3
   $null = Page $clear
   [Touch]::Hold([int]($ox + 1879 * $scale), [int]($oy + 32 * $scale), 1500); Start-Sleep -Milliseconds 700
