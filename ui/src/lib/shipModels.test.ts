@@ -4,8 +4,9 @@ import { matchModel, MODELS, modelFor } from './shipModels';
 const IDS = ['RSI_Constellation_Mk5_Centaurus', 'RSI_Constellation_Andromeda', 'RSI_Aurora_CL', 'RSI_Zeus_CL', 'RSI_Polaris'];
 
 describe('ship models', () => {
-  it('has the 15 RSI ships, each with three masks', () => {
-    expect(Object.keys(MODELS)).toHaveLength(15);
+  it('has the 15 RSI ships and the Anvil ships, each with three masks', () => {
+    expect(Object.keys(MODELS).filter((id) => id.startsWith('RSI_'))).toHaveLength(15);
+    expect(Object.keys(MODELS).filter((id) => id.startsWith('ANVL_'))).toHaveLength(17);
     for (const model of Object.values(MODELS)) {
       expect(model.fill).not.toBe('');
       expect(model.lines).not.toBe('');
@@ -30,6 +31,16 @@ describe('ship models', () => {
     expect(matchModel('', IDS)).toBeNull();
     expect(matchModel(null, IDS)).toBeNull();
     expect(modelFor(undefined)).toBeNull();
+  });
+
+  it('tells the Anvil variants apart', () => {
+    expect(modelFor('ANVL_Hornet_F7C_Mk2')?.id).toBe('ANVL_Hornet_F7C_Mk2');
+    expect(modelFor('ANVL_Hornet_F7A_Mk2')?.id).toBe('ANVL_Hornet_F7A_Mk2');
+    expect(modelFor('ANVL_Hornet_F7CM_Mk2')?.id).toBe('ANVL_Hornet_F7CM');
+    expect(modelFor('ANVL_Lightning_F8C_Exec')?.id).toBe('ANVL_Lightning_F8C');
+    expect(modelFor('ANVL_C8X_Pisces_Expedition')?.id).toBe('ANVL_Pisces');
+    expect(modelFor('ANVL_Valkyrie_Liberator')?.id).toBe('ANVL_Valkyrie');
+    expect(modelFor('ANVL_Liberator')?.id).toBe('ANVL_Liberator');
   });
 
   it('takes the model with the most matching words', () => {

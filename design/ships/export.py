@@ -17,7 +17,7 @@ import math
 import os
 import sys
 
-from PIL import Image, ImageChops, ImageFilter
+from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 SIZE = 320       # pixels of each exported mask
 ERODE = 7        # outline width on the 512 px render (MinFilter size)
@@ -38,6 +38,10 @@ for sid in sorted(f[:-len('-fill.png')] for f in os.listdir(SRC) if f.endswith('
     lines = Image.open(os.path.join(SRC, f'{sid}-lines.png')).getchannel('A')
     outline = ImageChops.subtract(fill, fill.filter(ImageFilter.MinFilter(ERODE)))
     inner = ImageChops.multiply(lines, fill)
+    if sid.startswith('ANVL_'):
+        # These ships are symmetric; a folded top face can be split differently left and right, which leaves
+        # stray lines on one side. Keep only lines that have a counterpart in the mirror image.
+        inner = ImageChops.darker(inner, ImageOps.mirror(inner).filter(ImageFilter.MaxFilter(5)))
     r = farthest(fill)
     c = fill.size[0] / 2
     box = (round(c - r), round(c - r), round(c + r), round(c + r))

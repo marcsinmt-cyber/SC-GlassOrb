@@ -37,8 +37,36 @@ Greybox quality on purpose: each model is a coarse blockout that shows the ship'
 | RSI Skylark | `RSI_Skylark` | 7 m | to check in game |
 
 Martin approved all 15 shapes on 2026-12-21 (Mantis and Salvation after one rework).
+
+Anvil ships (reference: Martin's Anvil chart, 2026-12-23). Martin approved the example, the F7C Hornet Mk II, on
+2026-12-24; the other shapes are in review. All class names are still to check in game:
+
+| Ship | Telemetry name | Length |
+|---|---|---|
+| Anvil F7C Hornet Mk II | `ANVL_Hornet_F7C_Mk2` | 22.5 m |
+| Anvil F7A Hornet Mk II (same model as the F7C) | `ANVL_Hornet_F7A_Mk2` | 22.5 m |
+| Anvil F7C-M Super Hornet | `ANVL_Hornet_F7CM` | 25.5 m |
+| Anvil C8 Pisces | `ANVL_Pisces` | 12 m |
+| Anvil Arrow | `ANVL_Arrow` | 16 m |
+| Anvil Hawk | `ANVL_Hawk` | 17 m |
+| Anvil Terrapin | `ANVL_Terrapin` | 20 m |
+| Anvil Hurricane | `ANVL_Hurricane` | 22 m |
+| Anvil Gladiator | `ANVL_Gladiator` | 22.5 m |
+| Anvil F8C Lightning | `ANVL_Lightning_F8C` | 26 m |
+| Anvil Legionnaire | `ANVL_Legionnaire` | 32 m |
+| Anvil Valkyrie | `ANVL_Valkyrie` | 46 m |
+| Anvil Asgard | `ANVL_Asgard` | 48 m |
+| Anvil Paladin | `ANVL_Paladin` | 53 m |
+| Anvil Crucible | `ANVL_Crucible` | 90 m |
+| Anvil Liberator | `ANVL_Liberator` | 123.4 m |
+| Anvil Carrack | `ANVL_Carrack` | 126.5 m |
+
+For the Anvil ships the widths were measured at regular stations along the hull and the finished silhouettes were
+compared with the chart by overlay; the outlines were then reduced to a few points per part.
+
 The app matches a model by the class name; a model also covers class names that contain all words of its id
-(`RSI_Aurora_CL` covers `RSI_Aurora_Mk1_CL`). The settings window shows the class name of the current ship.
+(`RSI_Aurora_CL` covers `RSI_Aurora_Mk1_CL`). At the same number of words the id whose words come first wins
+(`ANVL_Valkyrie_Liberator` is a Valkyrie). The settings window shows the class name of the current ship.
 
 ## Build
 
@@ -50,4 +78,5 @@ The app matches a model by the class name; a model also covers class names that 
    `SHIP_SHADED_TOP=0` skips the shaded top view, `SHIP_SAVE_BLEND=1` also saves `<id>.blend`.
 3. `python export.py <out_dir>` (needs Pillow) writes the three masks per ship that the app uses to
    `ui/src/lib/ships/` (`<id>.fill.png`, `<id>.lines.png`, `<id>.outline.png`, 320 x 320, greyscale).
+   For the Anvil ships it drops edge lines that appear on one side only.
    `ui/src/lib/ShieldDiagram.svelte` colours them with the theme: fill `--raised`, lines `--line`, outline `--dim`.
