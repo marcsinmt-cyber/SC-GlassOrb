@@ -811,6 +811,370 @@ def drak_cutlass_black(M):
     return {'length': 37.5, 'span': 27.0}
 
 
+def drak_marauder(M):
+    """Drake Marauder, 20 m. Long thin cockpit nose, body that steps out into short swept wings with a thruster pod on
+    each tip, long side pylons, twin engines and a wedge-shaped tail block between them."""
+    prism('hull', mirror_x([(0, 9.9), (0.7, 9.8), (1.0, 7.4), (1.3, 4.4), (1.9, 3.4), (2.1, 0.8), (2.1, -6.0), (0, -6.0)]),
+          0.6, 2.4, M['hull'], bevel=0.1)
+    prism('canopy', mirror_x([(0, 9.3), (0.4, 9.2), (0.7, 6.2), (0.5, 5.4), (0, 5.4)]), 2.4, 3.0, M['glass'], bevel=0.06, top_inset=0.2)
+    prism('spine', mirror_x([(0, 4.2), (0.9, 4.0), (0.9, -4.4), (0, -4.4)]), 2.4, 3.0, M['dark'], bevel=0.08)
+    prism('tailwedge', mirror_x([(0, -4.7), (0.8, -4.7), (1.1, -5.9), (0.6, -7.6), (0, -7.6)]), 2.0, 3.2, M['hull'], bevel=0.08)
+
+    def side(s, n):
+        plate(f'shoulder_{n}', [(s * 2.0, 1.0), (s * 2.9, 0.3), (s * 4.0, 0.3), (s * 4.6, -0.7), (s * 4.6, -4.0), (s * 2.0, -4.0)],
+              0.8, 1.8, M['hull'], bevel=0.08)
+        plate(f'wing_{n}', [(s * 4.2, -0.4), (s * 7.5, -1.9), (s * 7.5, -6.0), (s * 4.6, -6.0)], 0.9, 1.5, M['dark'], bevel=0.08)
+        plate(f'tip_{n}', [(s * 7.3, -1.8), (s * 9.1, -2.8), (s * 9.0, -6.9), (s * 7.4, -6.9)], 0.6, 2.0, M['hull'], bevel=0.1)
+        box(f'tipnozzle_{n}', (s * 8.0, -7.2, 1.2), (1.3, 0.8, 1.0), M['nozzle'], bevel=0.05)
+        plate(f'pylon_{n}', [(s * 4.4, -1.8), (s * 5.4, -4.2), (s * 5.4, -9.3), (s * 4.1, -9.3), (s * 4.1, -2.4)], 1.5, 2.6, M['hull'], bevel=0.08)
+        box(f'intake_{n}', (s * 2.9, -2.2, 2.2), (1.3, 3.0, 1.2), M['hull'], bevel=0.12)
+        box(f'engine_{n}', (s * 3.1, -6.4, 1.6), (2.2, 5.2, 1.4), M['dark'], bevel=0.12)
+        cyl(f'nozzle_{n}', (s * 3.3, -9.5, 1.5), 0.7, 1.0, M['nozzle'])
+        plate(f'fairing_{n}', [(s * 0.9, -7.2), (s * 1.8, -6.2), (s * 2.6, -6.2), (s * 2.6, -8.3), (s * 2.1, -9.3), (s * 0.9, -9.3)],
+              1.0, 2.6, M['hull'], bevel=0.08)
+        box(f'gun_{n}', (s * 2.5, 1.5, 1.4), (0.25, 1.9, 0.25), M['nozzle'], bevel=0.0)
+        box(f'winggun_{n}', (s * 5.4, -0.6, 1.2), (0.22, 1.2, 0.22), M['nozzle'], bevel=0.0)
+    sides(side)
+    return {'length': 20.0, 'span': 18.4}
+
+
+def drak_buccaneer(M):
+    """Drake Buccaneer, 15 m. Needle nose, two big engine drums on short arms, stub wings outside the drums and two
+    long tail plates that spread beside the narrow tail."""
+    prism('hull', mirror_x([(0, 7.6), (0.45, 7.6), (1.1, 4.3), (1.5, 0.8), (1.4, -2.0), (0.9, -4.8), (0.5, -6.4), (0, -6.4)]),
+          0.6, 2.2, M['hull'], bevel=0.1)
+    prism('canopy', mirror_x([(0, 7.1), (0.25, 7.0), (0.75, 4.6), (0.7, 3.3), (0, 3.0)]), 2.2, 2.8, M['glass'], bevel=0.06, top_inset=0.2)
+    prism('spine', mirror_x([(0, 2.6), (0.6, 2.4), (0.7, -1.2), (0.5, -5.6), (0, -5.6)]), 2.2, 2.7, M['dark'], bevel=0.06)
+
+    def side(s, n):
+        plate(f'arm_{n}', [(s * 1.3, 0.4), (s * 3.0, 0.0), (s * 3.0, -1.1), (s * 1.3, -1.2)], 0.9, 1.5, M['dark'], bevel=0.06)
+        box(f'intake_{n}', (s * 3.9, 0.7, 1.4), (1.8, 0.6, 1.8), M['dark'], bevel=0.08)
+        plate(f'drum_{n}', [(s * 2.8, 0.5), (s * 5.0, 0.5), (s * 5.0, -0.9), (s * 2.6, -0.9)], 0.3, 2.6, M['hull'], bevel=0.12)
+        box(f'engine_{n}', (s * 3.9, -2.5, 1.4), (1.9, 3.2, 1.8), M['hull'], bevel=0.12)
+        box(f'nozzle_{n}', (s * 3.9, -4.9, 1.3), (1.6, 1.8, 1.4), M['nozzle'], bevel=0.08)
+        plate(f'wing_{n}', [(s * 4.8, 0.3), (s * 8.1, -0.9), (s * 8.3, -2.6), (s * 5.1, -4.2), (s * 4.8, -4.0)], 0.9, 1.3, M['hull'], bevel=0.06)
+        plate(f'wingpanel_{n}', [(s * 5.6, -0.6), (s * 7.4, -1.2), (s * 7.4, -2.6), (s * 5.6, -3.4)], 1.3, 1.5, M['dark'], bevel=0.04)
+        plate(f'tailplate_{n}', [(s * 1.1, -0.9), (s * 2.7, -1.0), (s * 2.8, -7.3), (s * 2.3, -7.6), (s * 1.0, -6.0), (s * 1.0, -4.4)],
+              1.6, 2.0, M['hull'], bevel=0.06)
+        box(f'gun_{n}', (s * 2.3, 0.5, 1.2), (0.22, 1.2, 0.22), M['nozzle'], bevel=0.0)
+    sides(side)
+    return {'length': 15.25, 'span': 16.7}
+
+
+def drak_golem(M):
+    """Drake Golem, 15.5 m. Open mining frame: fork at the front, cab with side plates, two rails with cross bars,
+    a wide machine block with a thruster pod out on each side and a short tail with two boxes."""
+    prism('core', mirror_x([(0, 5.2), (1.0, 5.2), (1.0, -1.2), (0, -1.2)]), 0.4, 1.8, M['dark'], bevel=0.08)
+    box('cradle', (0, 6.1, 1.0), (1.9, 1.9, 0.8), M['hull'], bevel=0.08)
+    box('collar', (0, 4.2, 1.2), (3.6, 1.4, 1.0), M['hull'], bevel=0.1)
+    box('cab', (0, 2.0, 2.2), (1.1, 5.0, 0.8), M['glass'], bevel=0.08)
+    box('collar2', (0, 0.4, 1.2), (4.1, 0.8, 1.0), M['dark'], bevel=0.06)
+    box('bar1', (0, -1.6, 1.0), (3.2, 0.3, 0.4), M['dark'], bevel=0.0)
+    box('bar2', (0, -2.4, 1.0), (3.2, 0.3, 0.4), M['dark'], bevel=0.0)
+    box('block', (0, -3.9, 1.2), (4.4, 2.1, 1.6), M['hull'], bevel=0.12)
+    prism('tail', mirror_x([(0, -4.6), (1.3, -4.6), (1.3, -7.0), (0.9, -7.75), (0, -7.75)]), 0.8, 2.2, M['hull'], bevel=0.1)
+    box('hood', (0, -4.8, 2.4), (1.1, 2.4, 0.4), M['dark'], bevel=0.06)
+    box('vent', (0, -6.6, 2.4), (1.5, 0.7, 0.4), M['dark'], bevel=0.06)
+
+    def side(s, n):
+        box(f'fork_{n}', (s * 1.0, 6.4, 1.2), (0.3, 2.7, 0.4), M['nozzle'], bevel=0.0)
+        plate(f'plate_{n}', [(s * 0.7, 3.1), (s * 1.5, 3.0), (s * 1.9, 2.3), (s * 1.9, 0.8), (s * 0.7, 0.8)], 1.6, 2.2, M['hull'], bevel=0.08)
+        box(f'rail_{n}', (s * 1.6, -1.6, 1.2), (0.4, 3.4, 0.4), M['hull'], bevel=0.0)
+        box(f'arm_{n}', (s * 2.4, -3.3, 1.2), (0.9, 0.8, 0.6), M['dark'], bevel=0.05)
+        plate(f'pod_{n}', [(s * 2.8, -1.3), (s * 3.5, -1.3), (s * 3.75, -2.0), (s * 3.75, -3.6), (s * 3.5, -4.0), (s * 2.7, -4.0), (s * 2.6, -2.0)],
+              0.4, 2.2, M['hull'], bevel=0.12)
+        box(f'podnozzle_{n}', (s * 3.15, -4.5, 1.2), (0.7, 1.2, 0.8), M['nozzle'], bevel=0.06)
+        box(f'tailbox_{n}', (s * 1.6, -6.1, 1.2), (1.0, 1.4, 1.0), M['dark'], bevel=0.08)
+    sides(side)
+    return {'length': 15.5, 'span': 7.6}
+
+
+def drak_pitbull(M):
+    """Drake Pitbull, 6 m. Snub fighter: blunt cockpit, stubby straight wings with small guns on the tips, two long
+    guns beside the cockpit and a short tail with two thruster stubs."""
+    prism('nose', mirror_x([(0, 3.0), (0.4, 3.0), (0.75, 2.4), (0.85, 0.9), (0, 0.9)]), 0.6, 1.2, M['hull'], bevel=0.05)
+    prism('canopy', mirror_x([(0, 2.8), (0.25, 2.8), (0.35, 2.2), (0.3, 1.3), (0, 1.2)]), 1.2, 1.5, M['glass'], bevel=0.03, top_inset=0.2)
+    prism('body', mirror_x([(0, 1.3), (0.7, 1.3), (1.0, 0.7), (1.0, -0.8), (0.75, -1.1), (0, -1.1)]), 0.4, 1.4, M['hull'], bevel=0.05)
+    cyl('turret', (0, -0.3, 1.5), 0.42, 0.3, M['dark'], axis='Z')
+    prism('tail', mirror_x([(0, -0.9), (0.85, -0.9), (0.9, -2.3), (0.6, -3.0), (0, -3.0)]), 0.3, 1.1, M['hull'], bevel=0.05)
+    prism('tailpanel', mirror_x([(0, -1.4), (0.4, -1.4), (0.5, -2.4), (0, -2.4)]), 1.1, 1.3, M['dark'], bevel=0.03)
+
+    def side(s, n):
+        plate(f'wing_{n}', [(s * 0.9, 0.5), (s * 2.7, 0.5), (s * 2.9, 0.3), (s * 2.9, -0.25), (s * 0.9, -0.35)], 0.5, 0.8, M['hull'], bevel=0.04)
+        plate(f'shoulder_{n}', [(s * 0.8, 1.7), (s * 1.3, 1.2), (s * 1.3, 0.4), (s * 0.8, 0.4)], 0.6, 1.0, M['dark'], bevel=0.03)
+        box(f'gunbase_{n}', (s * 1.5, 0.75, 0.9), (0.42, 1.0, 0.3), M['dark'], bevel=0.03)
+        box(f'gun_{n}', (s * 1.55, 1.85, 0.9), (0.16, 1.3, 0.14), M['nozzle'], bevel=0.0)
+        box(f'tipgun_{n}', (s * 2.8, 0.8, 0.7), (0.12, 0.8, 0.12), M['nozzle'], bevel=0.0)
+        plate(f'stub_{n}', [(s * 0.8, -1.5), (s * 1.35, -1.6), (s * 1.55, -1.8), (s * 1.55, -2.2), (s * 0.8, -2.2)], 0.4, 0.8, M['dark'], bevel=0.03)
+    sides(side)
+    return {'length': 6.0, 'span': 5.9}
+
+
+def drak_herald(M):
+    """Drake Herald, 24.75 m. Pointed armoured nose, hull that widens in steps to the wing roots, small swept wings far
+    back and one big engine drum with thick feed pipes on both sides."""
+    prism('hull', mirror_x([(0, 12.4), (0.3, 12.2), (0.9, 10.4), (1.3, 7.6), (1.9, 3.4), (1.9, -5.0), (0, -5.0)]),
+          0.8, 3.0, M['hull'], bevel=0.15, top_inset=0.1)
+    prism('canopy', mirror_x([(0, 9.8), (0.6, 9.8), (0.8, 8.4), (0, 8.4)]), 2.8, 3.4, M['glass'], bevel=0.06, top_inset=0.1)
+    prism('deck1', mirror_x([(0, 6.6), (0.9, 6.6), (1.4, 3.2), (0, 3.2)]), 3.0, 3.6, M['hull'], bevel=0.08)
+    prism('deck2', mirror_x([(0, 2.8), (1.4, 2.8), (1.4, -1.8), (0, -1.8)]), 3.0, 3.6, M['hull'], bevel=0.08)
+    prism('deck3', mirror_x([(0, -2.0), (0.8, -2.0), (1.6, -3.2), (1.6, -5.0), (0, -5.0)]), 3.0, 4.2, M['dark'], bevel=0.1)
+    prism('drum', mirror_x([(0, -4.6), (2.1, -4.6), (2.1, -7.9), (1.6, -8.4), (1.6, -10.0), (0, -10.0)]), 0.8, 3.2, M['hull'], bevel=0.12)
+    box('drumslot', (0, -6.3, 3.4), (1.0, 2.0, 0.5), M['dark'], bevel=0.05)
+    box('ring', (0, -9.3, 2.0), (3.6, 1.3, 2.7), M['dark'], bevel=0.1)
+    box('tail', (0, -10.8, 2.0), (4.2, 1.4, 2.0), M['hull'], bevel=0.12)
+
+    def side(s, n):
+        plate(f'flank_{n}', [(s * 1.7, 3.6), (s * 2.8, 2.2), (s * 3.4, -2.15), (s * 1.7, -2.15)], 0.8, 2.4, M['hull'], bevel=0.12)
+        plate(f'root_{n}', [(s * 1.7, -2.1), (s * 3.5, -2.1), (s * 3.9, -4.8), (s * 1.7, -4.8)], 0.8, 2.8, M['dark'], bevel=0.12)
+        plate(f'wing_{n}', [(s * 3.4, -2.0), (s * 6.0, -3.5), (s * 6.4, -4.6), (s * 3.7, -4.2)], 1.4, 1.9, M['hull'], bevel=0.08)
+        plate(f'skirt_{n}', [(s * 2.1, -4.8), (s * 3.8, -4.8), (s * 3.6, -6.2), (s * 3.0, -6.8), (s * 2.1, -6.8)], 0.8, 2.2, M['hull'], bevel=0.1)
+        plate(f'pipe_{n}', [(s * 2.7, -6.6), (s * 3.3, -6.6), (s * 3.2, -8.4), (s * 2.3, -10.2), (s * 1.7, -10.2), (s * 2.6, -8.2)],
+              1.0, 1.8, M['nozzle'], bevel=0.05)
+        box(f'nozzle_{n}', (s * 1.4, -11.9, 1.8), (1.0, 1.0, 1.4), M['nozzle'], bevel=0.06)
+    box('nozzle_C', (0, -11.7, 1.8), (1.2, 0.8, 1.4), M['nozzle'], bevel=0.06)
+    sides(side)
+    return {'length': 24.75, 'span': 12.8}
+
+
+def drak_vulture(M):
+    """Drake Vulture, 34 m. Two long salvage arms reaching forward like a fork, rounded cab with the cockpit between
+    them, a cross beam and a broad machine hull with a thruster box on each side."""
+    prism('cab', mirror_x([(0, 0.2), (3.5, 0.2), (4.6, -1.6), (4.7, -4.6), (4.0, -7.6), (0, -7.6)]), 0.6, 4.2, M['hull'], bevel=0.25)
+    prism('neck', mirror_x([(0, 2.1), (0.9, 2.1), (1.2, -0.4), (0, -0.4)]), 1.6, 4.4, M['dark'], bevel=0.1)
+    prism('canopy', mirror_x([(0, -0.2), (1.3, -0.2), (1.7, -1.6), (1.7, -3.9), (1.2, -4.5), (0, -4.5)]), 4.2, 5.2, M['glass'], bevel=0.12)
+    box('beam', (0, -7.8, 2.4), (9.4, 0.9, 2.6), M['dark'], bevel=0.12)
+    prism('aft', mirror_x([(0, -8.1), (4.5, -8.1), (4.8, -9.6), (4.7, -11.6), (4.2, -14.2), (4.1, -16.6), (3.8, -17.0), (0, -17.0)]),
+          0.4, 4.0, M['hull'], bevel=0.25)
+    prism('aftdeck', mirror_x([(0, -9.4), (2.4, -9.4), (2.6, -12.0), (1.9, -13.8), (0, -13.8)]), 4.0, 4.6, M['hull'], bevel=0.12)
+    box('vent', (0, -12.9, 4.7), (3.1, 0.9, 0.4), M['dark'], bevel=0.05)
+    prism('stern', mirror_x([(0, -15.9), (1.4, -15.9), (2.1, -17.0), (0, -17.0)]), 4.0, 4.5, M['dark'], bevel=0.08)
+
+    def side(s, n):
+        plate(f'arm_{n}', [(s * 3.9, 16.9), (s * 6.4, 16.9), (s * 6.7, 15.0), (s * 6.7, 5.5), (s * 3.9, 3.0)], 1.0, 3.4, M['hull'], bevel=0.2)
+        plate(f'elbow_{n}', [(s * 2.9, 2.0), (s * 3.9, 3.3), (s * 6.4, 5.4), (s * 6.3, -2.9), (s * 4.5, -2.9), (s * 3.2, 0.0)],
+              0.8, 3.0, M['hull'], bevel=0.15)
+        box(f'rail_{n}', (s * 3.6, 9.7, 2.0), (0.8, 13.0, 1.2), M['dark'], bevel=0.08)
+        box(f'head_{n}', (s * 5.3, 14.9, 3.5), (1.4, 1.8, 0.5), M['dark'], bevel=0.06)
+        box(f'joint_{n}', (s * 2.0, 0.9, 2.0), (2.4, 1.6, 1.4), M['dark'], bevel=0.1)
+        box(f'cheek_{n}', (s * 4.6, -3.4, 2.6), (0.9, 4.0, 2.0), M['dark'], bevel=0.12)
+        box(f'slot_{n}', (s * 2.3, -3.2, 4.4), (0.4, 1.8, 0.4), M['dark'], bevel=0.0)
+        box(f'axle_{n}', (s * 5.0, -10.2, 2.0), (1.2, 1.2, 1.0), M['nozzle'], bevel=0.05)
+        plate(f'pod_{n}', [(s * 5.3, -7.9), (s * 7.9, -7.9), (s * 8.0, -12.0), (s * 5.3, -12.0)], 0.8, 3.4, M['hull'], bevel=0.15)
+        box(f'podpanel_{n}', (s * 6.7, -10.0, 3.6), (1.2, 2.4, 0.4), M['dark'], bevel=0.05)
+        box(f'podnozzle_{n}', (s * 6.7, -13.1, 2.0), (2.3, 2.3, 1.8), M['nozzle'], bevel=0.1)
+        box(f'aftslot_{n}', (s * 3.4, -11.8, 4.2), (0.7, 1.6, 0.4), M['dark'], bevel=0.0)
+    sides(side)
+    return {'length': 34.0, 'span': 16.4}
+
+
+def drak_clipper(M):
+    """Drake Clipper, 26.5 m with the wings spread to 48 m. Lopsided: slim hull left of the centre, one big engine beside it
+    on the right, a thin pod on the left, and two long wings of different depth outside of them."""
+    hx = -3.6   # centre line of the hull
+    plate('hull', [(hx - 1.3, 13.2), (hx + 1.3, 13.2), (hx + 2.0, 10.8), (hx + 2.6, 6.8), (hx + 3.4, 2.4), (hx + 3.6, -1.6), (hx + 2.9, -5.0),
+                   (hx + 2.7, -8.0), (hx + 2.0, -11.2), (hx + 1.4, -13.2), (hx - 1.2, -13.2), (hx - 2.0, -11.2), (hx - 2.8, -8.0),
+                   (hx - 2.9, -5.0), (hx - 3.6, -1.6), (hx - 3.4, 2.4), (hx - 2.6, 6.8), (hx - 2.0, 10.8)], 0.8, 4.0, M['hull'], bevel=0.25)
+    plate('canopy', [(hx - 1.0, 12.7), (hx + 1.0, 12.7), (hx + 1.2, 10.6), (hx - 1.2, 10.6)], 4.0, 4.6, M['glass'], bevel=0.1)
+    plate('spine', [(hx - 1.1, 9.4), (hx + 1.1, 9.4), (hx + 1.3, 6.0), (hx + 1.3, -8.0), (hx - 1.3, -8.0), (hx - 1.3, 6.0)], 4.0, 5.0, M['hull'], bevel=0.15)
+    box('hatch', (hx, -2.8, 5.1), (1.8, 3.4, 0.4), M['dark'], bevel=0.06)
+    box('sternband', (hx, -9.0, 4.2), (3.4, 1.0, 0.6), M['dark'], bevel=0.05)
+    plate('flank', [(hx - 3.2, 1.4), (hx - 4.4, 1.0), (hx - 4.5, -2.8), (hx - 3.6, -3.8), (hx - 2.8, -3.8)], 1.2, 2.8, M['dark'], bevel=0.12)
+    for x in (hx - 2.2, hx + 2.2):
+        box(f'nosegun_{x:.1f}', (x, 12.0, 2.0), (0.4, 2.4, 0.4), M['nozzle'], bevel=0.0)
+    # left: thin pod and the smaller wing
+    plate('podL', [(-10.2, 3.3), (-8.9, 3.3), (-8.5, 2.0), (-8.5, -5.0), (-8.9, -8.6), (-10.1, -8.6), (-10.6, -5.0), (-10.6, 2.0)], 1.0, 3.0, M['hull'], bevel=0.2)
+    box('podbandL', (-9.55, 1.4, 3.1), (1.7, 0.8, 0.4), M['dark'], bevel=0.0)
+    for y in (0.2, -3.2):
+        box(f'strutL_{y}', (-8.2, y, 2.0), (1.2, 0.8, 0.6), M['nozzle'], bevel=0.0)
+    for y in (0.3, -1.6, -4.4):
+        box(f'strutLL_{y}', (-11.0, y, 2.0), (1.2, 0.7, 0.6), M['nozzle'], bevel=0.0)
+    plate('wingL', [(-23.6, 1.7), (-11.4, 1.8), (-11.4, -5.3), (-12.9, -5.3), (-23.0, -2.1), (-23.6, -1.2)], 1.6, 2.2, M['hull'], bevel=0.1)
+    plate('panelL', [(-20.6, 1.7), (-15.6, 1.7), (-15.6, -0.9), (-20.6, -0.9)], 2.2, 2.5, M['dark'], bevel=0.04)
+    plate('flapL', [(-15.0, -1.4), (-11.8, -1.4), (-11.8, -4.8), (-13.0, -4.8), (-15.0, -4.1)], 2.2, 2.5, M['dark'], bevel=0.04)
+    # right: big engine with intake ring and nozzle, box at its inner side, the deeper wing
+    plate('intakeR', [(1.4, 5.1), (4.1, 5.1), (4.6, 4.3), (4.6, 2.6), (0.8, 2.6), (0.8, 4.3)], 0.6, 4.4, M['hull'], bevel=0.2)
+    box('engineR', (2.65, -2.1, 2.4), (3.5, 9.4, 3.2), M['dark'], bevel=0.25)
+    box('enginepanelR', (2.7, -1.2, 4.1), (1.4, 3.6, 0.4), M['hull'], bevel=0.05)
+    plate('nozzleR', [(1.1, -6.7), (4.2, -6.7), (3.8, -8.8), (1.7, -8.8)], 1.0, 3.6, M['nozzle'], bevel=0.12)
+    box('boxR', (0.5, -4.9, 2.6), (2.2, 3.8, 1.8), M['dark'], bevel=0.12)
+    box('strutR', (0.4, -0.8, 2.0), (1.4, 1.6, 0.8), M['nozzle'], bevel=0.0)
+    for y in (0.5, -2.5, -5.4):
+        box(f'strutRR_{y}', (5.0, y, 2.0), (1.4, 0.9, 0.6), M['nozzle'], bevel=0.0)
+    plate('wingR', [(5.5, 2.2), (23.6, 2.2), (23.6, -0.1), (7.4, -7.1), (5.5, -7.1)], 1.6, 2.2, M['hull'], bevel=0.1)
+    plate('panelR', [(5.9, 1.0), (16.6, 1.0), (16.6, -0.4), (5.9, -0.4)], 2.2, 2.5, M['dark'], bevel=0.04)
+    plate('flapR', [(5.9, -3.5), (9.2, -3.5), (9.2, -5.7), (7.3, -6.6), (5.9, -6.6)], 2.2, 2.5, M['dark'], bevel=0.04)
+    box('seamR', (19.0, 0.9, 2.3), (0.3, 2.4, 0.3), M['dark'], bevel=0.0)
+    for x in (5.6, 8.4):
+        box(f'winggun_{x}', (x, 2.6, 1.9), (0.3, 1.4, 0.3), M['nozzle'], bevel=0.0)
+    for s in (1, -1):
+        box(f'tip_{s}', (s * 23.8, 1.2, 1.9), (0.7, 2.2, 1.0), M['dark'], bevel=0.05)
+        box(f'tipgun_{s}', (s * 23.9, 3.9, 1.9), (0.3, 3.4, 0.3), M['nozzle'], bevel=0.0)
+    return {'length': 26.5, 'span': 48.4}
+
+
+def drak_corsair(M):
+    """Drake Corsair, 53 m. Lopsided: wedge-shaped hull with a glass nose left of the centre, a long dorsal deck, an engine
+    pod on each side and two wings of very different size, the big one on the right."""
+    hx = -6.4   # centre line of the hull
+    plate('hull', [(hx - 1.4, 26.5), (hx + 1.4, 26.5), (hx + 3.1, 23.6), (hx + 5.3, 17.0), (hx + 7.7, 9.0), (hx + 9.4, 3.6), (hx + 9.4, -0.6),
+                   (hx + 8.4, -3.0), (hx + 5.0, -6.0), (hx - 6.4, -6.0), (hx - 6.4, 3.4), (hx - 5.1, 13.0), (hx - 3.9, 20.0), (hx - 3.1, 23.6)],
+          1.0, 6.0, M['hull'], bevel=0.4)
+    plate('canopy', [(hx - 1.0, 26.0), (hx + 1.0, 26.0), (hx + 2.0, 23.2), (hx - 2.0, 23.2)], 6.0, 7.0, M['glass'], bevel=0.2)
+    plate('forespine', [(hx - 1.2, 22.4), (hx + 1.2, 22.4), (hx + 1.2, 4.2), (hx - 1.2, 4.2)], 6.0, 7.2, M['dark'], bevel=0.2)
+    plate('band', [(hx - 6.2, 4.1), (hx + 9.0, 4.1), (hx + 9.2, 3.1), (hx - 6.3, 3.1)], 6.0, 6.6, M['dark'], bevel=0.0)
+    plate('hatchR', [(hx + 3.0, 1.6), (hx + 7.2, 1.6), (hx + 7.2, -1.8), (hx + 4.4, -4.0), (hx + 3.0, -4.0)], 6.0, 6.6, M['dark'], bevel=0.1)
+    plate('aft', [(hx - 5.6, -5.8), (hx + 5.6, -5.8), (hx + 6.7, -14.0), (hx + 6.6, -19.6), (hx + 5.8, -24.6), (hx + 4.8, -26.4), (hx - 4.8, -26.4),
+                  (hx - 5.8, -24.6), (hx - 6.6, -19.6), (hx - 6.7, -14.0)], 0.8, 5.6, M['hull'], bevel=0.4)
+    plate('dorsal', [(hx - 1.4, 1.2), (hx + 1.4, 1.2), (hx + 2.5, -2.0), (hx + 2.5, -21.6), (hx - 2.5, -21.6), (hx - 2.5, -2.0)], 6.0, 8.4, M['hull'], bevel=0.3)
+    plate('dorsaltop', [(hx - 1.1, -2.6), (hx + 1.1, -2.6), (hx + 1.1, -13.0), (hx - 1.1, -13.0)], 8.4, 9.0, M['dark'], bevel=0.1)
+    cyl('turret', (hx, -16.4, 8.8), 1.5, 1.4, M['dark'], axis='Z')
+    box('exhaust', (hx, -24.0, 5.8), (5.0, 3.6, 0.8), M['nozzle'], bevel=0.15)
+    box('sensorR', (3.3, 1.0, 3.0), (1.2, 2.8, 1.6), M['dark'], bevel=0.1)
+
+    def side(s, n):
+        box(f'chin_{n}', (hx + s * 4.5, 22.4, 3.0), (2.6, 1.0, 1.0), M['dark'], bevel=0.0)
+        box(f'chingun_{n}', (hx + s * 5.4, 23.8, 3.0), (0.4, 3.0, 0.4), M['nozzle'], bevel=0.0)
+        box(f'pylon_{n}', (hx + s * (5.7 if s > 0 else 4.1), 14.5, 3.6), (2.6, 3.6, 2.0), M['hull'], bevel=0.2)
+        box(f'pylongun_{n}', (hx + s * (7.8 if s > 0 else 6.2), 14.4, 3.6), (1.6, 2.4, 1.6), M['dark'], bevel=0.1)
+        plate(f'hub_{n}', [(hx + s * 5.4, -6.4), (hx + s * 7.0, -6.4), (hx + s * 8.0, -8.0), (hx + s * 8.0, -12.0), (hx + s * 7.0, -13.7), (hx + s * 5.4, -13.7)],
+              1.6, 6.2, M['dark'], bevel=0.3)
+        box(f'axle_{n}', (hx + s * 8.6, -10.0, 3.6), (1.8, 3.4, 1.6), M['nozzle'], bevel=0.1)
+        px = hx + s * 10.65
+        plate(f'pod_{n}', [(px - 1.4, -2.2), (px + 1.4, -2.2), (px + 1.9, -5.0), (px + 2.0, -10.4), (px + 1.5, -16.1), (px - 1.5, -16.1), (px - 2.0, -10.4), (px - 1.9, -5.0)],
+              1.2, 6.0, M['hull'], bevel=0.4)
+        box(f'podcap_{n}', (px, -3.9, 6.1), (3.2, 0.7, 0.5), M['dark'], bevel=0.0)
+        box(f'podslot_{n}', (px, -12.4, 6.1), (1.3, 6.2, 0.5), M['dark'], bevel=0.05)
+    sides(side)
+    # small wing on the left
+    plate('wingL', [(-21.0, -5.0), (-30.0, -12.8), (-30.9, -13.8), (-30.7, -15.0), (-19.8, -15.0), (-19.8, -10.6), (-21.0, -9.4)], 3.0, 3.8, M['hull'], bevel=0.12)
+    plate('wingpanelL', [(-21.6, -6.6), (-25.8, -10.2), (-25.8, -14.4), (-21.6, -14.4)], 3.8, 4.2, M['dark'], bevel=0.05)
+    box('strutL', (-19.6, -9.0, 3.4), (2.6, 1.6, 0.8), M['nozzle'], bevel=0.05)
+    box('wingmountL', (-19.8, -6.4, 3.4), (1.8, 1.2, 0.8), M['nozzle'], bevel=0.05)
+    box('winggunL', (-20.7, -4.0, 3.4), (0.4, 3.2, 0.4), M['nozzle'], bevel=0.0)
+    # big wing on the right, with two long bays and a gun at the tip
+    plate('wingR', [(6.6, -3.0), (20.2, -9.6), (30.2, -14.6), (30.6, -17.4), (20.0, -17.2), (10.4, -16.8), (6.6, -15.0)], 3.0, 3.8, M['hull'], bevel=0.12)
+    for y in (-8.1, -10.9):
+        box(f'bayR_{y}', (10.2, y, 3.9), (6.0, 1.3, 0.5), M['dark'], bevel=0.08)
+    box('seamR', (20.2, -13.3, 3.8), (0.4, 7.2, 0.5), M['dark'], bevel=0.0)
+    box('strutR', (6.4, -9.6, 3.4), (1.2, 4.6, 0.8), M['nozzle'], bevel=0.05)
+    plate('flapR', [(21.4, -15.6), (28.8, -15.9), (28.8, -16.8), (21.4, -16.7)], 3.8, 4.2, M['dark'], bevel=0.0)
+    box('tipR', (30.2, -16.2, 3.4), (1.1, 3.4, 1.6), M['dark'], bevel=0.1)
+    box('tipgunR', (30.1, -11.8, 3.4), (0.5, 5.6, 0.5), M['nozzle'], bevel=0.0)
+    return {'length': 53.0, 'span': 62.0}
+
+
+def drak_caterpillar(M):
+    """Drake Caterpillar, 111.5 m. Long straight cargo spine in equal modules with collars between them, separate command
+    module on the left, one large wing on the right, two engine pods out at the rear and two long main engines."""
+    hx = -2.7   # centre line of the hull
+    box('spine', (hx, 25.2, 4.0), (11.7, 51.6, 8.0), M['hull'], bevel=0.4)
+    box('bow', (hx, 50.0, 8.2), (10.6, 2.6, 1.0), M['dark'], bevel=0.2)
+    plate('bowdeck', [(hx - 4.9, 46.6), (hx + 4.9, 46.6), (hx + 4.0, 39.6), (hx - 4.0, 39.6)], 8.0, 9.0, M['dark'], bevel=0.2)
+    cyl('bowturret', (hx, 42.0, 9.4), 1.9, 1.6, M['hull'], axis='Z')
+    for i, y in enumerate((38.6, 28.6, 18.6, 8.6, -1.4)):
+        box(f'collar_{i}', (hx, y, 4.6), (13.3, 1.1, 9.6), M['dark'], bevel=0.1)
+        if i < 4:
+            box(f'walk_{i}', (hx, y - 5.0, 8.5), (1.7, 8.8, 1.0), M['dark'], bevel=0.0)
+            for s in (1, -1):
+                box(f'door_{i}_{s}', (hx + s * 2.6, y - 5.0, 8.2), (2.5, 7.4, 0.6), M['hull'], bevel=0.1)
+    plate('waist', [(hx - 6.0, -1.2), (hx + 6.0, -1.2), (hx + 6.0, -18.4), (hx + 6.3, -25.8), (hx + 8.0, -28.6), (hx + 8.0, -34.8), (hx + 5.6, -36.4),
+                    (hx + 5.6, -40.0), (hx - 5.6, -40.0), (hx - 5.6, -36.4), (hx - 8.0, -34.8), (hx - 8.0, -28.6), (hx - 6.3, -25.8), (hx - 6.0, -18.4)],
+          0.0, 8.0, M['hull'], bevel=0.4)
+    box('crossbeam', (hx, -10.2, 8.4), (15.0, 4.0, 1.4), M['dark'], bevel=0.2)
+    box('trench', (hx, -20.0, 8.2), (5.0, 14.0, 0.8), M['dark'], bevel=0.1)
+    box('reardeck', (hx, -31.4, 8.3), (4.0, 7.0, 0.8), M['dark'], bevel=0.1)
+    box('stern', (hx, -40.8, 4.0), (3.4, 2.4, 3.0), M['dark'], bevel=0.2)
+
+    def side(s, n):
+        box(f'bowgun_{n}', (hx + s * 5.2, 53.4, 4.0), (0.7, 4.8, 0.7), M['nozzle'], bevel=0.0)
+        # long main engines at the stern
+        box(f'mainneck_{n}', (hx + s * 4.2, -33.0, 8.6), (3.2, 12.0, 1.8), M['dark'], bevel=0.3)
+        plate(f'main_{n}', [(hx + s * 1.4, -41.4), (hx + s * 6.8, -41.4), (hx + s * 7.1, -46.0), (hx + s * 6.4, -55.7), (hx + s * 2.0, -55.7), (hx + s * 1.3, -46.0)],
+              1.0, 7.0, M['hull'], bevel=0.5)
+        box(f'mainband_{n}', (hx + s * 4.2, -50.2, 7.2), (5.0, 0.7, 0.6), M['dark'], bevel=0.0)
+        # engine pods on arms
+        box(f'podarm_{n}', (hx + s * 8.8, -31.8, 4.0), (2.4, 2.6, 2.0), M['nozzle'], bevel=0.1)
+        px = hx + s * 12.6
+        plate(f'pod_{n}', [(px - 2.0, -28.6), (px + 2.0, -28.6), (px + 2.6, -33.8), (px + 3.4, -34.4), (px + 3.3, -40.6), (px - 3.3, -40.6), (px - 3.4, -34.4), (px - 2.6, -33.8)],
+              1.0, 7.0, M['hull'], bevel=0.4)
+        box(f'podpanel_{n}', (px, -36.0, 7.2), (2.2, 6.6, 0.6), M['dark'], bevel=0.1)
+        plate(f'podnozzle_{n}', [(px - 1.7, -41.0), (px + 1.7, -41.0), (px + 2.6, -44.6), (px - 2.6, -44.6)], 2.0, 6.0, M['nozzle'], bevel=0.2)
+    sides(side)
+    # command module on the left
+    cx = -14.4
+    plate('command', [(cx - 1.5, 0.4), (cx + 1.5, 0.4), (cx + 3.2, -6.0), (cx + 3.4, -12.6), (cx + 5.0, -13.4), (cx + 5.0, -19.2), (cx - 5.0, -19.2), (cx - 5.0, -13.4), (cx - 3.4, -6.0)],
+          1.0, 7.0, M['hull'], bevel=0.4)
+    plate('commandglass', [(cx - 1.0, -0.6), (cx + 1.0, -0.6), (cx + 1.6, -5.0), (cx - 1.6, -5.0)], 7.0, 7.8, M['glass'], bevel=0.15)
+    plate('commanddeck', [(cx - 1.7, -7.0), (cx + 1.7, -7.0), (cx + 2.2, -17.6), (cx - 2.2, -17.6)], 7.0, 7.8, M['dark'], bevel=0.15)
+    plate('commandtail', [(cx - 2.0, -19.0), (cx + 2.0, -19.0), (cx + 1.2, -22.9), (cx - 1.2, -22.9)], 2.0, 6.0, M['dark'], bevel=0.2)
+    box('commandarm', (-10.0, -10.4, 4.0), (3.4, 4.6, 2.4), M['nozzle'], bevel=0.1)
+    # wing on the right
+    plate('wing', [(3.0, -2.2), (6.0, -2.4), (19.6, -12.0), (19.6, -18.8), (18.6, -17.6), (3.0, -17.6)], 3.4, 4.8, M['hull'], bevel=0.2)
+    plate('wingedge', [(3.0, -3.4), (5.6, -3.6), (18.4, -12.6), (18.4, -16.4), (3.0, -16.4)], 4.8, 5.4, M['dark'], bevel=0.1)
+    plate('winghatch', [(5.2, -8.0), (9.2, -8.0), (10.8, -10.4), (9.2, -12.8), (5.2, -12.8)], 5.4, 6.0, M['hull'], bevel=0.1)
+    box('winggun', (19.2, -9.4, 4.0), (0.6, 6.4, 0.6), M['nozzle'], bevel=0.0)
+    return {'length': 111.5, 'span': 39.6}
+
+
+def drak_ironclad(M):
+    """Drake Ironclad, 117 m. Armoured slab with an open cargo deck, bow split into a ramp between two gun towers,
+    armour skirts along the sides, tall centre superstructure aft, bridge module on the left and three huge engines."""
+    hx = 2.9    # centre line of the hull
+    plate('hull', [(hx - 11.0, 38.6), (hx + 11.0, 38.6), (hx + 13.8, 38.0), (hx + 17.0, 30.0), (hx + 18.6, 15.0), (hx + 18.6, -32.0), (hx - 18.6, -32.0), (hx - 18.6, 15.0),
+                   (hx - 17.0, 30.0), (hx - 13.8, 38.0)], 0.0, 9.0, M['hull'], bevel=0.5)
+    box('ramp', (hx, 44.6, 4.0), (11.6, 13.4, 5.0), M['hull'], bevel=0.3)
+    box('rampdeck', (hx, 43.0, 6.7), (7.6, 7.6, 0.6), M['dark'], bevel=0.1)
+    # open cargo deck with two lifts and the rails beside them
+    box('deck', (hx, 19.2, 9.4), (22.8, 35.0, 0.8), M['dark'], bevel=0.2)
+    box('lift1', (hx, 30.4, 10.0), (11.0, 11.0, 0.6), M['hull'], bevel=0.1)
+    box('lift2', (hx, 17.4, 10.0), (11.0, 11.0, 0.6), M['hull'], bevel=0.1)
+    box('decktail', (hx, 6.0, 10.0), (19.0, 8.4, 0.8), M['hull'], bevel=0.1)
+    # superstructure on the centre line
+    plate('tower', [(hx - 3.4, 0.6), (hx + 3.4, 0.6), (hx + 6.6, -4.0), (hx + 6.6, -13.6), (hx + 5.4, -15.0), (hx + 5.4, -33.6), (hx - 5.4, -33.6), (hx - 5.4, -15.0),
+                    (hx - 6.6, -13.6), (hx - 6.6, -4.0)], 9.0, 14.0, M['hull'], bevel=0.4)
+    box('towertop', (hx, -8.0, 14.4), (6.6, 14.0, 1.0), M['dark'], bevel=0.2)
+    box('towertop2', (hx, -22.0, 14.4), (5.6, 9.0, 1.0), M['dark'], bevel=0.2)
+    box('towerrail', (hx, -29.0, 14.4), (9.2, 1.6, 1.0), M['dark'], bevel=0.1)
+    plate('deckhouse', [(-14.0, -14.6), (-3.4, -14.6), (-3.4, -25.2), (-14.0, -25.2)], 9.0, 11.6, M['hull'], bevel=0.3)
+    cyl('deckturret', (-5.4, -19.6, 12.2), 1.9, 1.6, M['dark'], axis='Z')
+
+    def side(s, n):
+        # gun tower beside the ramp, outrigger pod and armour skirt
+        plate(f'bow_{n}', [(hx + s * 7.6, 56.0), (hx + s * 12.6, 56.0), (hx + s * 13.4, 48.0), (hx + s * 15.0, 44.0), (hx + s * 14.6, 38.0), (hx + s * 7.0, 38.0)],
+              1.0, 8.0, M['hull'], bevel=0.4)
+        box(f'bowdeck_{n}', (hx + s * 10.8, 43.2, 8.2), (4.0, 5.4, 0.6), M['dark'], bevel=0.1)
+        cyl(f'bowturret_{n}', (hx + s * 10.6, 50.4, 8.8), 2.0, 1.6, M['dark'], axis='Z')
+        plate(f'outrigger_{n}', [(hx + s * 16.2, 54.6), (hx + s * 17.2, 54.6), (hx + s * 18.6, 48.6), (hx + s * 17.8, 43.2), (hx + s * 15.8, 43.2), (hx + s * 15.4, 48.6)],
+              2.0, 6.0, M['dark'], bevel=0.3)
+        box(f'skirtfront_{n}', (hx + s * 19.6, 30.0, 4.0), (1.8, 30.4, 5.0), M['dark'], bevel=0.2)
+        box(f'skirt_{n}', (hx + s * 19.6, 1.0, 4.0), (2.6, 27.0, 6.0), M['hull'], bevel=0.3)
+        for k, y in enumerate((6.4, 14.4)):
+            box(f'vents_{n}_{k}', (hx + s * 16.0, y, 9.3), (3.0, 6.6, 0.8), M['dark'], bevel=0.1)
+        box(f'side_{n}', (hx + s * 16.0, -5.4, 9.3), (4.0, 9.4, 0.8), M['dark'], bevel=0.1)
+        # outer engine with its armour, slim engine between the big ones
+        px = hx + s * 14.0
+        plate(f'engine_{n}', [(px - 1.8, -26.6), (px + 1.8, -26.6), (px + 3.6, -33.0), (px + 3.6, -52.0), (px - 3.6, -52.0), (px - 3.6, -33.0)], 9.0, 13.0, M['hull'], bevel=0.4)
+        box(f'enginepanel_{n}', (px, -47.0, 13.2), (4.0, 7.2, 0.6), M['dark'], bevel=0.1)
+        box(f'enginecut_{n}', (px, -42.0, 13.2), (6.4, 0.9, 0.6), M['dark'], bevel=0.0)
+        plate(f'armour_{n}', [(hx + s * 16.8, -31.0), (hx + s * 19.4, -32.6), (hx + s * 20.6, -36.0), (hx + s * 20.6, -40.0), (hx + s * 18.6, -45.6), (hx + s * 18.4, -51.0), (hx + s * 16.8, -51.0)],
+              2.0, 8.0, M['dark'], bevel=0.3)
+        box(f'nozzle_{n}', (px, -55.2, 7.0), (6.4, 6.6, 6.0), M['nozzle'], bevel=0.5)
+        box(f'slim_{n}', (hx + s * 7.2, -38.6, 6.0), (5.4, 13.4, 5.0), M['dark'], bevel=0.3)
+        box(f'slimnozzle_{n}', (hx + s * 7.2, -49.0, 6.0), (3.6, 7.6, 3.6), M['nozzle'], bevel=0.3)
+    sides(side)
+    plate('engine_C', [(hx - 3.0, -34.0), (hx + 3.0, -34.0), (hx + 3.8, -37.0), (hx + 3.8, -52.0), (hx - 3.8, -52.0), (hx - 3.8, -37.0)], 5.0, 13.0, M['hull'], bevel=0.4)
+    box('enginepanel_C', (hx, -47.0, 13.2), (4.0, 7.2, 0.6), M['dark'], bevel=0.1)
+    box('enginecut_C', (hx, -42.0, 13.2), (6.6, 0.9, 0.6), M['dark'], bevel=0.0)
+    box('nozzle_C', (hx, -55.2, 7.0), (6.4, 6.6, 6.0), M['nozzle'], bevel=0.5)
+    # bridge module outside the left armour
+    plate('bridge', [(-20.8, -7.8), (-17.4, -7.8), (-16.0, -14.0), (-15.0, -30.6), (-17.0, -34.0), (-20.6, -34.0), (-21.2, -30.8), (-23.9, -30.4), (-23.9, -20.0), (-21.8, -13.0)],
+          4.0, 10.4, M['hull'], bevel=0.4)
+    plate('bridgeglass', [(-20.0, -8.8), (-18.0, -8.8), (-17.4, -13.0), (-20.6, -13.0)], 10.4, 11.2, M['glass'], bevel=0.15)
+    box('bridgedeck', (-18.9, -21.6, 10.8), (3.2, 13.0, 0.8), M['dark'], bevel=0.15)
+    return {'length': 117.0, 'span': 47.8}
+
+
 SHIPS = {
     'RSI_Constellation_Mk5_Centaurus': rsi_constellation_mk5_centaurus,
     'RSI_Polaris': rsi_polaris,
@@ -844,7 +1208,17 @@ SHIPS = {
     'ANVL_Crucible': anvl_crucible,
     'ANVL_Carrack': anvl_carrack,
     'ANVL_Liberator': anvl_liberator,
-    'DRAK_Cutlass_Black': drak_cutlass_black,
+    'DRAK_Cutlass': drak_cutlass_black,
+    'DRAK_Ironclad': drak_ironclad,
+    'DRAK_Caterpillar': drak_caterpillar,
+    'DRAK_Corsair': drak_corsair,
+    'DRAK_Clipper': drak_clipper,
+    'DRAK_Vulture': drak_vulture,
+    'DRAK_Herald': drak_herald,
+    'DRAK_Pitbull': drak_pitbull,
+    'DRAK_Golem': drak_golem,
+    'DRAK_Buccaneer': drak_buccaneer,
+    'DRAK_Marauder': drak_marauder,
 }
 
 
