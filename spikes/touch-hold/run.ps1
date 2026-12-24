@@ -16,22 +16,14 @@ $watch = @'
   for (const t of ['pointerdown','pointerup','pointercancel','gotpointercapture','lostpointercapture','contextmenu','click','touchstart','touchend','touchcancel','blur','focus'])
     window.addEventListener(t, (e) => seen.push(Math.round(performance.now() - t0) + ' ' + t + ' ' + (e.pointerType ?? '') + ' b' + (e.button ?? '') + ' ' + (e.target?.className?.baseVal ?? e.target?.className ?? 'window') + (e.defaultPrevented ? ' prevented' : '')), true);
   window.addEventListener('contextmenu', (e) => setTimeout(() => seen.push('  menu ' + (e.defaultPrevented ? 'suppressed' : 'OPENS'))));
-  let max = 0; const s = () => { const f = document.querySelector('.quit .fill'); if (f) max = Math.max(max, parseFloat(f.style.width)); window.fill = max; window.word = document.querySelector('.box .word')?.textContent ?? window.word; requestAnimationFrame(s); }; s();
+  window.top0 = 0; const s = () => { const f = document.querySelector('.quit .fill'); if (f) window.top0 = Math.max(window.top0, parseFloat(f.style.width)); window.word = document.querySelector('.box .word')?.textContent ?? window.word; requestAnimationFrame(s); }; s();
   const r = document.querySelector('.quit').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, dpr: devicePixelRatio, w: innerWidth, h: innerHeight, ua: navigator.userAgent, maxTouch: navigator.maxTouchPoints }; })()
 '@
-$read = '({ seen: window.seen, fill: window.fill, word: window.word })'
+$read = '({ seen: window.seen, fill: window.top0, word: window.word })'
 try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "resolution: $_" }
 Start-Sleep 2
 "screen now $([Touch]::GetSystemMetrics(0)) x $([Touch]::GetSystemMetrics(1))"
-$shots = New-Item -ItemType Directory -Force shots
-Add-Type -AssemblyName System.Drawing
-function Shot($name) {
-  $w = [Touch]::GetSystemMetrics(0); $h = [Touch]::GetSystemMetrics(1)
-  $bmp = New-Object System.Drawing.Bitmap $w, $h
-  [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size)
-  $bmp.Save("$shots/$name.png")
-}
-$clear = 'window.seen = []; window.word = null; window.fill = 0; 1'
+$clear = 'window.seen = []; window.word = null; window.top0 = 0; 1'
 
 function Open-App {
   $script:app = Start-Process $Exe -PassThru
@@ -50,7 +42,6 @@ foreach ($spot in @('centre', 1879, 32), @('right of it', 1911, 32), @('above it
   $null = Page $clear
   [Touch]::Hold([int]($ox + $spot[1] * $scale), [int]($oy + $spot[2] * $scale), 1500); Start-Sleep -Milliseconds 700
   "`n=== hold 1.5 s, $($spot[0]) ($($spot[1]),$($spot[2])): $(Page $read)"
-  Shot ("hold-" + ($spot[0] -replace ' ', '-'))
   [Touch]::Hold([int]($ox + 700 * $scale), [int]($oy + 712 * $scale), 60); Start-Sleep -Milliseconds 500 # closes a menu
 }
 Stop-Process -Id $app.Id; Stop-Process -Name notepad -ErrorAction SilentlyContinue; Start-Sleep 2
@@ -58,14 +49,17 @@ Stop-Process -Id $app.Id; Stop-Process -Name notepad -ErrorAction SilentlyContin
 # 2. A stand-in for the game that owns the mouse.
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /out:FakeGame.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll "$PSScriptRoot\FakeGame.cs"
 Open-App
-foreach ($case in 'clip', 'capture', 'raw') {
+foreach ($case in 'clip', 'raw', 'clip', 'capture') {
   $game = Start-Process "$PWD\FakeGame.exe" $case -PassThru; Start-Sleep 3
   $null = Page $clear
   [Touch]::Hold([int]($ox + 1879 * $scale), [int]($oy + 32 * $scale), 1500); Start-Sleep -Milliseconds 700
   "`n=== game '$case', foreground $([Touch]::Foreground()): $(Page $read)"
   Stop-Process -Id $game.Id; Start-Sleep 1
+  "app running: $(-not $app.HasExited) $($app.ExitCode); web view processes: $(@(Get-Process msedgewebview2 -ErrorAction SilentlyContinue).Count)"
 }
 $null = Page $clear
 [Touch]::Hold([int]($ox + 1879 * $scale), [int]($oy + 32 * $scale), 2600); Start-Sleep 4
 "`nhold 2.6 s: app ended = $($app.HasExited)"
 if (-not $app.HasExited) { Stop-Process -Id $app.Id }
+Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-5) } -ErrorAction SilentlyContinue |
+  Where-Object ProviderName -match 'Error|Hang' | Select-Object -First 5 | ForEach-Object { $_.Message.Split("`n")[0..3] -join ' | ' }

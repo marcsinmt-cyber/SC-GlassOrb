@@ -21,16 +21,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: sc-glassorb-dev-win64
-          run-id: 51670915659
+          run-id: 51675860509
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: app
       - name: Hold the quit button
         shell: pwsh
         run: |
           ./spikes/touch-hold/run.ps1 -Exe (Get-ChildItem app/*-portable.exe).FullName
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: touch-hold-screens
-          path: shots/
-          retention-days: 7
