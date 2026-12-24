@@ -104,12 +104,10 @@ const BROWSER_INFO: AppInfo = {
   replayError: null,
 };
 
-export async function getSettings(): Promise<Settings> {
-  if (inTauri) return invoke<Settings>('get_settings');
-  return { ...DEFAULT_SETTINGS, ...(await fixture<Partial<Settings>>({}, 'settings')) };
-}
-
-/** Calls `onSettings` with the settings and again whenever the theme setting changes. */
+/**
+ * Calls `onSettings` with the settings and again whenever they, the stored passphrase or the
+ * recording change, in whichever window. The caller reads `getInfo` again if it shows those.
+ */
 export async function watchSettings(onSettings: (settings: Settings) => void): Promise<() => void> {
   if (!inTauri) {
     onSettings({ ...DEFAULT_SETTINGS, ...(await fixture<Partial<Settings>>({}, 'settings')) });
@@ -165,7 +163,7 @@ export async function setPanelVisible(visible: boolean): Promise<void> {
   if (inTauri) await invoke('set_panel_visible', { visible });
 }
 
-/** The SETUP button of the panel. */
+/** Opens the settings window (SETUP page of the panel). */
 export async function openSettings(): Promise<void> {
   if (inTauri) await invoke('open_settings');
 }

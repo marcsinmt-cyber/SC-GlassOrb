@@ -95,14 +95,17 @@
   }
   function savePort() {
     if (!padValid || padPort === null) return;
+    const port = padPort; // closing the pad clears padPort
     pad = null;
-    void change({ port: padPort });
+    void change({ port });
   }
 
   onMount(() => {
     let stop = () => {};
-    watchSettings((s) => (settings = s)).then((s) => (stop = s));
-    getInfo().then((i) => (info = i));
+    watchSettings((s) => {
+      settings = s;
+      getInfo().then((i) => (info = i));
+    }).then((s) => (stop = s));
     return () => stop();
   });
 </script>
@@ -228,7 +231,7 @@
       {@render toggle('REPEAT AT THE END', settings.replayRepeat, () => change({ replayRepeat: !settings.replayRepeat }))}
       <button type="button" class="key cut wide" disabled={!simulator} onclick={() => run(reconnect)}><span class="word">RESTART</span></button>
     </div>
-    <p class="note">CHOOSE opens the Windows file dialog on the PC. It takes the focus from the game.</p>
+    <p class="note">CHOOSE opens the Windows file dialog. It takes the focus from the game until it is closed.</p>
   </Section>
   {/if}
 

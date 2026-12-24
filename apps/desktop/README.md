@@ -28,21 +28,28 @@ released version shows its version number.
 
 1. The **panel** opens (1920 × 720, without a frame) and the **settings** window opens on the
    first start. The panel goes to a 1920 × 720 screen if there is one, otherwise to a second
-   screen, otherwise to the main screen. Choose another one under "Panel display".
+   screen, otherwise to the main screen. Choose another one under SETUP › "Panel display".
 2. The first start shows the built-in demo flight (invented values, 90 seconds, repeating).
 
 The panel never takes the keyboard focus: a tap leaves keyboard, mouse and stick with the game. It has no close button: use the tray icon
 (Settings, Show panel, Hide panel, Quit) or "QUIT SC GLASSORB" in the settings window.
 
-## Data sources (settings window)
+## Settings
+
+SETUP in the top bar of the panel opens the settings on the panel itself: everything there works
+with a tap, without mouse or keyboard. SETUP again or a page tab closes them. The settings window
+(tray icon › Settings, or SETTINGS WINDOW on the SETUP page) has the same settings and a field to
+type the passphrase.
+
+## Data sources
 
 - **Simulator, demo flight**: needs nothing.
 - **Simulator, recording**: choose a `.sctcap` file. Recordings contain player data; keep them
   private.
 - **Game**: start Star Citizen 5.0 or later, enable the telemetry in the game options, copy the
-  passphrase there and press PASTE in the settings window. The passphrase is kept in the
-  Windows Credential Manager, never in a file. The app connects only to this computer
-  (127.0.0.1, port 2942 unless changed).
+  passphrase there and tap PASTE on the SETUP page (or press it in the settings window). The
+  passphrase is kept in the Windows Credential Manager, never in a file. The app connects only to
+  this computer (127.0.0.1, port 2942 unless changed).
 
 ## Tap actions
 

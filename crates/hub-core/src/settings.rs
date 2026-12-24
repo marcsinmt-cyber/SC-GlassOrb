@@ -24,13 +24,15 @@ pub enum SourceKind {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Theme {
-    #[default]
-    Auto,
     Rsi,
     Anvil,
+    /// Also for a theme this version does not know (a settings file of a newer version).
+    #[default]
+    #[serde(other)]
+    Auto,
 }
 
-/// What the settings window edits. Unknown or missing fields fall back to the defaults, so an
+/// What the panel's SETUP page and the settings window edit. Unknown or missing fields fall back to the defaults, so an
 /// older or newer settings file still loads.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -100,6 +102,15 @@ mod tests {
         assert!(text.contains(r#""theme":"anvil""#));
         let back: Settings = serde_json::from_str(&text).unwrap();
         assert_eq!(back.theme, Theme::Anvil);
+    }
+
+    #[test]
+    fn a_theme_of_a_newer_version_falls_back_to_auto_and_keeps_the_rest() {
+        let settings: Settings = serde_json::from_str(r#"{"source":"game","theme":"someday"}"#).unwrap();
+        assert_eq!(settings.theme, Theme::Auto);
+        assert_eq!(settings.source, SourceKind::Game);
+        let text = serde_json::to_string(&settings).unwrap();
+        assert!(text.contains(r#""theme":"auto""#));
     }
 
     #[test]

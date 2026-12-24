@@ -1,12 +1,12 @@
 <script lang="ts">
-  // The settings window: an ordinary window for mouse and keyboard (scope R1), because the
-  // panel never takes the keyboard. Every change is applied at once.
+  // The settings window: an ordinary window for mouse and keyboard, because the panel never takes
+  // the keyboard. The SETUP page of the panel edits the same settings. Every change applies at once.
   import { onMount } from 'svelte';
   import whatsNew from '../../../WHATS_NEW.md?raw';
   import Mark from '../lib/Mark.svelte';
   import {
-    DEFAULT_SETTINGS, IDLE, applySettings, clearPassphrase, getInfo, getSettings, pastePassphrase,
-    pickRecording, quitApp, reconnect, setPanelVisible, setPassphrase, watchState,
+    DEFAULT_SETTINGS, IDLE, applySettings, clearPassphrase, getInfo, pastePassphrase,
+    pickRecording, quitApp, reconnect, setPanelVisible, setPassphrase, watchSettings, watchState,
   } from '../lib/backend';
   import { minutes, versionLabel } from '../lib/format';
   import { modelFor } from '../lib/shipModels';
@@ -89,10 +89,16 @@
 
   onMount(() => {
     let stop = () => {};
-    getSettings().then((s) => (settings = s));
-    refresh();
+    let stopSettings = () => {};
+    watchSettings((s) => {
+      settings = s;
+      void refresh();
+    }).then((s) => (stopSettings = s));
     watchState((state) => (link = state)).then((s) => (stop = s));
-    return () => stop();
+    return () => {
+      stop();
+      stopSettings();
+    };
   });
 </script>
 
@@ -199,7 +205,7 @@
       <label class="field">
         <span class="lab">THEME</span>
         <select bind:value={settings.theme} onchange={apply}>
-          <option value="auto">Automatic by ship manufacturer (RSI if there is no theme for it)</option>
+          <option value="auto">Automatic by ship manufacturer</option>
           {#each THEMES as theme (theme.id)}
             <option value={theme.id}>{theme.label}</option>
           {/each}

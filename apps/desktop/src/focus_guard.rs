@@ -22,9 +22,9 @@ use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Accessibility::{SetWinEventHook, HWINEVENTHOOK};
 use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, EnumChildWindows, GetClassNameW, GetMessageW, GetWindowTextLengthW,
-    GetWindowThreadProcessId, IsWindow, IsWindowVisible, SetForegroundWindow, TranslateMessage,
-    EVENT_SYSTEM_FOREGROUND, MSG, WINEVENT_OUTOFCONTEXT, WM_MOUSEACTIVATE,
+    DispatchMessageW, EnumChildWindows, GetClassNameW, GetMessageW, GetWindow,
+    GetWindowTextLengthW, GetWindowThreadProcessId, IsWindow, IsWindowVisible, SetForegroundWindow, TranslateMessage,
+    EVENT_SYSTEM_FOREGROUND, GW_OWNER, MSG, WINEVENT_OUTOFCONTEXT, WM_MOUSEACTIVATE,
 };
 
 /// Sent to an inactive window when a touch or pen contact goes down on it.
@@ -131,6 +131,13 @@ unsafe extern "system" fn on_foreground_change(
         if !previous.0.is_null() && IsWindow(Some(previous)).as_bool() {
             let _ = SetForegroundWindow(previous);
         }
+        return;
+    }
+
+    // A dialog of the panel (file dialog on the SETUP page) is not a place to return to: when it
+    // closes, Windows activates the panel, and the focus then goes back to the game.
+    let owner = GetWindow(hwnd, GW_OWNER).unwrap_or_default();
+    if !owner.0.is_null() && owner.0 as isize == PANEL.load(Ordering::SeqCst) {
         return;
     }
 
