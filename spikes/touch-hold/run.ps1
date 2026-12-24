@@ -4,7 +4,12 @@ $ErrorActionPreference = 'Stop'
 Add-Type -Path "$PSScriptRoot/Touch.cs"
 [Touch]::Init()
 "screen $([Touch]::GetSystemMetrics(0)) x $([Touch]::GetSystemMetrics(1)), digitizer $([Touch]::GetSystemMetrics(94)), touches $([Touch]::GetSystemMetrics(95))"
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222 --remote-allow-origins=*'
+# The app passes own browser arguments, so the environment variable is ignored; the policy is not.
+foreach ($hive in 'HKCU:', 'HKLM:') {
+  $key = "$hive\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+  New-Item -Force $key | Out-Null
+  Set-ItemProperty $key -Name '*' -Value '--remote-debugging-port=9222 --remote-allow-origins=*'
+}
 function Page($js) { node "$PSScriptRoot/cdp.mjs" $js }
 $watch = @'
 (() => { window.seen = []; const t0 = performance.now();
@@ -19,7 +24,8 @@ foreach ($case in 'desktop', 'notepad') {
   $app = Start-Process $Exe -PassThru
   Start-Sleep 12
   if ($case -eq 'notepad') { $np = Start-Process notepad -PassThru; Start-Sleep 3 }
-  $at = Page $watch | ConvertFrom-Json
+  $raw = Page $watch 2>&1; if ("$raw" -notmatch '^{') { throw "no page: $raw" }
+  $at = $raw | ConvertFrom-Json
   $at | ConvertTo-Json -Compress
   $rect = [Touch]::Rect('SC GlassOrb'); "panel $rect"
   $x = [int]($rect[0] + $at.x * $at.dpr); $y = [int]($rect[1] + $at.y * $at.dpr)
