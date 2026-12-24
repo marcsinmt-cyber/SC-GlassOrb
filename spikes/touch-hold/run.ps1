@@ -38,7 +38,7 @@ function Open-App {
 # 1. Where the finger lands: design pixels of the 1920 x 720 panel. The button is 1854 to 1904, 8 to 56.
 Open-App
 $np = Start-Process notepad -PassThru; Start-Sleep 3
-foreach ($spot in @('centre', 1879, 32), @('right of it', 1911, 32), @('above it', 1879, 3), @('corner', 1914, 4), @('below it', 1879, 61)) {
+foreach ($spot in ,@('corner', 1919, 1)) {
   $null = Page $clear
   [Touch]::Hold([int]($ox + $spot[1] * $scale), [int]($oy + $spot[2] * $scale), 1500); Start-Sleep -Milliseconds 700
   "`n=== hold 1.5 s, $($spot[0]) ($($spot[1]),$($spot[2])): $(Page $read)"
@@ -49,7 +49,7 @@ Stop-Process -Id $app.Id; Stop-Process -Name notepad -ErrorAction SilentlyContin
 # 2. A stand-in for the game that owns the mouse.
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /out:FakeGame.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll "$PSScriptRoot\FakeGame.cs"
 Open-App
-foreach ($case in 'clip', 'raw', 'clip', 'capture') {
+foreach ($case in 'clip', 'capture', 'raw', 'capture', 'raw') {
   $game = Start-Process "$PWD\FakeGame.exe" $case -PassThru; Start-Sleep 3
   $null = Page $clear
   [Touch]::Hold([int]($ox + 1879 * $scale), [int]($oy + 32 * $scale), 1500); Start-Sleep -Milliseconds 700
