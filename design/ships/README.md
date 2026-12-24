@@ -39,7 +39,7 @@ Greybox quality on purpose: each model is a coarse blockout that shows the ship'
 Martin approved all 15 shapes on 2026-12-21 (Mantis and Salvation after one rework).
 
 Anvil ships (reference: Martin's Anvil chart, 2026-12-23). Martin approved the example, the F7C Hornet Mk II, and
-all other shapes on 2026-12-24 except the F8C Lightning, which was then reworked (new shape in review).
+all other shapes on 2026-12-24 (F8C Lightning after one rework).
 Confirmed in game (Martin, 2026-12-24): `ANVL_Hornet_F7CM_Mk2`, which gets the Super Hornet model. The other class
 names are still to check:
 
