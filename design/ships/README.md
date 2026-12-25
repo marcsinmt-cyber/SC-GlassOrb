@@ -39,7 +39,7 @@ Greybox quality on purpose: each model is a coarse blockout that shows the ship'
 Martin approved all 15 shapes on 2026-12-21 (Mantis and Salvation after one rework).
 
 The Polaris was rebuilt on 2026-12-25 because Martin wanted more effort in it: 120 parts instead of 20, with its widths measured
-along the hull on the RSI chart like the later ships (review open). On the 1920 x 720 touchscreen the ship is only about 140 pixels long,
+along the hull on the RSI chart like the later ships. He approved the new shape the same day. On the 1920 x 720 touchscreen the ship is only about 140 pixels long,
 less than one pixel per metre, so neighbouring parts share their edges: two lines less than about 2.5 m apart would run together there.
 
 Anvil ships (reference: Martin's Anvil chart, 2026-12-23). Martin approved the example, the F7C Hornet Mk II, and
