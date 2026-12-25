@@ -15,8 +15,9 @@
   import { DASH, fuelTone, percent, versionLabel } from '../lib/format';
   import { modelFor } from '../lib/shipModels';
   import { feedbackFor, FLASH_MS, WORD_MS, type Feedback } from '../lib/taps';
+  import { shardText, topNumbers } from '../lib/topBar';
   import { applyTheme, DEFAULT_THEME, themeFor } from '../lib/theme';
-  import type { ControlId, LinkState, ThemeChoice, ThemeName } from '../lib/types';
+  import type { ControlId, LinkState, ThemeChoice, ThemeName, TopValue } from '../lib/types';
   import ConnChip from './ConnChip.svelte';
   import QuitButton from './QuitButton.svelte';
   import ControlTile from './ControlTile.svelte';
@@ -25,6 +26,7 @@
   import LandingPage from './LandingPage.svelte';
   import MiningPage from './MiningPage.svelte';
   import OnFootPage from './OnFootPage.svelte';
+  import PerfBlock from './PerfBlock.svelte';
   import QuantumPage from './QuantumPage.svelte';
   import SalvagePage from './SalvagePage.svelte';
   import SetupPage from './SetupPage.svelte';
@@ -54,6 +56,16 @@
   });
   let stale = $derived(conn.state === 'stale');
 
+  // Performance values in the top bar, as chosen in the settings. With any of them on, the two status
+  // chips share one frame, so everything fits beside the tabs: one line each, or both in short form
+  // on the first line and the whole shard name on the second. Without a connection
+  // there is nothing to show, and the status needs the room (BAD PASSPHRASE).
+  let topBar = $state<TopValue[]>([]);
+  let linked = $derived(conn.state === 'live' || conn.state === 'stale');
+  let numbers = $derived(linked ? topNumbers(topBar, panel.perf) : []);
+  let shard = $derived(linked && topBar.includes('shard') ? shardText(panel.perf.shard) : null);
+  let stacked = $derived(numbers.length > 0 || shard !== null);
+
   // Tap actions. A tap on a control calls `tap` once, and `tap` asks the app once: this is the
   // only place of the panel that sends. The timers below only clear the feedback from the tile.
   let actions = $derived(link.actions);
@@ -63,10 +75,10 @@
   const clearing = new Map<ControlId, ReturnType<typeof setTimeout>>();
   const actionChip = $derived(
     {
-      on: { title: 'TAP ACTIONS', tone: 'ok' },
-      idle: { title: 'TAP ACTIONS', tone: 'dim' },
-      off: { title: 'DISPLAY ONLY', tone: 'warn' },
-      unlisted: { title: 'NO ACTIONS', tone: 'warn' },
+      on: { title: 'TAP ACTIONS', short: 'TAPS', tone: 'ok' },
+      idle: { title: 'TAP ACTIONS', short: 'TAPS', tone: 'dim' },
+      off: { title: 'DISPLAY ONLY', short: 'TAPS OFF', tone: 'warn' },
+      unlisted: { title: 'NO ACTIONS', short: 'NO TAPS', tone: 'warn' },
     }[actions.status],
   );
 
@@ -132,7 +144,7 @@
     let stop = () => {};
     let stopSettings = () => {};
     watchState((state) => (link = state)).then((s) => (stop = s));
-    watchSettings((settings) => (themeChoice = settings.theme)).then((s) => (stopSettings = s));
+    watchSettings((settings) => ((themeChoice = settings.theme), (topBar = settings.topBar))).then((s) => (stopSettings = s));
     getInfo().then((info) => (version = versionLabel(info.version, true)), () => {});
     return () => {
       stop();
@@ -172,10 +184,16 @@
         {/each}
       </nav>
       <div class="side right">
-        <ConnChip {conn} />
-        <div class={["plain-chip", actionChip.tone]} role="status">
-          <span class="dot" aria-hidden="true"></span><span class="title">{actionChip.title}</span><span class="sub">{version}</span>
+        <div class={["status", { stacked }]}>
+          <div class={["chips", { short: shard !== null }]}>
+            <ConnChip {conn} compact={stacked} brief={shard !== null} />
+            <div class={["plain-chip", actionChip.tone]} role="status" aria-label={stacked ? actionChip.title : undefined}>
+              <span class="dot" aria-hidden="true"></span><span class="title">{shard === null ? actionChip.title : actionChip.short}</span>{#if !stacked}<span class="sub">{version}</span>{/if}
+            </div>
+          </div>
+          {#if shard !== null}<span class={["shard", { stale }]} aria-label="Shard {shard}">{shard}</span>{/if}
         </div>
+        {#if numbers.length > 0}<PerfBlock items={numbers} {stale} />{/if}
         <button type="button" class={["tab cut", { active: setup }]} aria-pressed={setup} onclick={() => (setup = !setup)}>SETUP</button>
         <QuitButton />
       </div>
@@ -371,6 +389,50 @@
     --bg-fill: var(--acc);
     color: var(--acc-txt);
   }
+  .status {
+    min-width: 0;
+  }
+  .chips {
+    display: flex;
+    gap: 10px;
+    min-width: 0;
+  }
+  .status.stacked {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 48px;
+    box-sizing: border-box;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+  }
+  .stacked .chips:not(.short) {
+    flex-direction: column;
+    gap: 0;
+  }
+  /* 14 px as the other small lines of the top bar (16 px in the themes with a narrow typeface):
+     24 characters fit beside four numbers. */
+  .shard {
+    font-size: 14px;
+    font-weight: 600;
+    font-stretch: 85%;
+    letter-spacing: -0.02em;
+    line-height: 21px;
+    color: var(--dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stacked :global(.chip),
+  .stacked .plain-chip {
+    height: 21px;
+    padding: 0;
+    border: none;
+  }
+  .stacked :global(.title),
+  .stacked :global(.sub) {
+    font-size: 16px !important;
+  }
   .plain-chip {
     display: flex;
     align-items: center;
@@ -383,6 +445,7 @@
     white-space: nowrap;
   }
   .plain-chip .dot {
+    flex: none;
     width: 10px;
     height: 10px;
     border-radius: 50%;

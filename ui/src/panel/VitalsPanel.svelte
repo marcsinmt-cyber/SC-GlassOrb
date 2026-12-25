@@ -1,16 +1,15 @@
 <script lang="ts">
-  // The vitals of the On foot page (board "Layout A · On foot page", Martin's layout of
-  // 2026-12-21): health, ECG and heart rate in a row at the top; the pilot figure in the middle with
-  // the body's values on its left and the surroundings on its right. Warning levels as in the SDK
-  // field catalog (`fields.toml`): health and oxygen at 50 % and 25 %, body temperature below
-  // 35.5 / 35 °C and from 38 / 39 °C.
+  // The vitals of the On foot page: the player as a hologram scan over the full height (Martin,
+  // 2026-12-25), on its left health and the body's values, on its right heart rate, ECG and the
+  // surroundings. Warning levels as in the SDK field catalog (`fields.toml`): health and oxygen at
+  // 50 % and 25 %, body temperature below 35.5 / 35 °C and from 38 / 39 °C.
   import Chip from '../lib/Chip.svelte';
   import Ecg from '../lib/Ecg.svelte';
   import Icon from '../lib/Icon.svelte';
   import Section from '../lib/Section.svelte';
-  import suitFront from '../lib/assets/suit-front.webp';
   import { DASH, fixed, intoxication, percent, temperature, type Shown } from '../lib/format';
   import type { Player } from '../lib/types';
+  import BodyScan from './BodyScan.svelte';
   import VitalCell from './VitalCell.svelte';
 
   let { player }: { player: Player } = $props();
@@ -41,19 +40,12 @@
 
 <Section title="VITALS">
   {#snippet right()}<Chip text={air.text} tone={air.tone} />{/snippet}
-  <div class="top">
-    <div class={["health", low(health)]}>
-      <span class="hl">HEALTH</span>
-      <span class="hv num">{health ?? DASH}{#if health !== null}<span class="hu">%</span>{/if}</span>
-    </div>
-    <div class="ecg"><Ecg {bpm} /></div>
-    <div class="hr">
-      <span class="label hrl"><span class="heart"><Icon name="heart" size={24} /></span>HEART RATE</span>
-      <span class="hrv num">{bpm === null ? DASH : Math.round(bpm)}{#if bpm !== null}<span class="hru">bpm</span>{/if}</span>
-    </div>
-  </div>
   <div class="body">
     <div class="col">
+      <div class={['health', low(health)]}>
+        <span class="hl">HEALTH</span>
+        <span class="hv num">{health ?? DASH}{#if health !== null}<span class="hu">%</span>{/if}</span>
+      </div>
       <VitalCell icon="oxygen" label="OXYGEN" value={pctShown(oxygen)} pct={oxygen} tone={low(oxygen)} />
       <VitalCell icon="hunger" label="HUNGER" value={pctShown(hunger)} pct={hunger} />
       <VitalCell icon="thirst" label="THIRST" value={pctShown(thirst)} pct={thirst} />
@@ -66,16 +58,14 @@
       />
     </div>
     <div class="figure">
-      <div class="suit">
-        <img src={suitFront} alt="Player suit, health {health ?? DASH} %" />
-        {#if bpm !== null}
-          <svg class="pulse" aria-hidden="true" viewBox="0 0 12 12" style:animation-duration="{60 / bpm}s">
-            <path d="M6 11S1 7.8 1 4.3A2.6 2.6 0 0 1 6 3a2.6 2.6 0 0 1 5 1.3C11 7.8 6 11 6 11z" />
-          </svg>
-        {/if}
-      </div>
+      <BodyScan {bpm} health="{health ?? DASH} %" />
     </div>
     <div class="col">
+      <div class="hr">
+        <span class="label hrl"><span class="heart"><Icon name="heart" size={24} /></span>HEART RATE</span>
+        <span class="hrv num">{bpm === null ? DASH : Math.round(bpm)}{#if bpm !== null}<span class="hru">bpm</span>{/if}</span>
+      </div>
+      <div class="ecg"><Ecg {bpm} height={64} /></div>
       <VitalCell icon="extTemp" label="EXT TEMP" value={temperature(env?.externalTemp ?? null)} right />
       <VitalCell icon="gravity" label="GRAVITY" value={fixed(v?.gravity ?? null, 1, 'G')} right />
       <VitalCell icon="pressure" label="PRESSURE" value={fixed(v?.pressure ?? null, 1, 'atm')} right />
@@ -85,18 +75,10 @@
 </Section>
 
 <style>
-  .top {
-    height: 98px;
-    flex: none;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
   .health {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
-    flex: none;
+    justify-content: space-between;
+    margin-bottom: 6px;
     font-size: 30px;
     line-height: 1;
   }
@@ -119,8 +101,6 @@
     color: var(--crit);
   }
   .ecg {
-    flex: 1;
-    min-width: 0;
     border: 1px solid var(--line);
     background: var(--bg);
     padding: 4px 0;
@@ -130,7 +110,6 @@
     flex-direction: column;
     gap: 4px;
     align-items: flex-end;
-    flex: none;
   }
   .hrl {
     display: flex;
@@ -163,8 +142,10 @@
     flex: none;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    gap: 22px;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 0 4px;
+    box-sizing: border-box;
   }
   .figure {
     flex: 1;
@@ -173,41 +154,5 @@
     display: flex;
     align-items: center;
     justify-content: center;
-  }
-  /* The render is 459 × 888; the heart sits on the small chest display. */
-  .suit {
-    position: relative;
-    height: 100%;
-    max-height: 470px;
-    aspect-ratio: 459 / 888;
-  }
-  .suit img {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-  .pulse {
-    position: absolute;
-    left: calc(59.4% - 9px);
-    top: calc(23.6% - 8px);
-    width: 18px;
-    height: 18px;
-    fill: var(--warn);
-    transform-origin: 50% 50%;
-    animation: beat ease-out infinite;
-  }
-  @keyframes beat {
-    0%,
-    100% {
-      transform: scale(1);
-      opacity: 0.85;
-    }
-    12% {
-      transform: scale(1.35);
-      opacity: 1;
-    }
-    30% {
-      transform: scale(1);
-    }
   }
 </style>

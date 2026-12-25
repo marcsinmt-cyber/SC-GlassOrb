@@ -14,12 +14,13 @@ use sc_telemetry_proto::v1::{
     countermeasures::CountermeasureType, vehicle_annunciator::AnnunciatorState, ActorCrewRole,
     ActorContract, ActorEnvironment, ActorFrame, ActorLocation, ActorLocomotionState,
     ActorOperatorMode, ActorState, ActorVitals, Availability, ContractDetails, ContractObjective,
-    Countermeasures, FrameHeader, GameFrame, GameState, Gauge, LocationName, QuantumTravelState,
+    Countermeasures, FrameHeader, GameDebugInfo, GameFrame, GameState, Gauge, LocationName,
+    NetworkStats, QuantumTravelState, ServerPerformance,
     TelemetryStreamResponse, VehicleAnnunciator, VehicleComponentDeploymentState, VehicleFlight,
     VehicleFlightInstruments, VehicleFlightSettings, VehicleFlightState, VehicleFrame,
     VehicleDoorState, VehicleMasterMode, VehicleMasterModeState, VehiclePowerState,
     VehicleQuantumTravel, VehicleShields, VehicleState, VehicleThrusterBoost, VehicleType,
-    WeaponsFrame, WeaponsSettings,
+    VideoMemory, WeaponsFrame, WeaponsSettings,
 };
 use sc_telemetry_proto::v1::vehicle_door_state::{DoorLockState, DoorOpenState};
 
@@ -338,8 +339,25 @@ fn frame(ship: &DemoShip, index: u64) -> TelemetryStreamResponse {
             state: GameState::InGame.into(),
             menu_open: false,
             game_mode: "simulator".to_owned(),
-            debug: None,
+            debug: Some(debug_info(t)),
         }),
         ..TelemetryStreamResponse::default()
+    }
+}
+
+/// Invented performance values for the top bar. Like the game's own they change once a second.
+fn debug_info(t: f32) -> GameDebugInfo {
+    let second = t.floor();
+    let fps = 88.0 + 14.0 * (second * 0.35).sin();
+    let server_fps = 24.0 + 6.0 * (second * 0.2).sin();
+    GameDebugInfo {
+        fps,
+        frame_time_ms: 1000.0 / fps,
+        vram: Some(VideoMemory { used_mb: 10_000 + second as u32 * 12, budget_mb: 15_000 }),
+        network: Some(NetworkStats { ping_ms: 26.0 + 7.0 * (second * 0.5).sin(), ..NetworkStats::default() }),
+        server: Some(ServerPerformance { fps: server_fps, ..ServerPerformance::default() }),
+        shard_id: Some("demo-shard-001".to_owned()),
+        shard_name: Some("DEMO 001".to_owned()),
+        ..GameDebugInfo::default()
     }
 }

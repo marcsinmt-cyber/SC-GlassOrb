@@ -1,23 +1,25 @@
 <script lang="ts">
   import type { Conn } from '../lib/types';
 
-  let { conn }: { conn: Conn } = $props();
+  // `compact`: the chip is a line in the frame beside the performance values. `brief`: it shares
+  // that line and leaves out the frame rate.
+  let { conn, compact = false, brief = false }: { conn: Conn; compact?: boolean; brief?: boolean } = $props();
 
   let view = $derived.by(() => {
-    const rate = conn.rateHz === null ? '' : `${Math.round(conn.rateHz)} Hz`;
+    const rate = brief || conn.rateHz === null ? '' : `${Math.round(conn.rateHz)} Hz`;
     const simulator = conn.source === 'replay' ? 'recorded flight' : conn.source === 'demo' ? 'demo flight' : null;
     switch (conn.state) {
       case 'live':
         // Simulator data must never be mistaken for the game: own word, own colour.
         return simulator
-          ? { dot: 'accent', title: 'SIMULATOR', sub: [simulator, rate].filter(Boolean).join(' · ') }
+          ? { dot: 'accent', title: compact ? 'SIM' : 'SIMULATOR', sub: brief ? '' : [simulator, rate].filter(Boolean).join(' · ') }
           : { dot: 'ok', title: 'LIVE', sub: rate };
       case 'stale':
         return { dot: 'warn', title: 'STALE', sub: `${conn.silentSecs ?? 0} s` };
       case 'offline':
         return { dot: 'crit', title: 'OFFLINE', sub: 'retrying' };
       case 'rejected':
-        return { dot: 'crit', title: 'PASSPHRASE REJECTED', sub: '' };
+        return { dot: 'crit', title: 'BAD PASSPHRASE', sub: '' };
       case 'connecting':
         return simulator
           ? { dot: 'accent', title: 'SIMULATOR', sub: `${simulator} · starting` }

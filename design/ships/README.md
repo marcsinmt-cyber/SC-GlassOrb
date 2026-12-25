@@ -68,25 +68,30 @@ compared with the chart by overlay; the outlines were then reduced to a few poin
 
 Drake ships (reference: Martin's Drake chart, 2026-12-24). Martin's standard for them is the reworked F8C Lightning; he
 approved the example, the Cutlass Black, and all other shapes on 2026-12-25. The ships on the chart have no names; they were named by comparing
-their size with the official ship matrix. Not on the chart, so without a model: Cutter, Dragonfly, Mule, Kraken.
+their size with the official ship matrix. Cutter, Dragonfly, Mule and Kraken came from his second chart (2026-12-25, with names and
+lengths; shapes approved the same day). The Mule and the Dragonfly are only 50 and 72 pixels long there, so their inner parts are our own simplification.
 Confirmed in game (Martin, 2026-12-25): the Marauder sends the maker "Drake Interplanetary" and a class name with
 "DRAK" and "Marauder". The other class names are still to check:
 
 | Ship | Telemetry name | Length |
 |---|---|---|
 | Drake Cutlass Black (same model for Red, Blue, Steel) | `DRAK_Cutlass` | 37.5 m |
+| Drake Mule | `DRAK_Mule` | 4.2 m |
+| Drake Dragonfly (same model for all variants) | `DRAK_Dragonfly` | 6 m |
 | Drake Pitbull | `DRAK_Pitbull` | 6 m |
 | Drake Buccaneer | `DRAK_Buccaneer` | 15.25 m |
 | Drake Golem (same model for the Golem OX) | `DRAK_Golem` | 15.5 m |
 | Drake Marauder | `DRAK_Marauder` | 20 m |
+| Drake Cutter (same model for Scout, Rambler) | `DRAK_Cutter` | 20 m |
 | Drake Herald | `DRAK_Herald` | 24.75 m |
 | Drake Clipper | `DRAK_Clipper` | 26.5 m |
 | Drake Vulture | `DRAK_Vulture` | 34 m |
 | Drake Corsair | `DRAK_Corsair` | 53 m |
 | Drake Caterpillar | `DRAK_Caterpillar` | 111.5 m |
 | Drake Ironclad (same model for the Assault) | `DRAK_Ironclad` | 117 m |
+| Drake Kraken (same model for the Privateer; not in the game yet) | `DRAK_Kraken` | 270 m |
 
-Clipper, Corsair, Caterpillar and Ironclad are lopsided, so their hull is not on x = 0: the middle of the whole ship is,
+Clipper, Corsair, Caterpillar, Ironclad and Kraken are lopsided, so their hull is not on x = 0: the middle of the whole ship is,
 which keeps it centred in the shield ring.
 
 The app matches a model by the class name; a model also covers class names that contain all words of its id

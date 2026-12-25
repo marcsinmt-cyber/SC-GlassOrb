@@ -40,7 +40,7 @@ docs/research/     research notes on the Telemetry API and StarDeck
 docs/backlog/      IDEAS.md (idea list) and BUGS.md (bug list)
 docs/releases/     scope of each version, how to release (RELEASING.md)
 scripts/          check-version.mjs: all files name the same version
-design/            mockup generator for the UI concept, app logo, ship models, suit figure
+design/            mockup generator for the UI concept, app logo, ship models, player figure
 CHANGELOG.md       all changes per version
 WHATS_NEW.md       short overview of the latest version
 ```

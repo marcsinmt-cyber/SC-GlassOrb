@@ -21,6 +21,8 @@
   --warn-txt: #1d1700;
   --crit: #ff5c47;
   --crit-txt: #1f0606;
+  --figure: url('./assets/figure/anvil.webp');
+  --figure-dot: #2f9d78;
   /* Anvil only: the glowing ring of a lit button, the slate blue of an unlit one. */
   --glow: #45e6b0;
   --steel: #173f4b;
@@ -59,6 +61,11 @@
 }
 :root[data-theme='anvil'] header .side.right {
   font-stretch: 100%;
+}
+/* The narrow cut of Saira leaves room for a larger shard name than the RSI theme's typeface. */
+:root[data-theme='anvil'] header .shard {
+  font-size: 16px;
+  letter-spacing: -0.03em;
 }
 :root[data-theme='anvil'] .tab {
   --bc: var(--line);

@@ -109,6 +109,28 @@ fn in_space_altitudes_and_heading_are_no_data_not_zero() {
 }
 
 #[test]
+fn performance_values_only_with_the_games_debug_info() {
+    let mut frame = demo_frame(12.0);
+    let perf = PanelState::from_frame(&frame).perf;
+    assert!(perf.server_fps.is_some() && perf.fps.is_some() && perf.ping_ms.is_some() && perf.vram_mb.is_some());
+    assert_eq!(perf.shard.as_deref(), Some("DEMO 001"));
+
+    // In the main menu: no game server, so no ping, no server FPS and no shard, but FPS.
+    let debug = frame.game.as_mut().unwrap().debug.as_mut().unwrap();
+    debug.network = None;
+    debug.server = None;
+    debug.shard_name = Some(" ".to_owned());
+    let menu = PanelState::from_frame(&frame).perf;
+    assert!(menu.fps.is_some());
+    assert_eq!((menu.server_fps, menu.ping_ms), (None, None), "no data, never zero");
+    assert_eq!(menu.shard.as_deref(), Some("demo-shard-001"), "the id stands in for a missing name");
+
+    // The game option "Game Telemetry Debug Info" is off.
+    frame.game.as_mut().unwrap().debug = None;
+    assert_eq!(PanelState::from_frame(&frame).perf, Default::default());
+}
+
+#[test]
 fn quantum_target_only_while_the_game_sends_one() {
     let state = PanelState::from_frame(&demo_frame(12.0));
     assert_eq!(state.quantum.state, Some("IDLE"));

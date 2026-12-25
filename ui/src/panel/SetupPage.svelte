@@ -13,6 +13,7 @@
   import Mark from '../lib/Mark.svelte';
   import Section from '../lib/Section.svelte';
   import { modelFor } from '../lib/shipModels';
+  import { toggled, TOP_ITEMS, topValue } from '../lib/topBar';
   import { shipTheme, themeLabel, THEMES } from '../lib/theme';
   import type { AppInfo, LinkState, Settings, ThemeName } from '../lib/types';
   import { HOLD_TO_CONFIRM_MS } from './deck';
@@ -25,12 +26,18 @@
   /** The digits typed on the number pad; null: the pad is closed. */
   let pad = $state<string | null>(null);
 
-  /** The theme picker takes the left half of the page (Martin, 2026-12-24). */
-  let picking = $state(false);
+  /** The theme picker takes the left half of the page (Martin, 2026-12-24); so do the top bar values. */
+  let picking = $state<'theme' | 'topBar' | null>(null);
 
   let conn = $derived(link.conn);
   /** What the game sends about the ship: the theme and the ship model depend on it. */
   let ship = $derived(link.panel.ship);
+  let topKeys = $derived(
+    TOP_ITEMS.map((item) => ({ item, on: settings.topBar.includes(item.id), now: topValue(item.id, link.panel.perf) })),
+  );
+  let topCount = $derived(topKeys.filter(({ on }) => on).length);
+  /** Connected to the game, and it sends none of the values: its debug info is off. */
+  let noPerf = $derived(conn.state === 'live' && conn.source === 'game' && Object.values(link.panel.perf).every((v) => v === null));
   let simulator = $derived(settings.source !== 'game');
   let recording = $derived(settings.replayPath?.split(/[\\/]/).pop() ?? null);
   let screens = $derived(
@@ -128,7 +135,7 @@
 {/snippet}
 
 <div class="setup">
-  {#if picking}
+  {#if picking === 'theme'}
   <div class="picker">
     <Section title="THEME">
       {#snippet right()}<Chip text={settings.theme === 'auto' ? `AUTO · ${themeLabel(theme)}` : `MANUAL · ${themeLabel(theme)}`} />{/snippet}
@@ -142,7 +149,31 @@
       </div>
       <div class="pickfoot">
         <p class="note">A tap applies the theme at once. AUTO follows the manufacturer of the ship you are in.</p>
-        <button type="button" class="key cut mid" onclick={() => (picking = false)}><span class="word">DONE</span></button>
+        <button type="button" class="key cut mid" onclick={() => (picking = null)}><span class="word">DONE</span></button>
+      </div>
+    </Section>
+  </div>
+  {:else if picking === 'topBar'}
+  <div class="picker">
+    <Section title="TOP BAR VALUES">
+      {#snippet right()}
+        {#if noPerf}<Chip text="NOT SENT BY THE GAME" tone="warn" />
+        {:else}<Chip text={`${topCount} OF ${TOP_ITEMS.length} ON`} tone={topCount ? undefined : 'dim'} />{/if}
+      {/snippet}
+      <div class="values">
+        {#each topKeys as { item, on, now } (item.id)}
+          <button type="button" class="key cut wide" role="switch" aria-checked={on} onclick={() => change({ topBar: toggled(settings.topBar, item.id) })}>
+            <span class="word name">{item.name}</span>
+            <span class="sub what">{item.what}</span>
+            <span class="now num">{now.text}{#if now.unit}<span class="sub">&nbsp;{now.unit}</span>{/if}</span>
+            <span class={['onoff', { on }]}>{on ? 'ON' : 'OFF'}</span>
+            <span class={['led', { on }]} aria-hidden="true"></span>
+          </button>
+        {/each}
+      </div>
+      <div class="pickfoot">
+        <p class="note">The game sends them only with "Game Telemetry Debug Info" set to Yes (Options › Comms, FOIP, VR &amp; Head Tracking).</p>
+        <button type="button" class="key cut mid" onclick={() => (picking = null)}><span class="word">DONE</span></button>
       </div>
     </Section>
   </div>
@@ -253,8 +284,8 @@
     <div class="group">
       <span class="label">THEME</span>
       <div class="cols two">
-        {@render choice('AUTO', settings.theme === 'auto', () => { picking = false; change({ theme: 'auto' }); }, false, settings.theme === 'auto' ? `now ${themeLabel(theme)}` : 'by ship')}
-        <button type="button" class={['key cut', { active: settings.theme !== 'auto', open: picking }]} aria-expanded={picking} onclick={() => (picking = !picking)}>
+        {@render choice('AUTO', settings.theme === 'auto', () => { picking = null; change({ theme: 'auto' }); }, false, settings.theme === 'auto' ? `now ${themeLabel(theme)}` : 'by ship')}
+        <button type="button" class={['key cut', { active: settings.theme !== 'auto', open: picking === 'theme' }]} aria-expanded={picking === 'theme'} onclick={() => (picking = picking === 'theme' ? null : 'theme')}>
           <span class="word">MANUAL</span><span class="sub">{settings.theme === 'auto' ? 'choose a theme' : themeLabel(settings.theme)}</span>
         </button>
       </div>
@@ -269,8 +300,11 @@
       </div>
     </div>
     <div class="group">
-      <span class="label">WINDOW</span>
+      <span class="label">WINDOW AND TOP BAR</span>
       {@render toggle('ALWAYS ON TOP', settings.alwaysOnTop, () => change({ alwaysOnTop: !settings.alwaysOnTop }))}
+      <button type="button" class={['key cut wide', { open: picking === 'topBar' }]} aria-expanded={picking === 'topBar'} onclick={() => (picking = picking === 'topBar' ? null : 'topBar')}>
+        <span class="word">TOP BAR VALUES</span><span class="sub">{topCount ? `${topCount} ON` : 'FPS, ping, shard …'}</span>
+      </button>
     </div>
     <p class="note">Taps on the panel always leave the focus in the game.</p>
   </Section>
@@ -339,6 +373,30 @@
   .themes .key {
     height: auto;
     gap: 8px;
+  }
+  .values {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    gap: 8px;
+    align-content: start;
+  }
+  .values .key .name {
+    flex: 0 0 150px;
+  }
+  .values .what {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .now {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .values .onoff {
+    width: 48px;
+    text-align: right;
   }
   .swatches {
     display: flex;
