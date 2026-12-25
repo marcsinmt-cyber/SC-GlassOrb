@@ -38,6 +38,10 @@ Greybox quality on purpose: each model is a coarse blockout that shows the ship'
 
 Martin approved all 15 shapes on 2026-12-21 (Mantis and Salvation after one rework).
 
+The Polaris was rebuilt on 2026-12-25 because Martin wanted more effort in it: 120 parts instead of 20, with its widths measured
+along the hull on the RSI chart like the later ships. He approved the new shape the same day. On the 1920 x 720 touchscreen the ship is only about 140 pixels long,
+less than one pixel per metre, so neighbouring parts share their edges: two lines less than about 2.5 m apart would run together there.
+
 Anvil ships (reference: Martin's Anvil chart, 2026-12-23). Martin approved the example, the F7C Hornet Mk II, and
 all other shapes on 2026-12-24 (F8C Lightning after one rework).
 Confirmed in game (Martin, 2026-12-24): `ANVL_Hornet_F7CM_Mk2`, which gets the Super Hornet model. The other class
@@ -108,5 +112,5 @@ The app matches a model by the class name; a model also covers class names that 
    `SHIP_SHADED_TOP=0` skips the shaded top view, `SHIP_SAVE_BLEND=1` also saves `<id>.blend`.
 3. `python export.py <out_dir>` (needs Pillow) writes the three masks per ship that the app uses to
    `ui/src/lib/ships/` (`<id>.fill.png`, `<id>.lines.png`, `<id>.outline.png`, 320 x 320, greyscale).
-   For the Anvil ships and the symmetric Drake ships it drops edge lines that appear on one side only.
+   For the Anvil ships, the Polaris and the symmetric Drake ships it drops edge lines that appear on one side only.
    `ui/src/lib/ShieldDiagram.svelte` colours them with the theme: fill `--raised`, lines `--line`, outline `--dim`.
