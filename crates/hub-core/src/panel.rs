@@ -11,7 +11,7 @@ use sc_telemetry_proto::v1::{
     vehicle_annunciator::AnnunciatorState,
     vehicle_door_state::DoorOpenState,
     ActorCrewRole, ActorEnvironment, ActorFrame, ActorLocomotionState, ActorOperatorMode, ActorState,
-    ActorVitals, Availability, ContractDetails, Gauge, LocationName, QuantumTravelState,
+    ActorVitals, Availability, ContractDetails, GameDebugInfo, Gauge, LocationName, QuantumTravelState,
     TelemetryStreamResponse, VehicleComponentDeploymentState, VehicleMasterMode, VehicleState,
     WeaponsFrame,
 };
@@ -46,6 +46,23 @@ pub struct PanelState {
     pub lamps: Vec<Lamp>,
     /// The player character: vitals, surroundings, credits, tracked contract (On foot page).
     pub player: Player,
+    pub perf: Perf,
+}
+
+/// Performance of the game and its server, for the top bar. The game sends it only while its option
+/// "Game Telemetry Debug Info" is on, and refreshes it about once a second.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Perf {
+    /// `None` until the game server has reported its statistics.
+    pub server_fps: Option<f32>,
+    pub fps: Option<f32>,
+    /// Milliseconds; `None` while not connected to a game server.
+    pub ping_ms: Option<f32>,
+    /// Dedicated video memory in use, MiB.
+    pub vram_mb: Option<u32>,
+    /// The shard's display name, or its id while it has no name.
+    pub shard: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -386,7 +403,20 @@ impl PanelState {
             defence: weapons.map(defence).unwrap_or_default(),
             lamps: lamps(vehicle),
             player: frame.actor.as_ref().map(|a| player(a, kept_contract)).unwrap_or_default(),
+            perf: frame.game.as_ref().and_then(|g| g.debug.as_ref()).map(perf).unwrap_or_default(),
         }
+    }
+}
+
+fn perf(debug: &GameDebugInfo) -> Perf {
+    let reading = |value: f32| Some(value).filter(|v| v.is_finite() && *v >= 0.0);
+    let text = |value: &Option<String>| value.as_deref().map(str::trim).filter(|t| !t.is_empty()).map(str::to_owned);
+    Perf {
+        server_fps: debug.server.as_ref().and_then(|s| reading(s.fps)),
+        fps: reading(debug.fps),
+        ping_ms: debug.network.as_ref().and_then(|n| reading(n.ping_ms)),
+        vram_mb: debug.vram.as_ref().map(|v| v.used_mb),
+        shard: text(&debug.shard_name).or_else(|| text(&debug.shard_id)),
     }
 }
 

@@ -178,6 +178,13 @@
      "total": 3,
      "endsAtMs": null
     }
+   },
+   "perf": {
+    "serverFps": 28.4,
+    "fps": 87.2,
+    "pingMs": 24.3,
+    "vramMb": 10035,
+    "shard": "DEMO 001"
    }
   },
   "actions": {

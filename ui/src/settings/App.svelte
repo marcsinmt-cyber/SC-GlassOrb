@@ -10,6 +10,7 @@
   } from '../lib/backend';
   import { minutes, versionLabel } from '../lib/format';
   import { modelFor } from '../lib/shipModels';
+  import { toggled, TOP_ITEMS } from '../lib/topBar';
   import { shipTheme, themeLabel, THEMES } from '../lib/theme';
   import type { AppInfo, Conn, LinkState, Settings } from '../lib/types';
 
@@ -219,6 +220,17 @@
         <input type="checkbox" checked disabled />
         <span class="main dimmed">Taps leave the focus in the game</span><span class="sub">always on</span>
       </label>
+      <div class="field">
+        <span class="lab">TOP BAR VALUES</span>
+        <div class="row values">
+          {#each TOP_ITEMS as item (item.id)}
+            <label class="choice" title={item.what}>
+              <input type="checkbox" checked={settings.topBar.includes(item.id)} onchange={() => { settings.topBar = toggled(settings.topBar, item.id); apply(); }} />
+              <span class="main">{item.name}</span>
+            </label>
+          {/each}
+        </div>
+      </div>
       <div class="row">
         <button type="button" class={{ primary: !info?.panelVisible }} onclick={() => run(() => setPanelVisible(true))}>SHOW PANEL</button>
         <button type="button" onclick={() => run(() => setPanelVisible(false))}>HIDE PANEL</button>

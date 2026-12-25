@@ -49,6 +49,9 @@ pub struct Settings {
     pub send_actions: bool,
     /// The panel's theme.
     pub theme: Theme,
+    /// The performance values in the panel's top bar, by the id the UI gives them (`topBar.ts`).
+    /// Plain text, so a value of a newer version does not make the file unreadable.
+    pub top_bar: Vec<String>,
 }
 
 impl Default for Settings {
@@ -63,6 +66,7 @@ impl Default for Settings {
             screen: None,
             send_actions: true,
             theme: Theme::Auto,
+            top_bar: Vec::new(),
         }
     }
 }
@@ -94,6 +98,7 @@ mod tests {
         assert_eq!(settings.port, DEFAULT_PORT);
         assert!(settings.always_on_top);
         assert_eq!(settings.theme, Theme::Auto);
+        assert!(settings.top_bar.is_empty(), "the top bar values are off until switched on");
     }
 
     #[test]
@@ -121,6 +126,7 @@ mod tests {
             source: SourceKind::Replay,
             replay_path: Some(PathBuf::from("flight.sctcap")),
             screen: Some("DISPLAY2".to_owned()),
+            top_bar: vec!["serverFps".to_owned(), "valueOfANewerVersion".to_owned()],
             ..Settings::default()
         };
         settings.save(&path).unwrap();

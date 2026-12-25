@@ -1,7 +1,9 @@
 <script lang="ts">
   import type { Conn } from '../lib/types';
 
-  let { conn }: { conn: Conn } = $props();
+  // `shard` takes the place of the frame rate while connected (undefined: switched off in the
+  // settings). `compact`: the chip is one of two lines beside the performance values.
+  let { conn, shard, compact = false }: { conn: Conn; shard?: string; compact?: boolean } = $props();
 
   let view = $derived.by(() => {
     const rate = conn.rateHz === null ? '' : `${Math.round(conn.rateHz)} Hz`;
@@ -10,14 +12,14 @@
       case 'live':
         // Simulator data must never be mistaken for the game: own word, own colour.
         return simulator
-          ? { dot: 'accent', title: 'SIMULATOR', sub: [simulator, rate].filter(Boolean).join(' · ') }
-          : { dot: 'ok', title: 'LIVE', sub: rate };
+          ? { dot: 'accent', title: compact ? 'SIM' : 'SIMULATOR', sub: shard ?? [simulator, rate].filter(Boolean).join(' · ') }
+          : { dot: 'ok', title: 'LIVE', sub: shard ?? rate };
       case 'stale':
         return { dot: 'warn', title: 'STALE', sub: `${conn.silentSecs ?? 0} s` };
       case 'offline':
         return { dot: 'crit', title: 'OFFLINE', sub: 'retrying' };
       case 'rejected':
-        return { dot: 'crit', title: 'PASSPHRASE REJECTED', sub: '' };
+        return { dot: 'crit', title: 'BAD PASSPHRASE', sub: '' };
       case 'connecting':
         return simulator
           ? { dot: 'accent', title: 'SIMULATOR', sub: `${simulator} · starting` }

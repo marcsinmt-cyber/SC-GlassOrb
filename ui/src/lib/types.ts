@@ -108,6 +108,17 @@ export interface Player {
   } | null;
 }
 
+/** Performance of the game and its server. All null without "Game Telemetry Debug Info". */
+export interface Perf {
+  serverFps: number | null;
+  fps: number | null;
+  pingMs: number | null;
+  /** Video memory in use, MiB. */
+  vramMb: number | null;
+  /** The shard's display name, or its id while it has none. */
+  shard: string | null;
+}
+
 export interface PanelState {
   /** `className` is the game's internal name, for example `RSI_Constellation_Mk5_Centaurus`. */
   ship: { name: string; manufacturer: string; className: string } | null;
@@ -122,6 +133,7 @@ export interface PanelState {
   defence: { decoy: number | null; noise: number | null };
   lamps: Lamp[];
   player: Player;
+  perf: Perf;
 }
 
 /** The 34 emotes of the game's action list, as control ids (`emoteWave` sends `emote_wave`). */
@@ -183,7 +195,11 @@ export interface Settings {
   sendActions: boolean;
   /** The panel's theme; auto: by the manufacturer of the ship the player is in. */
   theme: ThemeChoice;
+  /** The performance values shown in the top bar. */
+  topBar: TopValue[];
 }
+
+export type TopValue = 'serverFps' | 'fps' | 'ping' | 'vram' | 'shard';
 
 export type ThemeName = 'rsi' | 'anvil' | 'drake';
 export type ThemeChoice = 'auto' | ThemeName;

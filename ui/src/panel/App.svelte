@@ -15,8 +15,9 @@
   import { DASH, fuelTone, percent, versionLabel } from '../lib/format';
   import { modelFor } from '../lib/shipModels';
   import { feedbackFor, FLASH_MS, WORD_MS, type Feedback } from '../lib/taps';
+  import { shortShard, topNumbers } from '../lib/topBar';
   import { applyTheme, DEFAULT_THEME, themeFor } from '../lib/theme';
-  import type { ControlId, LinkState, ThemeChoice, ThemeName } from '../lib/types';
+  import type { ControlId, LinkState, ThemeChoice, ThemeName, TopValue } from '../lib/types';
   import ConnChip from './ConnChip.svelte';
   import QuitButton from './QuitButton.svelte';
   import ControlTile from './ControlTile.svelte';
@@ -25,6 +26,7 @@
   import LandingPage from './LandingPage.svelte';
   import MiningPage from './MiningPage.svelte';
   import OnFootPage from './OnFootPage.svelte';
+  import PerfBlock from './PerfBlock.svelte';
   import QuantumPage from './QuantumPage.svelte';
   import SalvagePage from './SalvagePage.svelte';
   import SetupPage from './SetupPage.svelte';
@@ -53,6 +55,14 @@
     applyTheme(theme);
   });
   let stale = $derived(conn.state === 'stale');
+
+  // Performance values in the top bar, as chosen in the settings. With numbers on, the two status
+  // chips share one frame, one line each, so everything fits beside the tabs. Without a connection
+  // there is nothing to show, and the status needs the room (BAD PASSPHRASE).
+  let topBar = $state<TopValue[]>([]);
+  let linked = $derived(conn.state === 'live' || conn.state === 'stale');
+  let numbers = $derived(linked ? topNumbers(topBar, panel.perf) : []);
+  let shard = $derived(topBar.includes('shard') ? shortShard(panel.perf.shard) : undefined);
 
   // Tap actions. A tap on a control calls `tap` once, and `tap` asks the app once: this is the
   // only place of the panel that sends. The timers below only clear the feedback from the tile.
@@ -132,7 +142,7 @@
     let stop = () => {};
     let stopSettings = () => {};
     watchState((state) => (link = state)).then((s) => (stop = s));
-    watchSettings((settings) => (themeChoice = settings.theme)).then((s) => (stopSettings = s));
+    watchSettings((settings) => ((themeChoice = settings.theme), (topBar = settings.topBar))).then((s) => (stopSettings = s));
     getInfo().then((info) => (version = versionLabel(info.version, true)), () => {});
     return () => {
       stop();
@@ -172,10 +182,13 @@
         {/each}
       </nav>
       <div class="side right">
-        <ConnChip {conn} />
-        <div class={["plain-chip", actionChip.tone]} role="status">
-          <span class="dot" aria-hidden="true"></span><span class="title">{actionChip.title}</span><span class="sub">{version}</span>
+        <div class={["status", { stacked: numbers.length > 0 }]}>
+          <ConnChip {conn} {shard} compact={numbers.length > 0} />
+          <div class={["plain-chip", actionChip.tone]} role="status">
+            <span class="dot" aria-hidden="true"></span><span class="title">{actionChip.title}</span>{#if numbers.length === 0}<span class="sub">{version}</span>{/if}
+          </div>
         </div>
+        {#if numbers.length > 0}<PerfBlock items={numbers} {stale} />{/if}
         <button type="button" class={["tab cut", { active: setup }]} aria-pressed={setup} onclick={() => (setup = !setup)}>SETUP</button>
         <QuitButton />
       </div>
@@ -371,6 +384,30 @@
     --bg-fill: var(--acc);
     color: var(--acc-txt);
   }
+  .status {
+    display: flex;
+    gap: 10px;
+    min-width: 0;
+  }
+  .status.stacked {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    height: 48px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+  }
+  .stacked :global(.chip),
+  .stacked .plain-chip {
+    height: 21px;
+    padding: 0;
+    border: none;
+  }
+  .stacked :global(.title),
+  .stacked :global(.sub) {
+    font-size: 16px !important;
+  }
   .plain-chip {
     display: flex;
     align-items: center;
@@ -383,6 +420,7 @@
     white-space: nowrap;
   }
   .plain-chip .dot {
+    flex: none;
     width: 10px;
     height: 10px;
     border-radius: 50%;

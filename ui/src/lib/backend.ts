@@ -42,6 +42,7 @@ export const IDLE: LinkState = {
     defence: { decoy: null, noise: null },
     lamps: EMPTY_LAMPS,
     player: { name: null, vitals: null, environment: null, balance: null, crimeStat: null, contract: null },
+    perf: { serverFps: null, fps: null, pingMs: null, vramMb: null, shard: null },
   },
   actions: { status: 'idle', tappable: [] },
 };
@@ -90,6 +91,7 @@ export const DEFAULT_SETTINGS: Settings = {
   screen: null,
   sendActions: true,
   theme: 'auto',
+  topBar: [],
 };
 
 const BROWSER_INFO: AppInfo = {
