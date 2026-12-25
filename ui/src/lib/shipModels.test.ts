@@ -7,7 +7,7 @@ describe('ship models', () => {
   it('has the 15 RSI ships, the Anvil and the Drake ships, each with three masks', () => {
     expect(Object.keys(MODELS).filter((id) => id.startsWith('RSI_'))).toHaveLength(15);
     expect(Object.keys(MODELS).filter((id) => id.startsWith('ANVL_'))).toHaveLength(17);
-    expect(Object.keys(MODELS).filter((id) => id.startsWith('DRAK_'))).toHaveLength(11);
+    expect(Object.keys(MODELS).filter((id) => id.startsWith('DRAK_'))).toHaveLength(15);
     for (const model of Object.values(MODELS)) {
       expect(model.fill).not.toBe('');
       expect(model.lines).not.toBe('');
@@ -49,7 +49,11 @@ describe('ship models', () => {
     expect(modelFor('DRAK_Cutlass_Black')?.id).toBe('DRAK_Cutlass');
     expect(modelFor('DRAK_Cutlass_Steel')?.id).toBe('DRAK_Cutlass');
     expect(modelFor('DRAK_Golem_OX')?.id).toBe('DRAK_Golem');
-    expect(modelFor('DRAK_Cutter')).toBeNull();
+    expect(modelFor('DRAK_Cutter_Rambler')?.id).toBe('DRAK_Cutter');
+    expect(modelFor('DRAK_Dragonfly_Yellowjacket')?.id).toBe('DRAK_Dragonfly');
+    expect(modelFor('DRAK_Kraken_Privateer')?.id).toBe('DRAK_Kraken');
+    expect(modelFor('DRAK_Mule')?.id).toBe('DRAK_Mule');
+    expect(modelFor('DRAK_Unknown')).toBeNull();
   });
 
   it('takes the model with the most matching words', () => {
