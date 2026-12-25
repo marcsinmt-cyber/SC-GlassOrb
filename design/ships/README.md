@@ -69,7 +69,7 @@ compared with the chart by overlay; the outlines were then reduced to a few poin
 Drake ships (reference: Martin's Drake chart, 2026-12-24). Martin's standard for them is the reworked F8C Lightning; he
 approved the example, the Cutlass Black, and all other shapes on 2026-12-25. The ships on the chart have no names; they were named by comparing
 their size with the official ship matrix. Cutter, Dragonfly, Mule and Kraken came from his second chart (2026-12-25, with names and
-lengths; shape review open). The Mule and the Dragonfly are only 50 and 72 pixels long there, so their inner parts are our own simplification.
+lengths; shapes approved the same day). The Mule and the Dragonfly are only 50 and 72 pixels long there, so their inner parts are our own simplification.
 Confirmed in game (Martin, 2026-12-25): the Marauder sends the maker "Drake Interplanetary" and a class name with
 "DRAK" and "Marauder". The other class names are still to check:
 
