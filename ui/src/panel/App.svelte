@@ -15,7 +15,7 @@
   import { DASH, fuelTone, percent, versionLabel } from '../lib/format';
   import { modelFor } from '../lib/shipModels';
   import { feedbackFor, FLASH_MS, WORD_MS, type Feedback } from '../lib/taps';
-  import { shortShard, topNumbers } from '../lib/topBar';
+  import { shardText, topNumbers } from '../lib/topBar';
   import { applyTheme, DEFAULT_THEME, themeFor } from '../lib/theme';
   import type { ControlId, LinkState, ThemeChoice, ThemeName, TopValue } from '../lib/types';
   import ConnChip from './ConnChip.svelte';
@@ -56,13 +56,15 @@
   });
   let stale = $derived(conn.state === 'stale');
 
-  // Performance values in the top bar, as chosen in the settings. With numbers on, the two status
-  // chips share one frame, one line each, so everything fits beside the tabs. Without a connection
+  // Performance values in the top bar, as chosen in the settings. With any of them on, the two status
+  // chips share one frame, so everything fits beside the tabs: one line each, or both in short form
+  // on the first line and the whole shard name on the second. Without a connection
   // there is nothing to show, and the status needs the room (BAD PASSPHRASE).
   let topBar = $state<TopValue[]>([]);
   let linked = $derived(conn.state === 'live' || conn.state === 'stale');
   let numbers = $derived(linked ? topNumbers(topBar, panel.perf) : []);
-  let shard = $derived(topBar.includes('shard') ? shortShard(panel.perf.shard) : undefined);
+  let shard = $derived(linked && topBar.includes('shard') ? shardText(panel.perf.shard) : null);
+  let stacked = $derived(numbers.length > 0 || shard !== null);
 
   // Tap actions. A tap on a control calls `tap` once, and `tap` asks the app once: this is the
   // only place of the panel that sends. The timers below only clear the feedback from the tile.
@@ -73,10 +75,10 @@
   const clearing = new Map<ControlId, ReturnType<typeof setTimeout>>();
   const actionChip = $derived(
     {
-      on: { title: 'TAP ACTIONS', tone: 'ok' },
-      idle: { title: 'TAP ACTIONS', tone: 'dim' },
-      off: { title: 'DISPLAY ONLY', tone: 'warn' },
-      unlisted: { title: 'NO ACTIONS', tone: 'warn' },
+      on: { title: 'TAP ACTIONS', short: 'TAPS', tone: 'ok' },
+      idle: { title: 'TAP ACTIONS', short: 'TAPS', tone: 'dim' },
+      off: { title: 'DISPLAY ONLY', short: 'TAPS OFF', tone: 'warn' },
+      unlisted: { title: 'NO ACTIONS', short: 'NO TAPS', tone: 'warn' },
     }[actions.status],
   );
 
@@ -182,11 +184,14 @@
         {/each}
       </nav>
       <div class="side right">
-        <div class={["status", { stacked: numbers.length > 0 }]}>
-          <ConnChip {conn} {shard} compact={numbers.length > 0} />
-          <div class={["plain-chip", actionChip.tone]} role="status">
-            <span class="dot" aria-hidden="true"></span><span class="title">{actionChip.title}</span>{#if numbers.length === 0}<span class="sub">{version}</span>{/if}
+        <div class={["status", { stacked }]}>
+          <div class={["chips", { short: shard !== null }]}>
+            <ConnChip {conn} compact={stacked} brief={shard !== null} />
+            <div class={["plain-chip", actionChip.tone]} role="status" aria-label={stacked ? actionChip.title : undefined}>
+              <span class="dot" aria-hidden="true"></span><span class="title">{shard === null ? actionChip.title : actionChip.short}</span>{#if !stacked}<span class="sub">{version}</span>{/if}
+            </div>
           </div>
+          {#if shard !== null}<span class={["shard", { stale }]} aria-label="Shard {shard}">{shard}</span>{/if}
         </div>
         {#if numbers.length > 0}<PerfBlock items={numbers} {stale} />{/if}
         <button type="button" class={["tab cut", { active: setup }]} aria-pressed={setup} onclick={() => (setup = !setup)}>SETUP</button>
@@ -385,18 +390,38 @@
     color: var(--acc-txt);
   }
   .status {
+    min-width: 0;
+  }
+  .chips {
     display: flex;
     gap: 10px;
     min-width: 0;
   }
   .status.stacked {
+    display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 0;
     height: 48px;
     box-sizing: border-box;
-    padding: 0 12px;
+    padding: 0 8px;
     border: 1px solid var(--line);
+  }
+  .stacked .chips:not(.short) {
+    flex-direction: column;
+    gap: 0;
+  }
+  /* 14 px as the other small lines of the top bar (16 px in the themes with a narrow typeface):
+     24 characters fit beside four numbers. */
+  .shard {
+    font-size: 14px;
+    font-weight: 600;
+    font-stretch: 85%;
+    letter-spacing: -0.02em;
+    line-height: 21px;
+    color: var(--dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .stacked :global(.chip),
   .stacked .plain-chip {

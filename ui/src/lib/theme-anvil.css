@@ -60,6 +60,11 @@
 :root[data-theme='anvil'] header .side.right {
   font-stretch: 100%;
 }
+/* The narrow cut of Saira leaves room for a larger shard name than the RSI theme's typeface. */
+:root[data-theme='anvil'] header .shard {
+  font-size: 16px;
+  letter-spacing: -0.03em;
+}
 :root[data-theme='anvil'] .tab {
   --bc: var(--line);
   --bg-fill: #0b3b31;

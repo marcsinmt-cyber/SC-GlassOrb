@@ -20,10 +20,10 @@
   .perf {
     flex: none;
     display: flex;
-    gap: 14px;
+    gap: 10px;
     height: 48px;
     box-sizing: border-box;
-    padding: 0 12px;
+    padding: 0 8px;
     align-items: center;
     border: 1px solid var(--line);
     white-space: nowrap;
@@ -40,11 +40,11 @@
   .small {
     font-size: 14px;
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.02em;
     color: var(--dim);
   }
   .value {
-    font-size: 22px;
+    font-size: 20px;
     font-weight: 700;
   }
   .unit {
@@ -53,13 +53,14 @@
     font-weight: 500;
     color: var(--dim);
   }
+  /* Room for 144, 253 ms and 16.0 GB. */
   .fps {
-    min-width: 3ch;
+    min-width: 38px;
   }
   .ping {
-    min-width: 62px;
+    min-width: 60px;
   }
   .vram {
-    min-width: 66px;
+    min-width: 64px;
   }
 </style>

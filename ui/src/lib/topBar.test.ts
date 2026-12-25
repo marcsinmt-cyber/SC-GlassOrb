@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shortShard, toggled, TOP_ITEMS, topNumbers, topValue } from './topBar';
+import { shardText, toggled, TOP_ITEMS, topNumbers, topValue } from './topBar';
 import type { Perf } from './types';
 
 const PERF: Perf = { serverFps: 28.4, fps: 87.2, pingMs: 24.3, vramMb: 10035, shard: 'EUW 001' };
@@ -25,10 +25,11 @@ describe('top bar values', () => {
     for (const { id } of TOP_ITEMS) expect(topValue(id, NONE)).toEqual({ text: '—', unit: '' });
   });
 
-  it('shows the end of a long shard id', () => {
-    expect(shortShard('EUW 001')).toBe('EUW 001');
-    expect(shortShard('pub-euw1b-11592622-140')).toBe('…2622-140');
-    expect(shortShard(null)).toBe('—');
+  it('shows the whole shard name, and the end of an unusually long one', () => {
+    expect(shardText('pub_euw1b_13459838_190')).toBe('pub_euw1b_13459838_190');
+    expect(shardText('pub_apse2a_13459838_1190')).toBe('pub_apse2a_13459838_1190');
+    expect(shardText('longprefix_pub_euw1b_13459838_190')).toBe('…_pub_euw1b_13459838_190');
+    expect(shardText(null)).toBe('—');
   });
 
   it('switches a value and keeps unknown ones of a newer version', () => {

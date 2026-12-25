@@ -14,13 +14,13 @@ export interface TopItem {
   what: string;
 }
 
-/** In the order of the top bar. The shard is not a number: it stands beside the connection state. */
+/** In the order of the top bar. The shard is not a number: it stands below the connection state. */
 export const TOP_ITEMS: TopItem[] = [
   { id: 'serverFps', label: 'SRV FPS', name: 'SERVER FPS', what: 'Frames per second of the game server' },
   { id: 'fps', label: 'FPS', name: 'FPS', what: 'Frames per second on your PC' },
   { id: 'ping', label: 'PING', name: 'PING', what: 'Time to the game server and back' },
   { id: 'vram', label: 'VRAM', name: 'VRAM', what: 'Video memory in use' },
-  { id: 'shard', label: 'SHARD', name: 'SHARD', what: 'Shown beside the connection state' },
+  { id: 'shard', label: 'SHARD', name: 'SHARD', what: 'Shown below the connection state' },
 ];
 
 /** One value as shown. A value the game does not send is a dash. */
@@ -41,12 +41,12 @@ export function topValue(id: TopValue, perf: Perf): Shown {
 }
 
 /**
- * The shard for the top bar. The game's display name is short (like "EUW 001"); of a long one or
- * an id only the end is shown, because the ids of one region differ there.
+ * The shard for the top bar. The game sends names like `pub_euw1b_13459838_190` (Martin's test,
+ * 2026-12-25), which fit whole. Of a longer one the end is shown, because shards differ there.
  */
-export function shortShard(shard: string | null): string {
+export function shardText(shard: string | null): string {
   if (shard === null) return DASH;
-  return shard.length <= 10 ? shard : `…${shard.slice(-8)}`;
+  return shard.length <= 24 ? shard : `…${shard.slice(-23)}`;
 }
 
 /** The numbers the settings ask for, in the order of the top bar. */

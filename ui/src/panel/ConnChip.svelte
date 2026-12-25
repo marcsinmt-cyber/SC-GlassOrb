@@ -1,19 +1,19 @@
 <script lang="ts">
   import type { Conn } from '../lib/types';
 
-  // `shard` takes the place of the frame rate while connected (undefined: switched off in the
-  // settings). `compact`: the chip is one of two lines beside the performance values.
-  let { conn, shard, compact = false }: { conn: Conn; shard?: string; compact?: boolean } = $props();
+  // `compact`: the chip is a line in the frame beside the performance values. `brief`: it shares
+  // that line and leaves out the frame rate.
+  let { conn, compact = false, brief = false }: { conn: Conn; compact?: boolean; brief?: boolean } = $props();
 
   let view = $derived.by(() => {
-    const rate = conn.rateHz === null ? '' : `${Math.round(conn.rateHz)} Hz`;
+    const rate = brief || conn.rateHz === null ? '' : `${Math.round(conn.rateHz)} Hz`;
     const simulator = conn.source === 'replay' ? 'recorded flight' : conn.source === 'demo' ? 'demo flight' : null;
     switch (conn.state) {
       case 'live':
         // Simulator data must never be mistaken for the game: own word, own colour.
         return simulator
-          ? { dot: 'accent', title: compact ? 'SIM' : 'SIMULATOR', sub: shard ?? [simulator, rate].filter(Boolean).join(' · ') }
-          : { dot: 'ok', title: 'LIVE', sub: shard ?? rate };
+          ? { dot: 'accent', title: compact ? 'SIM' : 'SIMULATOR', sub: brief ? '' : [simulator, rate].filter(Boolean).join(' · ') }
+          : { dot: 'ok', title: 'LIVE', sub: rate };
       case 'stale':
         return { dot: 'warn', title: 'STALE', sub: `${conn.silentSecs ?? 0} s` };
       case 'offline':

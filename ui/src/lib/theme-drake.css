@@ -116,13 +116,19 @@
   color: #f2f7f8;
 }
 /* With performance values on, the two chips share one window. */
-:root[data-theme='drake'] header .stacked > * {
+:root[data-theme='drake'] header .stacked :is(.chip, .plain-chip) {
   background: none;
   border: none;
   box-shadow: none;
 }
 :root[data-theme='drake'] header .perf .small,
 :root[data-theme='drake'] header .perf .unit {
+  color: #c3ced3;
+}
+:root[data-theme='drake'] header .shard {
+  font-family: var(--stencil);
+  font-size: 16px;
+  letter-spacing: -0.03em;
   color: #c3ced3;
 }
 :root[data-theme='drake'] header .sub {
