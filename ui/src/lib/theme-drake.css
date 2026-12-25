@@ -24,6 +24,8 @@
   --warn-txt: #231a00;
   --crit: #ff6a54;
   --crit-txt: #2b0803;
+  --figure: url('./assets/figure/drake.webp');
+  --figure-dot: #b5713a;
   /* Drake only: metal, paint, print on the metal, the small white-blue windows. */
   --metal: #44453d;
   --metal-hi: #6a6b60;
