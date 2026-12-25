@@ -131,6 +131,33 @@ Theme in the app (theme key `anvil`, file `ui/src/lib/theme-anvil.css`, switched
 
 **Martin's review (2026-12-23): "sehr gut"**, built into the app. Setting Panel display › Theme, as in the setup draft of section 8 (idea I-006): automatic by ship manufacturer (default; an Anvil ship is one whose manufacturer text contains "Anvil" or whose class name starts with `ANVL_`, both confirmed in game on 2026-12-24 with a Super Hornet; without a ship the last theme stays), RSI or Anvil. The settings window stays in the RSI look. The shield ring shows the Anvil ship models of pull request 19.
 
+## 7c. Reference screenshots and Drake theme (2026-12-24)
+
+Martin asked to start the Drake design and supplied nine in-game screenshots of a Drake cockpit (3440×1440, eight in the dark, one in daylight; ship not named; MFD pages Power management, Shields, Self status, Target status, Configuration, Communications, Diagnostics). Project files `In Game Captures/Drake Cockpit/`. Reference only, not used as artwork. His words: Drake is "a very rough and very mechanical design with levers instead of buttons", and "the fan is Drake's trademark". They replace the first draft of the same evening (olive glass, orange key caps), which rested on a written description of another project only.
+
+What the cockpit looks like (Claude's reading):
+
+- **Colours:** dark amber-brown screens with a fine vertical raster; orange for words, cream for values, filled title bars and open tabs with dark text; matte olive-grey metal around them; mustard for paint lines and tubes; small windows with white text on blue-grey glass (speed, mode, counters).
+- **Shapes:** bolted metal modules with bevelled frames, screws and grab handles; mustard paint lines around groups of switches, broken by the printed name; red switch guards and red and white stripes at critical switches; cables and plugs; a small metal fan beside the centre screen.
+- **Controls:** toggle switches on a nut, round push buttons, a sliding lever; backlit keys, black with orange words, lit red-brown with a glowing rim.
+- **Lamps:** fine = dark box with an orange outline and a white word; warning = the box filled cream inside its outline; critical = filled salmon red; off = only the word.
+- **Typeface:** narrow monospace with wide spacing on the screens, wide white print on the metal.
+
+The theme (key `drake`, file `ui/src/lib/theme-drake.css`, own drawings in `ui/src/lib/assets/drake/` and `ui/src/lib/Fan.svelte`):
+
+- Modules with switches are metal plates, all others amber screens.
+- A control with a state is a toggle switch: lever up and a lit key = on, lever down and a dark key = off. A momentary control (TAP) is a round push button, a hold-to-confirm control sits under a red guard. The whole plate takes the tap, as before.
+- ENGAGE sits between red and white stripes and lights up when the drive is ready.
+- The fan hangs in the top bar between the ship name and the tabs. It runs while the ship has power and stands still without. With "reduce motion" in Windows it never turns.
+- Low values (minor and critical) are shown in inverse video, because orange and cream are normal here.
+- Typefaces: Martian Mono on the screens and Saira on the metal (both SIL Open Font License, not the game's typefaces).
+
+Layout, controls and texts stay as in the RSI theme. Previews in project files `previews/drake-theme/` (4 to 7; 1 to 3 are the dropped first draft).
+
+**Martin's review (2026-12-24): "sehr gut"**, built into the app: on automatic a Drake ship gets the theme (manufacturer text contains "Drake" or the class name starts with `DRAK_`), and the picker offers it. The demo flight has a Drake ship as its third ship. Confirmed in the game by Martin (2026-12-25, in a Marauder): maker "Drake Interplanetary", class with "DRAK".
+
+**Picture tube (Martin, 2026-12-25):** "the central area would be cool if it looked like an old tube monitor". On every page the centre panel is an old picture tube: a housing with four screws and a glass whose edges bulge outwards, dark lines across the picture, a glow with a slight colour fringe around the words, light falling on the glass from above, and a pale band that rolls down about every nine seconds (not with "reduce motion"). What is drawn on the tube is light only: the heading tape has no glass of its own, NAV / SCM are boxes and the active one is filled. The picture itself is not bent: at 1920 × 720 bent text came out jagged and hard to read. Own drawing: `ui/src/lib/assets/drake/tube.svg`. Previews 8 to 10. Martin tried it on the panel with dev build cc52207 (2026-12-25): "wunderbar".
+
 ## 8. Setup pages (draft, 2026-12-19)
 
 Martin gave the go for this part and accepted the design of the flight pages ("das Design können wir für diesen Part lassen"). Setup uses the same frame: top bar with SETUP active, a rail of four sections on the left, the lamp row at the bottom, so alerts stay visible while in setup. Every control is at least 64 px high. Values are set with steppers and pickers, so no keyboard is needed except for the rule name and the passphrase. All texts and values are sample data; feedback from Martin is pending.

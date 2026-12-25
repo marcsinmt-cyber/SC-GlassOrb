@@ -172,7 +172,6 @@
             onpointerup={forget.cancel}
             onpointercancel={forget.cancel}
             onlostpointercapture={forget.cancel}
-            oncontextmenu={(event) => event.preventDefault()}
           >
             {#if forget.progress > 0}<span class="fill" aria-hidden="true" style:width="{forget.progress * 100}%"></span>{/if}
             <span class="word">FORGET</span><span class="sub">HOLD {HOLD_TO_CONFIRM_MS / 1000} s</span>
@@ -227,7 +226,7 @@
     <div class="group">
       <span class="label">FLIGHT</span>
       <div class="cols two">
-        {@render choice('DEMO', settings.source === 'demo', () => change({ source: 'demo' }), false, '3 ships in turn')}
+        {@render choice('DEMO', settings.source === 'demo', () => change({ source: 'demo' }), false, '4 ships in turn')}
         {@render choice('RECORDING', settings.source === 'replay', () => change({ source: 'replay' }), !settings.replayPath, '.sctcap')}
       </div>
     </div>

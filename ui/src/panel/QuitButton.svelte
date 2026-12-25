@@ -3,6 +3,9 @@
   // time, so a stray touch in flight does not close the panel. Lifting or sliding off earlier
   // cancels. A word beside the button says so from the first touch on, because a short tap does
   // nothing else (bug B-006). Quitting sends nothing to the game.
+  // The button takes the finger on more than it shows: up to the edges of the screen above and on
+  // the right, and a little to the left and below. A hold must start on the button (the browser
+  // corrects a miss by a few pixels only), and the frame alone is just 8 mm wide (bug B-008).
   import { onDestroy } from 'svelte';
   import { quitApp } from '../lib/backend';
   import { Hold } from '../lib/hold.svelte';
@@ -47,17 +50,18 @@
   {#if word}<span class="word" role="status">{word}</span>{/if}
   <button
     type="button"
-    class="quit cut"
+    class="quit"
     aria-label="Quit SC GlassOrb: hold for {HOLD_TO_CONFIRM_MS / 1000} seconds"
     title="Hold for {HOLD_TO_CONFIRM_MS / 1000} s to quit"
     onpointerdown={start}
     onpointerup={release}
     onpointercancel={release}
     onlostpointercapture={release}
-    oncontextmenu={(event) => event.preventDefault()}
   >
-    {#if hold.progress > 0}<span class="fill" aria-hidden="true" style:width="{hold.progress * 100}%"></span>{/if}
-    <Icon name="power" size={26} />
+    <span class="frame cut">
+      {#if hold.progress > 0}<span class="fill" aria-hidden="true" style:width="{hold.progress * 100}%"></span>{/if}
+      <Icon name="power" size={26} />
+    </span>
   </button>
 </div>
 
@@ -85,17 +89,14 @@
     white-space: nowrap;
     pointer-events: none;
   }
+  /* The touch area. The negative margins keep the frame where it is in the top bar: 8 px from the
+     upper edge of the screen, 16 px from the right one, 10 px from SETUP. */
   .quit {
-    --c: 8px;
-    --bc: var(--crit);
-    --bg-fill: transparent;
-    position: relative;
-    flex: none;
-    height: 48px;
-    margin: 0;
-    padding: 0 11px;
-    display: flex;
-    align-items: center;
+    display: block;
+    margin: -8px -16px -16px -5px;
+    padding: 8px 16px 16px 5px;
+    border: none;
+    background: none;
     color: var(--crit);
     font: inherit;
     appearance: none;
@@ -107,6 +108,16 @@
   .quit:focus-visible {
     outline: none;
   }
+  .frame {
+    --c: 8px;
+    --bc: var(--crit);
+    --bg-fill: transparent;
+    position: relative;
+    height: 48px;
+    padding: 0 11px;
+    display: flex;
+    align-items: center;
+  }
   .fill {
     position: absolute;
     left: 0;
@@ -116,7 +127,7 @@
     opacity: 0.35;
     pointer-events: none;
   }
-  .quit :global(svg) {
+  .frame :global(svg) {
     position: relative;
   }
 </style>

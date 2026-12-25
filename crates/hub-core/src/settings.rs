@@ -26,6 +26,7 @@ pub enum SourceKind {
 pub enum Theme {
     Rsi,
     Anvil,
+    Drake,
     /// Also for a theme this version does not know (a settings file of a newer version).
     #[default]
     #[serde(other)]

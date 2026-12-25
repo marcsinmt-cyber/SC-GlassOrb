@@ -4,6 +4,7 @@
   // The On foot page fills the right column itself and has no lamp row (Martin, 2026-12-21).
   import { onMount, untrack } from 'svelte';
   import Chip from '../lib/Chip.svelte';
+  import Fan from '../lib/Fan.svelte';
   import Lamp from '../lib/Lamp.svelte';
   import Mark from '../lib/Mark.svelte';
   import Section from '../lib/Section.svelte';
@@ -43,7 +44,7 @@
   let conn = $derived(link.conn);
   let panel = $derived(link.panel);
 
-  // Theme (setup: auto by ship manufacturer, RSI or Anvil). On auto, the theme of the last ship
+  // Theme (setup: auto by ship manufacturer, or a fixed one). On auto, the theme of the last ship
   // stays while there is no ship, so stepping out of the seat does not change the look.
   let themeChoice = $state<ThemeChoice>('auto');
   let theme = $state<ThemeName>(DEFAULT_THEME);
@@ -140,7 +141,8 @@
   });
 </script>
 
-<svelte:window onresize={fit} />
+<!-- No browser menu (Back, Reload, Print …) on the panel: a long touch would open it (bug B-008). -->
+<svelte:window onresize={fit} oncontextmenu={(event) => event.preventDefault()} />
 
 <div class="stage">
   <div class="root" style:transform="scale({scale})">
@@ -157,6 +159,7 @@
           <span class="small">{shipTop}</span>
           <span class="shipname">{shipName}</span>
         </div>
+        {#if theme === 'drake'}<Fan on={panel.controls.power?.on ?? false} />{/if}
       </div>
       <nav aria-label="Pages">
         {#each PAGES as item (item.id)}

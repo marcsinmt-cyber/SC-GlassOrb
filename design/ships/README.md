@@ -66,6 +66,29 @@ names are still to check:
 For the Anvil ships the widths were measured at regular stations along the hull and the finished silhouettes were
 compared with the chart by overlay; the outlines were then reduced to a few points per part.
 
+Drake ships (reference: Martin's Drake chart, 2026-12-24). Martin's standard for them is the reworked F8C Lightning; he
+approved the example, the Cutlass Black, and all other shapes on 2026-12-25. The ships on the chart have no names; they were named by comparing
+their size with the official ship matrix. Not on the chart, so without a model: Cutter, Dragonfly, Mule, Kraken.
+Confirmed in game (Martin, 2026-12-25): the Marauder sends the maker "Drake Interplanetary" and a class name with
+"DRAK" and "Marauder". The other class names are still to check:
+
+| Ship | Telemetry name | Length |
+|---|---|---|
+| Drake Cutlass Black (same model for Red, Blue, Steel) | `DRAK_Cutlass` | 37.5 m |
+| Drake Pitbull | `DRAK_Pitbull` | 6 m |
+| Drake Buccaneer | `DRAK_Buccaneer` | 15.25 m |
+| Drake Golem (same model for the Golem OX) | `DRAK_Golem` | 15.5 m |
+| Drake Marauder | `DRAK_Marauder` | 20 m |
+| Drake Herald | `DRAK_Herald` | 24.75 m |
+| Drake Clipper | `DRAK_Clipper` | 26.5 m |
+| Drake Vulture | `DRAK_Vulture` | 34 m |
+| Drake Corsair | `DRAK_Corsair` | 53 m |
+| Drake Caterpillar | `DRAK_Caterpillar` | 111.5 m |
+| Drake Ironclad (same model for the Assault) | `DRAK_Ironclad` | 117 m |
+
+Clipper, Corsair, Caterpillar and Ironclad are lopsided, so their hull is not on x = 0: the middle of the whole ship is,
+which keeps it centred in the shield ring.
+
 The app matches a model by the class name; a model also covers class names that contain all words of its id
 (`RSI_Aurora_CL` covers `RSI_Aurora_Mk1_CL`). At the same number of words the id whose words come first wins
 (`ANVL_Valkyrie_Liberator` is a Valkyrie). SETUP › CONNECTION › SHIP DATA shows the class name of the current ship.
@@ -80,5 +103,5 @@ The app matches a model by the class name; a model also covers class names that 
    `SHIP_SHADED_TOP=0` skips the shaded top view, `SHIP_SAVE_BLEND=1` also saves `<id>.blend`.
 3. `python export.py <out_dir>` (needs Pillow) writes the three masks per ship that the app uses to
    `ui/src/lib/ships/` (`<id>.fill.png`, `<id>.lines.png`, `<id>.outline.png`, 320 x 320, greyscale).
-   For the Anvil ships it drops edge lines that appear on one side only.
+   For the Anvil ships and the symmetric Drake ships it drops edge lines that appear on one side only.
    `ui/src/lib/ShieldDiagram.svelte` colours them with the theme: fill `--raised`, lines `--line`, outline `--dim`.

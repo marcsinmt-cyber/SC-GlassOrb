@@ -4,9 +4,10 @@ import { matchModel, MODELS, modelFor } from './shipModels';
 const IDS = ['RSI_Constellation_Mk5_Centaurus', 'RSI_Constellation_Andromeda', 'RSI_Aurora_CL', 'RSI_Zeus_CL', 'RSI_Polaris'];
 
 describe('ship models', () => {
-  it('has the 15 RSI ships and the Anvil ships, each with three masks', () => {
+  it('has the 15 RSI ships, the Anvil and the Drake ships, each with three masks', () => {
     expect(Object.keys(MODELS).filter((id) => id.startsWith('RSI_'))).toHaveLength(15);
     expect(Object.keys(MODELS).filter((id) => id.startsWith('ANVL_'))).toHaveLength(17);
+    expect(Object.keys(MODELS).filter((id) => id.startsWith('DRAK_'))).toHaveLength(11);
     for (const model of Object.values(MODELS)) {
       expect(model.fill).not.toBe('');
       expect(model.lines).not.toBe('');
@@ -41,6 +42,14 @@ describe('ship models', () => {
     expect(modelFor('ANVL_C8X_Pisces_Expedition')?.id).toBe('ANVL_Pisces');
     expect(modelFor('ANVL_Valkyrie_Liberator')?.id).toBe('ANVL_Valkyrie');
     expect(modelFor('ANVL_Liberator')?.id).toBe('ANVL_Liberator');
+  });
+
+  it('gives all variants of a Drake ship the same model', () => {
+    expect(modelFor('DRAK_Marauder')?.id).toBe('DRAK_Marauder');
+    expect(modelFor('DRAK_Cutlass_Black')?.id).toBe('DRAK_Cutlass');
+    expect(modelFor('DRAK_Cutlass_Steel')?.id).toBe('DRAK_Cutlass');
+    expect(modelFor('DRAK_Golem_OX')?.id).toBe('DRAK_Golem');
+    expect(modelFor('DRAK_Cutter')).toBeNull();
   });
 
   it('takes the model with the most matching words', () => {
