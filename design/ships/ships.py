@@ -2,7 +2,7 @@
 
 Each ship is our own coarse blockout made from simple shapes (boxes, extruded outlines,
 cylinders) in this script. Proportions come from a top-view reference chart: judged by eye for the
-RSI ships, from widths measured along the hull for the Anvil and Drake ships (see README.md). No game meshes,
+RSI ships, from widths measured along the hull for the Polaris and the Anvil and Drake ships (see README.md). No game meshes,
 textures, markings or logos are used (Star Citizen Developer Terms: no game artwork).
 
 Coordinates: metres, +Y = nose, +X = right (starboard) seen from above, +Z = up.
@@ -371,26 +371,110 @@ def rsi_constellation_andromeda(M):
 
 
 def rsi_polaris(M):
-    """RSI Polaris, 155 m. Long flask-shaped hull, wide stern, large hangar roof, engine pods at the stern."""
-    prism('hull', mirror_x([(0, 77.5), (2.4, 77.0), (8.0, 64.6), (14.8, 51.7), (16.8, 38.8), (16.0, 30.0), (21.2, 13.0),
-                            (25.3, 0.0), (29.8, -13.0), (33.7, -26.0), (37.6, -38.8), (33.0, -46.0), (22.0, -54.0),
-                            (10.0, -66.0), (0, -68.0)]), 0.0, 14.0, M['hull'], bevel=1.2, top_inset=0.12, ridge=18.0)
-    prism('bridge', mirror_x([(0, 46.0), (4.6, 41.0), (6.4, 20.0), (6.4, 4.0), (0, 2.0)]), 16.0, 21.0, M['dark'], bevel=0.6, ridge=22.0)
-    prism('canopy', mirror_x([(0, 44.6), (3.0, 41.8), (3.6, 38.0), (0, 37.4)]), 20.0, 22.4, M['glass'], bevel=0.3, ridge=22.8)
-    box('hangar', (0, -20.0, 16.2), (26.0, 34.0, 1.2), M['dark'], bevel=0.4)
-    for i, y in enumerate((30.0, -48.0)):
-        sphere(f'turret_{i}', (0, y, 16.6), 3.0, M['hull'], squash=0.6)
+    """RSI Polaris, 155 m, corvette. Glazed bow tip in a blunt nose between two torpedo launchers, bow shells with
+    small fins, narrow neck with the bridge spine and two turrets, wedge hull with armoured flanks and a turret pod on
+    each side, large hangar roof with folding doors, stepped stern block and two engine clusters on open arms.
+    The ship is drawn very small for its size (about 1 pixel per metre on the touchscreen), so neighbouring parts share
+    their edges: one line between two parts instead of two that would run together."""
+    # bow: glass tip, nose shoulders, nose cap
+    prism('glass', mirror_x([(0, 77.5), (2.5, 77.5), (4.0, 71.6), (4.8, 67.2), (0, 67.2)]), 3.0, 7.6, M['glass'], bevel=0.2)
+    prism('glassframe', mirror_x([(0, 71.8), (4.0, 71.8), (4.8, 67.2), (0, 67.2)]), 3.0, 8.4, M['glass'], bevel=0.2)
+    prism('noseframe', mirror_x([(0, 67.4), (5.0, 67.2), (7.5, 66.5), (8.8, 63.2), (8.8, 50.0), (0, 50.0)]), 0.0, 9.0, M['hull'], bevel=0.4)
+    prism('bowbase', mirror_x([(0, 60.0), (9.0, 60.0), (12.6, 52.0), (14.0, 46.0), (12.4, 40.0), (0, 40.0)]), 0.0, 2.8, M['dark'], bevel=0.3)
+    prism('nosecap', mirror_x([(0, 68.2), (2.7, 68.2), (4.4, 66.2), (6.2, 62.4), (7.0, 58.0), (7.0, 40.6), (0, 40.6)]), 7.0, 12.0, M['hull'], bevel=0.4)
+    prism('nosepanel', mirror_x([(0, 62.4), (2.8, 62.4), (4.4, 60.4), (4.4, 58.8), (0, 58.8)]), 12.0, 12.6, M['hull'], bevel=0.1)
+    # keel under neck and hull, sloping inwards to the bottom (only visible in the three-quarter view)
+    prism('keel', mirror_x([(0, 56.0), (4.0, 50.0), (6.6, 20.0), (15.6, -14.0), (16.4, -34.0), (5.0, -54.0), (0, -54.0)]), -8.0, 3.0, M['dark'], bevel=0.6, top_inset=-0.7)
+    # neck and wedge hull
+    prism('neck', mirror_x([(0, 44.0), (12.0, 44.0), (12.4, 38.0), (12.4, 31.6), (13.2, 28.4), (0, 28.4)]), 0.0, 10.0, M['hull'], bevel=0.4)
+    prism('hull', mirror_x([(0, 30.0), (12.8, 30.0), (18.4, 23.2), (18.4, 20.8), (19.2, 19.6), (25.2, 0.2), (27.6, -4.4), (30.1, -14.0), (32.2, -18.6),
+                            (33.8, -24.6), (33.8, -29.0), (31.6, -36.6), (27.4, -45.2), (25.8, -46.6), (22.0, -48.4), (17.6, -52.0), (13.6, -54.8), (0, -54.8)]),
+          2.0, 11.0, M['hull'], bevel=0.6)
+    # fore deck with the command deck on it
+    prism('foredeck', mirror_x([(0, 29.8), (9.9, 29.8), (12.9, 25.0), (10.0, 18.0), (12.8, 14.0), (16.0, -8.0), (0, -8.0)]), 10.0, 13.0, M['hull'], bevel=0.3)
+    prism('commanddeck', mirror_x([(0, 23.0), (4.4, 23.0), (6.4, 15.6), (5.8, 8.0), (3.8, 2.0), (3.6, -1.2), (0, -1.2)]), 13.0, 15.0, M['hull'], bevel=0.25)
+    prism('commandhatch', mirror_x([(0, 14.2), (1.6, 14.2), (2.4, 12.6), (1.4, 10.6), (0, 10.6)]), 15.0, 15.8, M['dark'], bevel=0.1)
+    box('commandrail', (0, 3.8, 15.4), (3.0, 7.6, 0.8), M['dark'], bevel=0.1)
+    # bridge spine from the nose to the fore deck
+    prism('spine', mirror_x([(0, 56.6), (1.5, 56.6), (3.4, 52.8), (3.4, 36.4), (5.5, 33.4), (5.6, 29.6), (4.2, 22.8), (2.9, 19.6), (0, 19.6)]), 12.0, 17.0, M['hull'], bevel=0.35)
+    prism('spinetop', mirror_x([(0, 51.6), (0.8, 51.6), (1.6, 48.0), (1.6, 34.6), (0, 34.6)]), 17.0, 18.6, M['dark'], bevel=0.2)
+    box('spinestep', (0, 26.4, 17.4), (3.2, 5.0, 0.8), M['hull'], bevel=0.1)
+    # raised rim that carries the hangar roof and narrows towards the stern
+    prism('rim', mirror_x([(0, -1.2), (6.3, -1.2), (14.8, -7.4), (17.4, -16.0), (19.3, -24.0), (19.4, -34.6), (13.2, -47.4), (9.6, -61.4), (6.6, -57.6), (0, -57.6)]),
+          11.0, 15.0, M['hull'], bevel=0.35)
+    prism('roof', mirror_x([(0, -2.8), (5.6, -2.8), (12.0, -8.4), (15.4, -24.0), (15.4, -34.8), (10.8, -46.4), (0, -46.4)]), 15.0, 17.0, M['hull'], bevel=0.3)
+    prism('lift', mirror_x([(0, -5.0), (2.0, -5.0), (2.0, -9.0), (1.0, -10.6), (0, -10.6)]), 17.0, 18.0, M['dark'], bevel=0.1)
+    prism('roofdiamond', mirror_x([(0, -13.8), (2.9, -18.4), (2.9, -22.8), (1.7, -24.4), (0, -24.4)]), 17.0, 18.0, M['dark'], bevel=0.1)
+    prism('roofhub', mirror_x([(0, -34.4), (2.6, -34.4), (2.6, -37.6), (0, -41.4)]), 17.0, 18.0, M['dark'], bevel=0.1)
+    # stern: block with ribs, dorsal spine, turret and transom
+    prism('stern', mirror_x([(0, -54.0), (8.6, -54.0), (9.8, -61.4), (8.8, -69.4), (8.8, -77.5), (0, -77.5)]), -2.0, 10.0, M['hull'], bevel=0.4)
+    prism('dorsal', mirror_x([(0, -46.4), (2.3, -46.4), (2.3, -57.4), (1.5, -58.4), (1.5, -62.6), (0, -62.6)]), 15.0, 17.0, M['dark'], bevel=0.2)
+    cyl('sternturret', (0, -65.0, 11.4), 3.0, 3.0, M['hull'], axis='Z', verts=20)
+    cyl('sternturret_top', (0, -65.0, 13.2), 1.2, 1.2, M['nozzle'], axis='Z')
+    prism('transom', mirror_x([(0, -72.6), (3.4, -72.6), (6.8, -77.5), (0, -77.5)]), 10.0, 11.4, M['dark'], bevel=0.2)
 
     def side(s, n):
-        box(f'torpedo_bay_{n}', (s * 13.0, 46.0, 10.0), (3.6, 14.0, 2.0), M['dark'], bevel=0.3)
-        box(f'pod_{n}', (s * 29.0, -62.0, 7.0), (12.0, 30.0, 12.0), M['hull'], bevel=1.0)
-        box(f'pod_top_{n}', (s * 29.0, -59.0, 13.6), (7.0, 18.0, 1.6), M['dark'], bevel=0.3)
-        for j, x in enumerate((25.8, 32.2)):
-            cyl(f'engine_{n}{j}', (s * x, -76.2, 7.0), 2.8, 2.0, M['nozzle'])
-        box(f'fin_{n}', (s * 19.0, 46.0, 12.0), (0.8, 10.0, 0.8), M['nozzle'], bevel=0.05, rot=(0, 0, s * 20))
-        sphere(f'turret_side_{n}', (s * 22.0, -8.0, 14.4), 2.4, M['hull'], squash=0.6)
+        def part(name, outline, z0, z1, m, bevel=0.2):
+            plate(f'{name}_{n}', [(s * x, y) for x, y in outline], z0, z1, M[m], bevel=bevel)
+        # bow: outer shell in two steps, torpedo launcher with its rear hatch, fin
+        part('bowshell', [(8.8, 63.2), (9.7, 63.2), (10.8, 60.2), (12.4, 58.2), (14.8, 53.2), (15.8, 48.6), (16.7, 44.6), (14.0, 46.4), (12.0, 50.0), (8.8, 58.0)], 3.0, 8.0, 'hull', 0.3)
+        part('bowshell_aft', [(11.0, 51.0), (14.0, 46.6), (16.6, 44.8), (16.5, 42.4), (15.9, 40.0), (14.1, 36.4), (13.6, 34.4), (12.2, 33.8), (11.0, 41.0)], 1.0, 6.5, 'dark', 0.3)
+        part('launcher', [(7.0, 58.0), (8.2, 60.0), (9.6, 60.0), (10.6, 57.0), (11.9, 50.0), (12.1, 45.4), (11.5, 40.6), (7.0, 40.6)], 9.0, 14.0, 'hull', 0.35)
+        part('launcher_hatch', [(7.0, 46.6), (12.1, 46.6), (12.1, 45.4), (11.5, 40.6), (7.0, 40.6)], 13.0, 14.8, 'dark', 0.15)
+        part('bowfin', [(15.6, 40.0), (16.4, 39.6), (21.2, 32.2), (20.7, 32.0), (17.7, 35.2), (15.2, 38.6)], 3.0, 3.8, 'hull', 0.05)
+        # neck: plate beside the spine, turret on the fore deck
+        part('neckplate', [(5.4, 33.4), (8.5, 37.8), (9.9, 31.0), (9.4, 29.8), (5.4, 29.8)], 10.0, 14.0, 'hull', 0.2)
+        cyl(f'turret_{n}', (s * 8.1, 25.0, 13.8), 2.4, 1.8, M['hull'], axis='Z', verts=20)
+        box(f'turretgun_{n}', (s * 8.1, 27.4, 14.8), (1.3, 3.8, 0.8), M['nozzle'], bevel=0.05)
+        # fore deck fittings
+        part('deckslat', [(8.0, 14.6), (9.6, 14.6), (8.6, 6.6), (7.2, 6.6)], 13.0, 14.2, 'dark', 0.1)
+        box(f'deckbox_{n}', (s * 8.8, 1.6, 13.4), (2.6, 2.8, 0.9), M['nozzle'], bevel=0.05)
+        # flanks: shoulder, inner armour in two steps, outer armour in three plates
+        part('shoulder', [(13.4, 28.6), (18.4, 23.2), (18.4, 20.8), (17.4, 13.0), (15.4, 19.8)], 11.0, 12.4, 'dark', 0.2)
+        part('flank', [(14.8, 19.4), (12.8, 16.4), (14.6, 1.0), (15.4, -7.4), (17.4, -16.0), (19.2, -23.8), (19.9, -10.6), (20.4, 1.2), (17.4, 12.8)], 11.0, 13.4, 'hull', 0.25)
+        part('flank_fore', [(14.8, 19.4), (12.8, 16.4), (14.2, 4.8), (17.0, 4.8), (18.8, 7.6), (17.4, 12.8)], 13.0, 14.2, 'hull', 0.1)
+        part('armour_fore', [(19.2, 19.6), (25.2, 0.2), (22.8, 1.2), (20.4, 1.2), (17.5, 12.8)], 11.0, 12.6, 'hull', 0.2)
+        part('armour_mid', [(25.2, 0.0), (27.6, -4.4), (30.1, -14.0), (28.0, -14.8), (25.0, -13.8), (20.2, -9.6), (20.4, 1.2), (22.8, 1.0)], 11.0, 13.2, 'hull', 0.2)
+        part('armour_aft', [(30.2, -14.4), (32.2, -18.6), (33.8, -24.6), (33.6, -26.0), (31.8, -25.4), (31.8, -30.0), (27.0, -30.0), (27.0, -26.0), (25.6, -20.0), (22.4, -14.0), (28.0, -14.8)],
+             11.0, 12.6, 'hull', 0.2)
+        box(f'armourvent_{n}', (s * 28.9, -20.4, 12.8), (1.7, 4.2, 0.7), M['nozzle'], bevel=0.05, rot=(0, 0, s * 14))
+        part('skirt', [(26.8, -30.0), (33.4, -30.0), (31.6, -36.6), (27.4, -45.2), (25.2, -42.4), (26.6, -37.4)], 10.0, 11.8, 'dark', 0.1)
+        # turret pod with dome and long barrel, plate behind it
+        part('turretpod', [(20.4, -10.0), (25.6, -20.0), (27.0, -26.0), (26.6, -37.4), (25.2, -42.4), (18.0, -42.4), (19.2, -24.0)], 11.0, 14.0, 'hull', 0.3)
+        cyl(f'poddome_{n}', (s * 23.1, -26.8, 14.8), 2.5, 1.8, M['hull'], axis='Z', verts=20)
+        box(f'podbarrel_{n}', (s * 23.1, -34.6, 14.8), (1.5, 11.0, 1.2), M['nozzle'], bevel=0.05)
+        part('aftplate', [(15.6, -42.4), (25.2, -42.4), (27.4, -45.2), (25.8, -46.6), (22.0, -48.4), (17.8, -51.8), (12.4, -50.4)], 10.0, 12.4, 'hull', 0.2)
+        part('winglet', [(32.4, -25.4), (33.8, -27.0), (34.2, -30.4), (36.6, -35.2), (38.0, -39.0), (37.2, -40.0), (35.4, -38.0), (33.2, -35.2), (32.4, -34.4)], 6.0, 13.0, 'hull', 0.15)
+        # hangar roof: three folding doors per side
+        part('door_fore', [(4.6, -5.0), (6.2, -5.0), (10.2, -9.0), (12.8, -24.4), (6.4, -24.4), (6.4, -21.8), (4.6, -18.2)], 17.0, 17.7, 'hull', 0.1)
+        part('door_mid', [(6.0, -26.6), (13.0, -26.6), (13.0, -29.8), (11.0, -32.0), (6.0, -32.0)], 17.0, 17.7, 'hull', 0.1)
+        part('door_aft', [(6.4, -34.4), (12.8, -34.4), (9.4, -44.2), (6.4, -44.2)], 17.0, 17.7, 'hull', 0.1)
+        # stern deck: window and rib
+        part('sternwindow', [(4.4, -48.8), (9.6, -48.8), (8.4, -52.0), (4.8, -52.0)], 15.0, 15.6, 'dark', 0.1)
+        part('sternrib', [(5.6, -57.8), (7.4, -59.0), (4.8, -71.0), (3.2, -71.0)], 10.0, 12.0, 'hull', 0.1)
+        # dark radiators beside the stern, open arm with its hatch and the clamp that carries the engines
+        part('radiator_in', [(9.0, -54.0), (15.2, -54.0), (13.8, -58.4), (11.6, -61.6), (9.8, -69.4), (8.6, -69.4)], 1.0, 4.0, 'dark', 0.1)
+        part('radiator_out', [(12.2, -60.6), (14.8, -55.0), (16.0, -55.2), (17.8, -58.8), (18.2, -64.8), (12.6, -68.2), (12.6, -63.0)], 1.0, 3.6, 'dark', 0.1)
+        part('arm', [(8.8, -70.0), (12.0, -68.6), (17.8, -64.4), (20.2, -66.0), (20.2, -70.4), (18.4, -71.2), (9.2, -77.5), (8.8, -77.5)], 2.0, 8.0, 'hull', 0.3)
+        part('armtail', [(18.4, -70.4), (20.4, -69.8), (20.4, -72.8), (19.6, -72.8)], 3.0, 6.0, 'dark', 0.05)
+        part('armhatch', [(8.8, -71.8), (12.2, -70.4), (13.4, -73.0), (8.8, -75.8)], 8.0, 8.6, 'dark', 0.1)
+        part('clamp', [(17.4, -54.8), (20.6, -54.2), (22.0, -56.6), (22.0, -67.0), (18.6, -67.4), (17.8, -64.4), (18.0, -58.6)], 3.0, 10.0, 'dark', 0.2)
+        box(f'clampbar_{n}', (s * 20.0, -61.6, 10.4), (4.2, 4.0, 1.0), M['nozzle'], bevel=0.1)
+        # engine cluster: inner nacelle, feed pipe, long intake, outer nacelle, antenna
+        part('enginebase', [(21.8, -51.0), (30.2, -51.0), (31.0, -60.0), (30.2, -73.4), (21.8, -73.4)], -2.0, -1.0, 'dark', 0.1)
+        part('engine_in', [(20.6, -49.6), (23.8, -48.9), (26.4, -50.2), (26.4, -73.8), (23.0, -73.8), (21.7, -73.2), (21.7, -59.8), (20.6, -56.0)], 0.0, 12.0, 'hull', 0.4)
+        part('engine_in_cap', [(20.6, -49.6), (23.8, -48.9), (24.0, -56.0), (22.4, -58.4), (21.2, -58.0), (20.6, -56.0)], 11.0, 12.8, 'dark', 0.1)
+        part('engine_in_aft', [(21.7, -62.0), (24.0, -64.6), (26.4, -64.6), (26.4, -73.8), (23.0, -73.8), (21.7, -73.2)], 11.0, 12.8, 'hull', 0.1)
+        part('pipe', [(27.1, -46.6), (29.6, -45.4), (29.6, -57.6), (28.8, -60.8), (28.8, -71.2), (26.3, -71.2), (26.3, -52.0), (27.1, -50.6)], 8.0, 14.0, 'hull', 0.3)
+        part('intake', [(29.8, -44.8), (30.8, -44.8), (30.8, -60.0), (28.8, -62.0), (29.4, -48.0)], 5.0, 12.0, 'dark', 0.1)
+        part('engine_out', [(30.6, -52.2), (32.6, -52.6), (34.0, -55.2), (35.0, -58.4), (35.5, -62.0), (35.3, -69.6), (34.0, -73.8), (26.0, -73.8), (26.0, -69.0), (28.8, -60.0)], -1.0, 10.0, 'hull', 0.4)
+        part('engine_out_cap', [(30.6, -52.2), (32.6, -52.6), (34.0, -55.2), (34.9, -58.0), (30.6, -58.0)], 9.0, 10.8, 'dark', 0.15)
+        part('engine_out_tail', [(26.4, -70.0), (35.2, -70.0), (34.0, -73.8), (26.4, -73.8)], 9.0, 10.8, 'dark', 0.1)
+        part('antenna', [(29.8, -58.8), (30.6, -58.8), (38.6, -69.0), (37.8, -69.0)], 13.0, 13.6, 'hull', 0.0)
+        cyl(f'nozzle_in_{n}', (s * 24.4, -73.4, 5.5), 1.9, 1.6, M['nozzle'])
+        cyl(f'nozzle_out_{n}', (s * 31.0, -73.4, 4.5), 2.4, 1.6, M['nozzle'])
     sides(side)
-    return {'length': 155.0, 'span': 77.0}
+    return {'length': 155.0, 'span': 77.2}
 
 
 def rsi_galaxy(M):
