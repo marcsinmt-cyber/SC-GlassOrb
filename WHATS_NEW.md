@@ -13,7 +13,7 @@ The first version: live data from Star Citizen on a touch panel, and cockpit con
 - ON FOOT shows your vitals around a hologram scan of your body, the location, credits and the
   tracked contract, with personal controls and all 34 emotes.
 - The shield ring shows a top view of your ship for 15 RSI, 17 Anvil and 15 Drake ships.
-- Anvil and Drake ships get their own look. SETUP › THEME: automatic by ship, or choose one.
+- Anvil, Drake and Origin ships get their own look. SETUP › THEME: automatic by ship, or choose one.
 - SETUP opens the settings right on the panel, no mouse or keyboard needed.
 - The panel on an iPad or Android tablet: SETUP › TABLETS, scan the QR code, tap START. No
   touchscreen on the PC needed.

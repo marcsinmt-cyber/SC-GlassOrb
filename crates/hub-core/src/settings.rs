@@ -27,6 +27,7 @@ pub enum Theme {
     Rsi,
     Anvil,
     Drake,
+    Origin,
     /// Also for a theme this version does not know (a settings file of a newer version).
     #[default]
     #[serde(other)]

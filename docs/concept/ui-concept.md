@@ -170,7 +170,7 @@ While the quantum drive aligns and jumps, the whole panel becomes a window into 
 
 Code: `ui/src/lib/tunnel.ts` (the drawing), `ui/src/lib/jumpSpeed.ts` (the pace), `ui/src/panel/Hyperspace.svelte`, `ui/src/lib/hyperspace.css`. Own artwork, everything is computed. Previews in project files `previews/hyperspace/`.
 
-## 7e. Reference screenshots and Origin theme (2026-12-26, draft for review)
+## 7e. Reference screenshots and Origin theme (2026-12-26)
 
 Martin supplied four in-game screenshots of an Origin cockpit at night (3440×1440, zone name `ORIG_m80`; MFD pages Shields, Power management, Scanning, Diagnostics) with the words "Origin Design Samples". Project files `In Game Captures/Origin M80/`. Reference only, not used as artwork. Read as: a theme for the panel, as with Anvil and Drake.
 
@@ -193,7 +193,9 @@ The theme (key `origin`, file `ui/src/lib/theme-origin.css`, own drawings in `ui
 - The On foot figure is the blue one of the RSI theme, because it has the ice blue of the Origin displays.
 - Typefaces: Barlow Condensed on the displays and Saira on the keys (both SIL Open Font License, not the game's typefaces).
 
-Layout, controls and texts stay as in the RSI theme. Previews in project files `previews/origin-theme/`. The preview shows the generic ship shape: there are no Origin ship models yet.
+Layout, controls and texts stay as in the RSI theme. Previews in project files `previews/origin-theme/`. The preview shows the generic ship shape: there were no Origin ship models yet.
+
+**Martin's review (2026-12-26): "aww so nice"**, built into the app: on automatic an Origin ship gets the theme (manufacturer text contains "Origin" or the class name starts with `ORIG_`), and the picker offers it. The demo flight has an Origin M80 as its fourth ship. The prefix comes from the zone name in his screenshots; the manufacturer text "Origin Jumpworks" is not confirmed in the game yet.
 
 ## 8. Setup pages (draft, 2026-12-19)
 
