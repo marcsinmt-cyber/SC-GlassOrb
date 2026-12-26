@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Idea** | I-005, automatic page switching by situation |
-| **Status** | **Decided and built** (2026-12-26). Martin approved the preview ("ja") and decided A1 and A2 by card (section 7). His test in the game is still to come. |
+| **Status** | **Done** (2026-12-26, pull request 29). Martin approved the preview ("ja") and decided A1 and A2 by card (section 7). The in-game test of the page changes at take-off, landing and a quantum jump passed. Not reported from the game yet: mining, salvage, EVA, gunner seats and ground vehicles. |
 | **Asked for by** | Martin, 2026-12-26: work out the concept for switching the pages automatically |
 | **Basis** | [ui-concept.md](ui-concept.md) sections 5 and 8, [research/telemetry-api-stardeck.md](../research/telemetry-api-stardeck.md), SDK `sc-5.0.4`, the recorded flight of 2026-12-20 (RSI Constellation Mk V, 18 min) |
 | **Previews** | Project files `previews/auto-page/` (1 to 3 drawn with the real panel code, 4 computed from the recording) |
