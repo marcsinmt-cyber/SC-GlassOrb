@@ -19,12 +19,15 @@ export interface ThemeInfo {
   colors: [string, string, string];
   /** The hyperspace effect of a quantum jump: space, tunnel, light, brightest light. */
   jump: [string, string, string, string];
+  /** A theme that is another one with something added: that theme's style sheet carries it. */
+  base?: ThemeName;
 }
 
 /** In alphabetical order, as the picker shows them. */
 export const THEMES: ThemeInfo[] = [
   { id: 'anvil', label: 'ANVIL', manufacturer: /anvil/i, className: /^ANVL_/i, colors: ['#0a4436', '#a6f7c6', '#e8cd62'], jump: ['#011110', '#05504a', '#25c79a', '#d8ffec'] },
   { id: 'drake', label: 'DRAKE', manufacturer: /drake/i, className: /^DRAK_/i, colors: ['#44453d', '#ffd0a0', '#ff9d69'], jump: ['#1a1106', '#43210a', '#a2561c', '#f7cd98'] },
+  { id: 'greys', label: "GREY'S", manufacturer: /grey.?s market/i, className: /^(GLSN|GREY)_/i, colors: ['#44453d', '#ffd0a0', '#c04a36'], jump: ['#1a1106', '#43210a', '#a2561c', '#f7cd98'], base: 'drake' },
   { id: 'origin', label: 'ORIGIN', manufacturer: /origin/i, className: /^ORIG_/i, colors: ['#a32338', '#8fcbff', '#f6ec72'], jump: ['#08040c', '#5a0f22', '#d8475a', '#ffe9e2'] },
   { id: 'rsi', label: 'RSI', manufacturer: /roberts space/i, className: /^RSI_/i, colors: ['#47455f', '#d2ccf7', '#f5a033'], jump: ['#05050d', '#1a2478', '#6b7cff', '#e9e6ff'] },
 ];
@@ -56,6 +59,13 @@ export function themeFor(choice: ThemeChoice, ship: ShipInfo | null, last: Theme
   return ship === null ? last : shipTheme(ship);
 }
 
+/** The theme whose style sheet the root element carries: Grey's Market is the Drake theme with cables. */
+export function baseTheme(id: ThemeName): ThemeName {
+  return THEMES.find((theme) => theme.id === id)?.base ?? id;
+}
+
 export function applyTheme(theme: ThemeName) {
-  document.documentElement.dataset.theme = theme;
+  const { dataset } = document.documentElement;
+  dataset.theme = baseTheme(theme);
+  dataset.variant = theme;
 }

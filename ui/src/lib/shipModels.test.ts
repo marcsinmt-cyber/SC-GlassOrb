@@ -70,6 +70,11 @@ describe('ship models', () => {
     for (const name of ['ORIG_100i', 'ORIG_125a', 'ORIG_135c']) expect(modelFor(name)?.id).toBe('ORIG_100i');
   });
 
+  it("has both Grey's Market ships", () => {
+    expect(modelFor('GLSN_Shiv')?.id).toBe('GLSN_Shiv');
+    expect(modelFor('GLSN_Basher')?.id).toBe('GLSN_Basher');
+  });
+
   it('takes the model with the most matching words', () => {
     expect(matchModel('RSI_Constellation_Mk5_Centaurus_PU', IDS)).toBe('RSI_Constellation_Mk5_Centaurus');
   });

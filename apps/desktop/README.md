@@ -29,8 +29,8 @@ released version shows its version number.
 1. The **panel** opens (1920 × 720, without a frame) and the **settings** window opens on the
    first start. The panel goes to a 1920 × 720 screen if there is one, otherwise to a second
    screen, otherwise to the main screen. Choose another one under SETUP › "Panel display".
-2. The first start shows the built-in demo flight: invented values, five ships in
-   turn (RSI, Anvil, Drake, Origin, a neutral one). The first change of ship comes 10 seconds after the start.
+2. The first start shows the built-in demo flight: invented values, six ships in
+   turn (RSI, Anvil, Drake, Origin, Grey's Market, a neutral one). The first change of ship comes 10 seconds after the start.
 
 The panel never takes the keyboard focus: a tap leaves keyboard, mouse and stick with the game. It has no close button: use the tray icon
 (Settings, Show panel, Hide panel, Quit) or "QUIT SC GLASSORB" in the settings window.

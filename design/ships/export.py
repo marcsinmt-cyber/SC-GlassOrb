@@ -24,7 +24,7 @@ ERODE = 7        # outline width on the 512 px render (MinFilter size)
 # Drake builds lopsided ships too, so the symmetric ones are named (all Anvil and Origin ships are symmetric; of the RSI ships
 # only the Polaris has enough parts to need the clean-up).
 SYMMETRIC = {'RSI_Polaris', 'DRAK_Cutlass', 'DRAK_Herald', 'DRAK_Pitbull', 'DRAK_Golem', 'DRAK_Buccaneer', 'DRAK_Marauder', 'DRAK_Vulture',
-             'DRAK_Cutter', 'DRAK_Mule', 'DRAK_Dragonfly'}
+             'DRAK_Cutter', 'DRAK_Mule', 'DRAK_Dragonfly', 'GLSN_Shiv'}
 SRC = sys.argv[1]
 OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), '..', '..', 'ui', 'src', 'lib', 'ships')
 os.makedirs(OUT, exist_ok=True)
