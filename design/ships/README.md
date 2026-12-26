@@ -98,9 +98,10 @@ Confirmed in game (Martin, 2026-12-25): the Marauder sends the maker "Drake Inte
 Clipper, Corsair, Caterpillar, Ironclad and Kraken are lopsided, so their hull is not on x = 0: the middle of the whole ship is,
 which keeps it centred in the shield ring.
 
-Grey's Market ships (reference: Martin's chart, 2026-12-26, with names and lengths). Martin approved the example, the Shiv, and the Basher the
-same day. The Basher is lopsided, so it is not in the SYMMETRIC list of `export.py`.
-The class names come from the wiki database (api.star-citizen.wiki) and are still to check in the game:
+Grey's Market ships (reference: Martin's chart, 2026-12-26, with names and lengths). Martin approved both the same day, the Shiv as
+the example. The Basher is lopsided, so it is not in the SYMMETRIC list of `export.py`.
+The class names come from the wiki database (api.star-citizen.wiki). Martin's test of pull request 31 brought no complaint ("alles perfekt"), but
+the text the game sends is not noted yet:
 
 | Ship | Telemetry name | Length |
 |---|---|---|
