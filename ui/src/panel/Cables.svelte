@@ -31,18 +31,20 @@
       const third = modules.filter((m) => m.left > centre.right).sort((a, b) => a.top - b.top);
       return {
         top, bottom, width: size.w, rim: bottom < size.h - 4, sag: 36,
-        left: [centre.left - 24, centre.left + 22],
+        // On a tablet the shields are below the screen, and their words start further left.
+        left: [centre.left - 24, centre.left + (third.length ? 22 : 11)],
         right: third.length ? [centre.right - 24, third[0].left + 11] : null,
         gaps: third.slice(1).map((m) => m.top - 6),
       };
     }
     // The SETUP page: only columns of screens, with less room between them.
     const columns = [...new Set(modules.map((m) => Math.round(m.left)))].sort((a, b) => a - b);
-    if (columns.length < 3) return null;
+    if (columns.length < 2) return null;
     const last = columns[columns.length - 1];
     return {
       top, bottom, width: size.w, rim: bottom < size.h - 4, sag: 24,
-      left: [columns[1] - 23, columns[1] + 11], right: [last - 23, last + 11],
+      left: [columns[1] - 23, columns[1] + 11],
+      right: columns.length > 2 ? [last - 23, last + 11] : null,
       gaps: modules.filter((m) => Math.round(m.left) === last).slice(1).map((m) => m.top - 6),
     };
   }
