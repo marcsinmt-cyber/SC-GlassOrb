@@ -203,10 +203,10 @@ Martin: Grey's Market "should get the same design as Drake, at most with loose c
 
 - **Between the modules** loose cables hang from behind the top bar: a bundle with one tie left of the centre screen, two loops above it, single wires right of it, one end lying on the rim above the lamp row. Some end in bare copper, some in an open plug.
 - **Behind the switch plates** of the left module the chassis is open: its wiring shows in the joints, and on the On foot page where a plate is missing.
-- The cables take no taps and cover no value, name or control. They get their room from the modules of the page (`ui/src/lib/cables.ts`), so they fit every page and the tablet layout. Checked by comparing the cable pixels with all texts, controls, bars and lamps on eight pages, on the PC panel and on a tablet (1024 x 698).
+- The cables take no taps and cover no value, name or control. They get their room from the modules of the page (`ui/src/lib/cables.ts`), so they fit every page and the tablet layout. Checked by comparing the cable pixels with all texts, controls, bars and lamps on eight pages, on the PC panel and on a tablet (1024 x 698), also with the parts that open on the SETUP page and with the emote picker. When such a part opens, the cables are laid again.
 - They stand still.
 
-Key `greys`; `base: 'drake'` in the list of themes lets the Drake style sheet carry it. Files `ui/src/lib/theme-greys.css`, `ui/src/lib/cables.ts`, `ui/src/panel/Cables.svelte`, `ui/src/lib/assets/greys/` (own drawings). On automatic: manufacturer text "Grey's Market" or a class name that starts with `GLSN_` or `GREY_`. According to the wiki database (api.star-citizen.wiki) the ships are `GLSN_Shiv` and `GLSN_Basher` and their parts `GREY_...`; not confirmed in the game yet.
+Key `greys`; `base: 'drake'` in the list of themes lets the Drake style sheet carry it. Files `ui/src/lib/theme-greys.css`, `ui/src/lib/cables.ts`, `ui/src/panel/Cables.svelte`, `ui/src/lib/assets/greys/` (own drawings). On automatic: manufacturer text "Grey's Market" or a class name that starts with `GLSN_` or `GREY_`. According to the wiki database (api.star-citizen.wiki) the ships are `GLSN_Shiv` and `GLSN_Basher` and their parts `GREY_...`. Martin tested the joint build of pull request 31 ("alles perfekt", 2026-12-26) and merged it; the exact texts the game sends are not noted.
 
 Previews in project files `previews/greys-market/`.
 
