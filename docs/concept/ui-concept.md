@@ -197,6 +197,19 @@ Layout, controls and texts stay as in the RSI theme. Previews in project files `
 
 **Martin's review (2026-12-26): "aww so nice"**, built into the app: on automatic an Origin ship gets the theme (manufacturer text contains "Origin" or the class name starts with `ORIG_`), and the picker offers it. The demo flight has an Origin M80 as its fourth ship. The prefix comes from the zone name in his screenshots; the manufacturer text "Origin Jumpworks" is not confirmed in the game yet.
 
+## 7f. Grey's Market theme (2026-12-26, draft for review)
+
+Martin: Grey's Market "should get the same design as Drake, at most with loose cables hanging around". So it is the Drake theme (section 7c) unchanged, with cables:
+
+- **Between the modules** loose cables hang from behind the top bar: a bundle with one tie left of the centre screen, two loops above it, single wires right of it, one end lying on the rim above the lamp row. Some end in bare copper, some in an open plug.
+- **Behind the switch plates** of the left module the chassis is open: its wiring shows in the joints, and on the On foot page where a plate is missing.
+- The cables take no taps and cover no value, name or control. They get their room from the modules of the page (`ui/src/lib/cables.ts`), so they fit every page and the tablet layout. Checked by comparing the cable pixels with all texts, controls, bars and lamps on eight pages, on the PC panel and on a tablet (1024 x 698).
+- They stand still.
+
+Key `greys`; `base: 'drake'` in the list of themes lets the Drake style sheet carry it. Files `ui/src/lib/theme-greys.css`, `ui/src/lib/cables.ts`, `ui/src/panel/Cables.svelte`, `ui/src/lib/assets/greys/` (own drawings). On automatic: manufacturer text "Grey's Market" or a class name that starts with `GLSN_` or `GREY_`. According to the wiki database (api.star-citizen.wiki) the ships are `GLSN_Shiv` and `GLSN_Basher` and their parts `GREY_...`; not confirmed in the game yet.
+
+Previews in project files `previews/greys-market/`.
+
 ## 8. Setup pages (draft, 2026-12-19)
 
 Martin gave the go for this part and accepted the design of the flight pages ("das Design können wir für diesen Part lassen"). Setup uses the same frame: top bar with SETUP active, a rail of four sections on the left, the lamp row at the bottom, so alerts stay visible while in setup. Every control is at least 64 px high. Values are set with steppers and pickers, so no keyboard is needed except for the rule name and the passphrase. All texts and values are sample data; feedback from Martin is pending.
