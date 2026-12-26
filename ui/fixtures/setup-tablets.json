@@ -1,0 +1,469 @@
+{
+  "state": {
+    "conn": {
+      "state": "live",
+      "source": "game",
+      "rateHz": 20.0,
+      "silentSecs": null,
+      "detail": ""
+    },
+    "panel": {
+      "ship": {
+        "name": "GlassOrb Demo Ship",
+        "manufacturer": "Simulator",
+        "className": "SIM_DemoShip"
+      },
+      "crew": {
+        "role": "PILOT",
+        "locomotion": "SEATED",
+        "location": "Demo Field"
+      },
+      "place": {
+        "path": [
+          "Simulator System",
+          "Demo Planet",
+          "Demo Field"
+        ],
+        "jurisdiction": "Demo Authority",
+        "armistice": false
+      },
+      "controls": {
+        "gear": {
+          "text": "UP",
+          "on": false,
+          "switchable": true
+        },
+        "vtol": {
+          "text": "OFF",
+          "on": false,
+          "switchable": true
+        },
+        "lights": {
+          "text": "OFF",
+          "on": false,
+          "switchable": true
+        },
+        "coupled": {
+          "text": "ON",
+          "on": true,
+          "switchable": false
+        },
+        "gSafe": {
+          "text": "OFF",
+          "on": false,
+          "switchable": true
+        },
+        "esp": {
+          "text": "OFF",
+          "on": false,
+          "switchable": true
+        },
+        "speedLimiter": {
+          "text": "OFF",
+          "on": false,
+          "switchable": true
+        },
+        "gravityComp": {
+          "text": "ON",
+          "on": true,
+          "switchable": true
+        },
+        "proxAssist": {
+          "text": "TAP",
+          "on": false,
+          "switchable": true
+        },
+        "power": {
+          "text": "ON",
+          "on": true,
+          "switchable": true
+        },
+        "engines": {
+          "text": "ON",
+          "on": true,
+          "switchable": true
+        },
+        "shields": {
+          "text": "OFF",
+          "on": false,
+          "switchable": true
+        },
+        "weapons": {
+          "text": "OFF",
+          "on": false,
+          "switchable": true
+        },
+        "gimbals": {
+          "text": "LOCK",
+          "on": true,
+          "switchable": true
+        },
+        "pip": {
+          "text": "LEAD",
+          "on": false,
+          "switchable": true
+        },
+        "stagger": {
+          "text": "OFF",
+          "on": false,
+          "switchable": true
+        },
+        "navMode": {
+          "text": "ON",
+          "on": true,
+          "switchable": true
+        },
+        "scmMode": {
+          "text": "OFF",
+          "on": false,
+          "switchable": true
+        },
+        "quantumNav": {
+          "text": "ON",
+          "on": true,
+          "switchable": true
+        },
+        "starmap": {
+          "text": "TAP",
+          "on": false,
+          "switchable": true
+        },
+        "atcRequest": {
+          "text": "TAP",
+          "on": false,
+          "switchable": true
+        },
+        "loadingArea": {
+          "text": "TAP",
+          "on": false,
+          "switchable": true
+        },
+        "dockingRequest": {
+          "text": "TAP",
+          "on": false,
+          "switchable": true
+        },
+        "doors": {
+          "text": "CLOSED",
+          "on": false,
+          "switchable": true
+        },
+        "doorLock": {
+          "text": "TAP",
+          "on": false,
+          "switchable": true
+        },
+        "miningMode": {
+          "text": "OFF",
+          "on": false,
+          "switchable": true
+        },
+        "scanMode": {
+          "text": "OFF",
+          "on": false,
+          "switchable": true
+        },
+        "salvageMode": {
+          "text": "OFF",
+          "on": false,
+          "switchable": true
+        },
+        "seatPress": {
+          "text": "TAP",
+          "on": false,
+          "switchable": true
+        },
+        "playerPress": {
+          "text": "TAP",
+          "on": false,
+          "switchable": true
+        }
+      },
+      "flight": {
+        "speed": 310.0,
+        "masterMode": "NAV",
+        "modeReady": true,
+        "gForce": 1.1950521,
+        "verticalSpeed": 0.0,
+        "heading": null,
+        "altitude": null,
+        "radarAltitude": null,
+        "atmosphere": 0.0,
+        "boost": {
+          "reserves": 1.0,
+          "engaged": false,
+          "critical": false
+        },
+        "hydrogen": 0.8755556,
+        "quantumFuel": 0.82,
+        "landed": false
+      },
+      "shields": {
+        "powered": false,
+        "level": 0.0,
+        "faces": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "hull": 1.0,
+      "quantum": {
+        "state": null,
+        "spool": 1.0,
+        "calibration": 1.0,
+        "destination": "Demo Station Alpha",
+        "etaSeconds": 14.0,
+        "distanceM": 18816000000.0,
+        "progress": 0.216
+      },
+      "defence": {
+        "decoy": 24,
+        "noise": 18
+      },
+      "lamps": [
+        {
+          "code": "PWR",
+          "level": "nominal",
+          "flashing": false
+        },
+        {
+          "code": "WPN",
+          "level": "off",
+          "flashing": false
+        },
+        {
+          "code": "THR",
+          "level": "major",
+          "flashing": false
+        },
+        {
+          "code": "SHLD",
+          "level": "off",
+          "flashing": false
+        },
+        {
+          "code": "COOL",
+          "level": "nominal",
+          "flashing": false
+        },
+        {
+          "code": "QDRV",
+          "level": "nominal",
+          "flashing": false
+        },
+        {
+          "code": "RADR",
+          "level": "nominal",
+          "flashing": false
+        },
+        {
+          "code": "PROX",
+          "level": "nominal",
+          "flashing": false
+        },
+        {
+          "code": "HIT",
+          "level": "nominal",
+          "flashing": false
+        },
+        {
+          "code": "MISL",
+          "level": "nominal",
+          "flashing": false
+        }
+      ],
+      "player": {
+        "name": "Simulator",
+        "vitals": {
+          "health": 1.0,
+          "oxygen": 0.98,
+          "hunger": 0.71760005,
+          "thirst": 0.6364,
+          "bodyTemp": 37.0,
+          "heartRate": 86.0,
+          "gravity": 1.0,
+          "pressure": 1.0,
+          "intoxication": 0
+        },
+        "environment": {
+          "externalTemp": 21.0,
+          "radiation": 0.0,
+          "breathable": true
+        },
+        "balance": 184250,
+        "crimeStat": 0,
+        "contract": {
+          "title": "Demo delivery to Demo Field",
+          "giver": "Demo Authority",
+          "objective": "Deliver 2/3 boxes to Demo Field",
+          "completed": 1,
+          "total": 3,
+          "endsAtMs": null
+        }
+      },
+      "perf": {
+        "serverFps": 28.4,
+        "fps": 87.2,
+        "pingMs": 24.3,
+        "vramMb": 10035,
+        "shard": "DEMO 001"
+      }
+    },
+    "actions": {
+      "status": "on",
+      "tappable": [
+        "gear",
+        "vtol",
+        "lights",
+        "coupled",
+        "gSafe",
+        "esp",
+        "speedLimiter",
+        "gravityComp",
+        "proxOn",
+        "proxOff",
+        "power",
+        "engines",
+        "shields",
+        "weapons",
+        "gimbals",
+        "pip",
+        "stagger",
+        "quantumEngage",
+        "navMode",
+        "scmMode",
+        "quantumNav",
+        "starmap",
+        "atcRequest",
+        "loadingArea",
+        "dockingRequest",
+        "doors",
+        "doorLock",
+        "miningMode",
+        "laserType",
+        "module1",
+        "module2",
+        "module3",
+        "jettison",
+        "scanMode",
+        "radarPing",
+        "focusDown",
+        "focusUp",
+        "salvageMode",
+        "salvageGimbal",
+        "salvageResetGimbal",
+        "salvageFocusLeft",
+        "salvageFocusAll",
+        "salvageFocusRight",
+        "fracture",
+        "disintegrate",
+        "salvageModifier",
+        "spacingDown",
+        "spacingUp",
+        "spacingAxis",
+        "mobiglas",
+        "helmet",
+        "flashlight",
+        "inventory",
+        "visorWipe",
+        "emoteAgree",
+        "emoteAngry",
+        "emoteAtEase",
+        "emoteAttention",
+        "emoteBlah",
+        "emoteBored",
+        "emoteBow",
+        "emoteBurp",
+        "emoteCheer",
+        "emoteChicken",
+        "emoteClap",
+        "emoteCome",
+        "emoteCry",
+        "emoteDance",
+        "emoteDisagree",
+        "emoteFailure",
+        "emoteFlex",
+        "emoteFlirt",
+        "emoteGasp",
+        "emoteGloat",
+        "emoteGreet",
+        "emoteLaugh",
+        "emoteLaunch",
+        "emotePoint",
+        "emoteRude",
+        "emoteSalute",
+        "emoteSit",
+        "emoteSleep",
+        "emoteSmell",
+        "emoteTaunt",
+        "emoteThreaten",
+        "emoteWait",
+        "emoteWave",
+        "emoteWhistle"
+      ]
+    },
+    "situations": [
+      "quantum",
+      "flight"
+    ]
+  },
+  "settings": {
+    "source": "game",
+    "port": 2942,
+    "replayPath": "C:\\Users\\Pilot\\Captures\\sample-flight.sctcap",
+    "theme": "auto",
+    "screen": "DISPLAY2"
+  },
+  "info": {
+    "version": null,
+    "commit": "a1b2c3d",
+    "buildDate": "2026-12-24",
+    "sdk": "sc-5.0.4",
+    "hasPassphrase": true,
+    "panelVisible": true,
+    "screens": [
+      {
+        "name": "DISPLAY1",
+        "label": "Display 1 · 3440 × 1440"
+      },
+      {
+        "name": "DISPLAY2",
+        "label": "Display 2 · 1920 × 720"
+      }
+    ],
+    "replay": {
+      "frames": 1080,
+      "seconds": 54,
+      "ship": "Sample ship"
+    },
+    "replayError": null
+  },
+  "tablets": {
+    "on": true,
+    "address": "192.168.1.20:2950",
+    "moreAddresses": false,
+    "error": null,
+    "offer": {
+      "path": "M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM15 0h1v1h-1zM17 0h1v1h-1zM20 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM25 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM13 1h1v1h-1zM18 1h1v1h-1zM20 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM17 2h1v1h-1zM19 2h1v1h-1zM20 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM19 3h1v1h-1zM20 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM17 4h1v1h-1zM20 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM16 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM19 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM23 8h1v1h-1zM26 8h1v1h-1zM28 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM15 9h1v1h-1zM17 9h1v1h-1zM19 9h1v1h-1zM21 9h1v1h-1zM22 9h1v1h-1zM27 9h1v1h-1zM28 9h1v1h-1zM0 10h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM13 10h1v1h-1zM14 10h1v1h-1zM15 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM25 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM0 11h1v1h-1zM1 11h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM12 11h1v1h-1zM15 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM22 11h1v1h-1zM0 12h1v1h-1zM6 12h1v1h-1zM10 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM18 12h1v1h-1zM21 12h1v1h-1zM22 12h1v1h-1zM28 12h1v1h-1zM0 13h1v1h-1zM2 13h1v1h-1zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM16 13h1v1h-1zM19 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM26 13h1v1h-1zM27 13h1v1h-1zM28 13h1v1h-1zM0 14h1v1h-1zM1 14h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM23 14h1v1h-1zM25 14h1v1h-1zM28 14h1v1h-1zM1 15h1v1h-1zM3 15h1v1h-1zM4 15h1v1h-1zM7 15h1v1h-1zM11 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM18 15h1v1h-1zM23 15h1v1h-1zM24 15h1v1h-1zM0 16h1v1h-1zM1 16h1v1h-1zM4 16h1v1h-1zM6 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM22 16h1v1h-1zM23 16h1v1h-1zM25 16h1v1h-1zM28 16h1v1h-1zM5 17h1v1h-1zM8 17h1v1h-1zM16 17h1v1h-1zM17 17h1v1h-1zM19 17h1v1h-1zM22 17h1v1h-1zM25 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM28 17h1v1h-1zM0 18h1v1h-1zM1 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM9 18h1v1h-1zM12 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM19 18h1v1h-1zM20 18h1v1h-1zM23 18h1v1h-1zM28 18h1v1h-1zM2 19h1v1h-1zM3 19h1v1h-1zM4 19h1v1h-1zM5 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM12 19h1v1h-1zM14 19h1v1h-1zM15 19h1v1h-1zM18 19h1v1h-1zM19 19h1v1h-1zM22 19h1v1h-1zM0 20h1v1h-1zM1 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM10 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1zM15 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM25 20h1v1h-1zM27 20h1v1h-1zM8 21h1v1h-1zM9 21h1v1h-1zM10 21h1v1h-1zM11 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM15 21h1v1h-1zM18 21h1v1h-1zM19 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM25 21h1v1h-1zM26 21h1v1h-1zM28 21h1v1h-1zM0 22h1v1h-1zM1 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM10 22h1v1h-1zM12 22h1v1h-1zM15 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM28 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h1v1h-1zM11 23h1v1h-1zM13 23h1v1h-1zM16 23h1v1h-1zM18 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM28 23h1v1h-1zM0 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM16 24h1v1h-1zM17 24h1v1h-1zM19 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM28 24h1v1h-1zM0 25h1v1h-1zM2 25h1v1h-1zM3 25h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM9 25h1v1h-1zM10 25h1v1h-1zM11 25h1v1h-1zM16 25h1v1h-1zM18 25h1v1h-1zM20 25h1v1h-1zM23 25h1v1h-1zM24 25h1v1h-1zM28 25h1v1h-1zM0 26h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM6 26h1v1h-1zM8 26h1v1h-1zM10 26h1v1h-1zM14 26h1v1h-1zM15 26h1v1h-1zM16 26h1v1h-1zM17 26h1v1h-1zM18 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM26 26h1v1h-1zM27 26h1v1h-1zM28 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h1v1h-1zM11 27h1v1h-1zM13 27h1v1h-1zM16 27h1v1h-1zM18 27h1v1h-1zM20 27h1v1h-1zM23 27h1v1h-1zM0 28h1v1h-1zM1 28h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM9 28h1v1h-1zM10 28h1v1h-1zM11 28h1v1h-1zM12 28h1v1h-1zM13 28h1v1h-1zM14 28h1v1h-1zM15 28h1v1h-1zM18 28h1v1h-1zM19 28h1v1h-1zM20 28h1v1h-1zM22 28h1v1h-1zM23 28h1v1h-1zM28 28h1v1h-1z",
+      "size": 29,
+      "code": "482913",
+      "secondsLeft": 104
+    },
+    "devices": [
+      {
+        "id": "1",
+        "name": "iPad",
+        "connected": true,
+        "controls": true
+      },
+      {
+        "id": "2",
+        "name": "Android tablet",
+        "connected": false,
+        "controls": false
+      }
+    ]
+  }
+}

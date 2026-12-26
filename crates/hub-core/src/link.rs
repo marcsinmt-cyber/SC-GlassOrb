@@ -22,6 +22,7 @@ use tokio::task::JoinHandle;
 use crate::actions::{self, ActionsView, InFlight};
 use crate::demo;
 use crate::panel::{JumpMemory, PanelState};
+use crate::situation::{Situation, SituationWatch};
 
 /// The port the game listens on by default.
 pub const DEFAULT_PORT: u16 = 2942;
@@ -83,6 +84,9 @@ pub struct LinkState {
     pub conn: Conn,
     pub panel: PanelState,
     pub actions: ActionsView,
+    /// What the player is doing, the most important first (automatic page change). Empty while it
+    /// is not known; the panel then stays on its page.
+    pub situations: Vec<Situation>,
 }
 
 /// What a recording contains, for the settings window.
@@ -119,6 +123,8 @@ struct Shared {
     contract: Option<ContractDetails>,
     /// The distance left at the start of the quantum jump under way, for the jump's progress.
     jump: JumpMemory,
+    /// What the player is doing. Kept across a lost connection, so the panel stays on its page.
+    situation: SituationWatch,
 }
 
 /// The connection to the game or the simulator.
@@ -303,6 +309,7 @@ impl Link {
                 },
                 panel: PanelState::empty(),
                 actions: actions::view(sending, false, None, &PanelState::empty()),
+                situations: Vec::new(),
             };
         };
         let is_simulator = source != "game";
@@ -362,6 +369,7 @@ impl Link {
                     PanelState::from_frame_with(f, shared.contract.as_ref()).with_jump(&shared.jump)
                 }),
             actions,
+            situations: shared.situation.current(),
         }
     }
 
@@ -404,6 +412,7 @@ async fn pump(mut receivers: stream::Receivers, shared: Arc<Mutex<Shared>>) {
                     }
                     shared.jump.observe(&frame);
                     let now = Instant::now();
+                    shared.situation.observe(&frame, now);
                     shared.arrivals.push_back(now);
                     shared.trim(now);
                     shared.last_arrival = Some(now);

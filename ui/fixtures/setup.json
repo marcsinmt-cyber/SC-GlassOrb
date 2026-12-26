@@ -403,7 +403,11 @@
     "emoteWave",
     "emoteWhistle"
    ]
-  }
+  },
+  "situations": [
+   "quantum",
+   "flight"
+  ]
  },
  "settings": {
   "source": "game",

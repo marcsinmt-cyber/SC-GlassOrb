@@ -8,7 +8,8 @@ export default defineConfig({
   clearScreen: false,
   server: { port: 5173, strictPort: true, fs: { allow: ['..'] } },
   build: {
-    target: 'chrome110',
+    // The panel on the PC (WebView2), and tablets: an iPad of 2017 stops at iPadOS 16.
+    target: ['chrome110', 'safari16.4'],
     rollupOptions: {
       input: {
         panel: resolve(import.meta.dirname, 'index.html'),

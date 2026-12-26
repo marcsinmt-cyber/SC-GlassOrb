@@ -3,13 +3,17 @@
   // the keyboard. The SETUP page of the panel edits the same settings. Every change applies at once.
   import { onMount } from 'svelte';
   import whatsNew from '../../../WHATS_NEW.md?raw';
+  import { SITUATIONS } from '../lib/autoPage';
+  import { IDLE } from '../lib/idle';
   import Mark from '../lib/Mark.svelte';
+  import QrCode from '../lib/QrCode.svelte';
   import {
-    DEFAULT_SETTINGS, IDLE, applySettings, clearPassphrase, getInfo, pastePassphrase,
+    DEFAULT_SETTINGS, NO_TABLETS, applySettings, clearPassphrase, getInfo, pastePassphrase,
     pickRecording, quitApp, reconnect, setPanelVisible, setPassphrase, watchSettings, watchState,
   } from '../lib/backend';
   import { minutes, versionLabel } from '../lib/format';
   import { modelFor } from '../lib/shipModels';
+  import { clock, spaced, TabletsModel } from '../lib/tablets.svelte';
   import { toggled, TOP_ITEMS } from '../lib/topBar';
   import { shipTheme, themeLabel, THEMES } from '../lib/theme';
   import type { AppInfo, Conn, LinkState, Settings } from '../lib/types';
@@ -20,6 +24,8 @@
   let error = $state('');
   let typed = $state('');
   let showNews = $state(false);
+  const tablets = new TabletsModel();
+  let { on, address, moreAddresses, error: blocked, offer, devices } = $derived(tablets.view ?? NO_TABLETS);
 
   let conn = $derived(link.conn);
   let simulator = $derived(settings.source !== 'game');
@@ -89,6 +95,7 @@
     });
 
   onMount(() => {
+    const stopTablets = tablets.watch();
     let stop = () => {};
     let stopSettings = () => {};
     watchSettings((s) => {
@@ -99,6 +106,7 @@
     return () => {
       stop();
       stopSettings();
+      stopTablets();
     };
   });
 </script>
@@ -158,6 +166,55 @@
         </p>
       {/if}
     </section>
+
+    {#if tablets.view}
+      <section>
+        <div class="head">
+          <h2>TABLETS</h2><span class="rule"></span>
+          <span class="chip {!on ? 'dim' : address ? 'ok' : 'warn'}">{!on ? 'OFF' : (address ?? 'NO NETWORK')}</span>
+        </div>
+        <div class="row">
+          <label class="choice">
+            <input type="checkbox" checked={on} onchange={(e) => tablets.setOn(e.currentTarget.checked)} />
+            <span class="main">Allow iPads and Android tablets</span><span class="sub">home network only</span>
+          </label>
+        </div>
+        {#if on && offer}
+          <div class="pairing">
+            <div class="qr"><QrCode path={offer.path} size={offer.size} label="QR code to pair a tablet" /></div>
+            <div class="how">
+              <p class="note">
+                Scan the code with the camera of the tablet and open the link. The tablet must be in the same
+                network as this PC. No camera? Open <span class="mono">{address}</span> in its browser and type
+                <span class="mono">{spaced(offer.code)}</span>.
+              </p>
+              <span class="sub">Valid for {clock(offer.secondsLeft)}, for one tablet</span>
+              {#if moreAddresses}<button type="button" onclick={tablets.nextAddress} title="This PC has several network addresses">OTHER ADDRESS</button>{/if}
+            </div>
+          </div>
+        {:else if on && address}
+          <div class="row"><button type="button" onclick={tablets.newCode}>ADD A TABLET</button></div>
+        {/if}
+        {#if tablets.problem || blocked}<p class="note crit">{tablets.problem || blocked}</p>
+        {:else if on}
+          <p class="note">
+            If Windows asks, allow SC GlassOrb in private networks. If a tablet does not find this PC, allow it under
+            Windows Security › Firewall › Allow an app.
+          </p>
+        {/if}
+        {#each devices as device (device.id)}
+          <div class="row device">
+            <span class={['dot', { on: device.connected }]} aria-hidden="true"></span>
+            <span class="main">{device.name}</span><span class="sub grow">{device.connected ? 'connected' : 'not connected'}</span>
+            <label class="choice" title="Off: the tablet only displays">
+              <input type="checkbox" checked={device.controls} onchange={(e) => tablets.setControls(device.id, e.currentTarget.checked)} />
+              <span class="main">Controls</span>
+            </label>
+            <button type="button" onclick={() => tablets.remove(device.id)}>REMOVE</button>
+          </div>
+        {/each}
+      </section>
+    {/if}
 
     <section>
       <div class="head"><h2>SIMULATOR</h2><span class="rule"></span></div>
@@ -224,6 +281,21 @@
         <input type="checkbox" checked disabled />
         <span class="main dimmed">Taps leave the focus in the game</span><span class="sub">always on</span>
       </label>
+      <label class="choice">
+        <input type="checkbox" bind:checked={settings.autoPage} onchange={apply} />
+        <span class="main">Change the page automatically</span><span class="sub">AUTO on the panel</span>
+      </label>
+      <div class="field">
+        <span class="lab">AUTO PAGE</span>
+        <div class="row values">
+          {#each SITUATIONS as item (item.id)}
+            <label class="choice" title={item.what}>
+              <input type="checkbox" disabled={!settings.autoPage} checked={!settings.autoPageOff.includes(item.id)} onchange={() => { settings.autoPageOff = toggled(settings.autoPageOff, item.id); apply(); }} />
+              <span class="main">{item.name}</span>
+            </label>
+          {/each}
+        </div>
+      </div>
       <div class="field">
         <span class="lab">TOP BAR VALUES</span>
         <div class="row values">
@@ -235,10 +307,10 @@
           {/each}
         </div>
       </div>
-      <div class="row">
-        <button type="button" class={{ primary: !info?.panelVisible }} onclick={() => run(() => setPanelVisible(true))}>SHOW PANEL</button>
-        <button type="button" onclick={() => run(() => setPanelVisible(false))}>HIDE PANEL</button>
-      </div>
+      <label class="choice">
+        <input type="checkbox" checked={settings.showPanel} onchange={(e) => run(() => setPanelVisible(e.currentTarget.checked))} />
+        <span class="main">Show the panel on this PC</span><span class="sub">off: tablets only</span>
+      </label>
     </section>
 
     <section>
@@ -346,6 +418,9 @@
     gap: 8px;
     min-width: 0;
   }
+  .values {
+    flex-wrap: wrap;
+  }
   .grow {
     flex: 1;
     min-width: 0;
@@ -434,11 +509,6 @@
     color: var(--line);
     cursor: default;
   }
-  button.primary {
-    background: var(--acc);
-    color: var(--acc-txt);
-    border-color: var(--acc);
-  }
   .mono {
     font-family: ui-monospace, Consolas, monospace;
     color: var(--txt);
@@ -494,5 +564,35 @@
     border: 1px solid var(--crit);
     color: var(--crit);
     font-size: 14px;
+  }
+  .pairing {
+    display: flex;
+    gap: 12px;
+  }
+  .qr {
+    width: 168px;
+    flex: none;
+  }
+  .how {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .device {
+    align-items: center;
+  }
+  .device .choice {
+    align-self: center;
+  }
+  .dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--led-off);
+  }
+  .dot.on {
+    background: var(--ok);
   }
 </style>

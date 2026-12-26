@@ -1,51 +1,37 @@
-// The bridge to the Rust side. Inside the app it uses Tauri commands and events. In a plain
-// browser (development and screenshots) it shows a fixture: `?fixture=<name>` loads
-// `ui/fixtures/<name>.json` (development server only); without it the panel shows the idle state.
+// The bridge to the Rust side. Inside the app it uses Tauri commands and events. On a tablet the
+// page comes from the app over the home network, and `hub.ts` talks to it. With the development
+// server (screenshots) it shows a fixture: `?fixture=<name>` loads `ui/fixtures/<name>.json`;
+// without it the panel shows the idle state. `?tablet` shows the panel of a tablet there,
+// `?tablet=start` and `?tablet=pair` the pages before it.
 
-import type { AppInfo, ControlId, LinkState, Outcome, Settings, TapResult } from './types';
+import * as hub from './hub';
+import { IDLE } from './idle';
+import type { AppInfo, ControlId, LinkState, Outcome, Settings, Tablets, TapResult } from './types';
 
 const inTauri = '__TAURI_INTERNALS__' in window;
+const viaHub = !inTauri && import.meta.env.PROD;
+
+/** The panel runs on a tablet, not on the PC. */
+export const onTablet = viaHub || (!inTauri && new URLSearchParams(location.search).has('tablet'));
+
+/**
+ * Connects a tablet with the PC. `onPairing` hears whether it is paired, now and whenever that
+ * changes. Returns whether the panel waits for the START key first.
+ */
+export function startTablet(onPairing: (pairing: hub.Pairing) => void): boolean {
+  if (viaHub) {
+    void hub.start(onPairing);
+    return true;
+  }
+  const page = new URLSearchParams(location.search).get('tablet');
+  onPairing(page === 'pair' ? { paired: false, reason: '' } : { paired: true, me: { name: 'iPad', controls: true } });
+  return page === 'start';
+}
 
 async function invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   const api = await import('@tauri-apps/api/core');
   return api.invoke<T>(command, args);
 }
-
-const EMPTY_LAMPS = ['PWR', 'WPN', 'THR', 'SHLD', 'COOL', 'QDRV', 'RADR', 'PROX', 'HIT', 'MISL'].map((code) => ({
-  code,
-  level: 'none' as const,
-  flashing: false,
-}));
-
-/** The state before anything is known: no connection, no data. */
-export const IDLE: LinkState = {
-  conn: { state: 'idle', source: null, rateHz: null, silentSecs: null, detail: '' },
-  panel: {
-    ship: null,
-    crew: { role: null, locomotion: null, location: null },
-    place: { path: [], jurisdiction: null, armistice: null },
-    controls: {
-      gear: null, vtol: null, lights: null, coupled: null, gSafe: null, esp: null, speedLimiter: null,
-      gravityComp: null, proxAssist: null, power: null, engines: null, shields: null, weapons: null,
-      gimbals: null, pip: null, stagger: null, navMode: null, scmMode: null, quantumNav: null,
-      starmap: null, atcRequest: null, loadingArea: null, dockingRequest: null, doors: null, doorLock: null,
-      miningMode: null, scanMode: null, salvageMode: null, seatPress: null, playerPress: null,
-    },
-    flight: {
-      speed: null, masterMode: null, modeReady: false, gForce: null, verticalSpeed: null, heading: null,
-      altitude: null, radarAltitude: null, atmosphere: null, boost: null, hydrogen: null, quantumFuel: null,
-      landed: null,
-    },
-    shields: { powered: false, level: null, faces: [] },
-    hull: null,
-    quantum: { state: null, spool: null, calibration: null, destination: null, etaSeconds: null, distanceM: null, progress: null },
-    defence: { decoy: null, noise: null },
-    lamps: EMPTY_LAMPS,
-    player: { name: null, vitals: null, environment: null, balance: null, crimeStat: null, contract: null },
-    perf: { serverFps: null, fps: null, pingMs: null, vramMb: null, shard: null },
-  },
-  actions: { status: 'idle', tappable: [] },
-};
 
 // Development only: sample states under `ui/fixtures` (and, never committed, `ui/fixtures/private`).
 const FIXTURES = import.meta.env.DEV ? import.meta.glob('../../fixtures/**/*.json') : {};
@@ -60,6 +46,7 @@ async function fixture<T>(fallback: T, key: string): Promise<T> {
 
 /** Calls `onState` with the current state and then with every change. Returns a stop function. */
 export async function watchState(onState: (state: LinkState) => void): Promise<() => void> {
+  if (viaHub) return hub.watchState(onState);
   if (!inTauri) {
     onState(await fixture(IDLE, 'state'));
     return () => {};
@@ -78,6 +65,7 @@ export async function watchState(onState: (state: LinkState) => void): Promise<(
  */
 export async function tapControl(control: ControlId, confirmed = false): Promise<TapResult> {
   if (inTauri) return invoke<TapResult>('tap_control', { control, confirmed });
+  if (viaHub) return hub.tap(control, confirmed);
   const taps = await fixture<Partial<Record<ControlId, Outcome>>>({}, 'taps');
   return { control, outcome: taps[control] ?? 'sent', requested: false, message: 'browser preview, nothing sent' };
 }
@@ -88,11 +76,14 @@ export const DEFAULT_SETTINGS: Settings = {
   replayPath: null,
   replayRepeat: true,
   alwaysOnTop: true,
+  showPanel: true,
   screen: null,
   sendActions: true,
   theme: 'auto',
   topBar: [],
   hyperspace: true,
+  autoPage: true,
+  autoPageOff: [],
 };
 
 const BROWSER_INFO: AppInfo = {
@@ -112,6 +103,7 @@ const BROWSER_INFO: AppInfo = {
  * recording change, in whichever window. The caller reads `getInfo` again if it shows those.
  */
 export async function watchSettings(onSettings: (settings: Settings) => void): Promise<() => void> {
+  if (viaHub) return hub.watchSettings((part) => onSettings({ ...DEFAULT_SETTINGS, ...part }));
   if (!inTauri) {
     onSettings({ ...DEFAULT_SETTINGS, ...(await fixture<Partial<Settings>>({}, 'settings')) });
     return () => {};
@@ -123,11 +115,16 @@ export async function watchSettings(onSettings: (settings: Settings) => void): P
 }
 
 export async function getInfo(): Promise<AppInfo> {
+  if (viaHub) return { ...BROWSER_INFO, ...hub.version() };
   return inTauri ? invoke<AppInfo>('get_info') : fixture(BROWSER_INFO, 'info');
 }
 
-/** Saves the settings and applies them (data source, screen, always on top). */
+/**
+ * Saves the settings and applies them (data source, screen, always on top). A tablet keeps its own
+ * choice of the few settings it can change; the PC's stay as they are.
+ */
 export async function applySettings(settings: Settings): Promise<void> {
+  if (viaHub) hub.keepOwn(settings);
   if (inTauri) await invoke('apply_settings', { settings });
 }
 
@@ -174,4 +171,37 @@ export async function openSettings(): Promise<void> {
 /** Ends the app (panel, settings window and tray icon). */
 export async function quitApp(): Promise<void> {
   if (inTauri) await invoke('quit');
+}
+
+export const NO_TABLETS: Tablets = { on: false, address: null, moreAddresses: false, error: null, offer: null, devices: [] };
+
+/** The tablet connection as the PC shows it. */
+export async function getTablets(): Promise<Tablets> {
+  return inTauri ? invoke<Tablets>('get_tablets') : fixture(NO_TABLETS, 'tablets');
+}
+
+export async function setTabletsOn(on: boolean): Promise<void> {
+  if (inTauri) await invoke('set_tablets_on', { on });
+}
+
+/** Opens a pairing for one tablet: a new QR code. */
+export async function offerTablet(): Promise<void> {
+  if (inTauri) await invoke('offer_tablet');
+}
+
+export async function closeTabletOffer(): Promise<void> {
+  if (inTauri) await invoke('close_tablet_offer');
+}
+
+/** Shows the next address of this PC in the QR code (several network cards). */
+export async function nextTabletAddress(): Promise<void> {
+  if (inTauri) await invoke('next_tablet_address');
+}
+
+export async function setTabletControls(id: string, controls: boolean): Promise<void> {
+  if (inTauri) await invoke('set_tablet_controls', { id, controls });
+}
+
+export async function removeTablet(id: string): Promise<void> {
+  if (inTauri) await invoke('remove_tablet', { id });
 }

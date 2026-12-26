@@ -1,6 +1,7 @@
 // The state the Rust core sends (crates/hub-core: link.rs and panel.rs). Keep in step with it.
 
-export type ConnState = 'idle' | 'connecting' | 'live' | 'stale' | 'offline' | 'rejected';
+/** `lost`: only on a tablet, the PC does not answer. */
+export type ConnState = 'idle' | 'connecting' | 'live' | 'stale' | 'offline' | 'rejected' | 'lost';
 export type SourceKind = 'game' | 'demo' | 'replay';
 
 export interface Conn {
@@ -180,7 +181,12 @@ export interface LinkState {
   conn: Conn;
   panel: PanelState;
   actions: ActionsView;
+  /** What the player is doing, the most important first. Empty while it is not known. */
+  situations: Situation[];
 }
+
+/** What the player is doing, named like the page that fits it (`situation.rs`). */
+export type Situation = 'flight' | 'quantum' | 'landing' | 'mining' | 'salvage' | 'onfoot';
 
 /** What the settings window edits. Stored by the app as a JSON file; never holds the passphrase. */
 export interface Settings {
@@ -189,6 +195,8 @@ export interface Settings {
   replayPath: string | null;
   replayRepeat: boolean;
   alwaysOnTop: boolean;
+  /** The panel is shown on this PC. */
+  showPanel: boolean;
   /** Name of the screen the panel uses; null: the screen it was last on. */
   screen: string | null;
   /** "Send actions to the game". Off: the panel only displays. */
@@ -199,6 +207,10 @@ export interface Settings {
   topBar: TopValue[];
   /** The hyperspace effect during a quantum jump. */
   hyperspace: boolean;
+  /** The panel changes its page by itself, by what the player is doing. */
+  autoPage: boolean;
+  /** The situations that do not change the page. */
+  autoPageOff: string[];
 }
 
 export type TopValue = 'serverFps' | 'fps' | 'ping' | 'vram' | 'shard';
@@ -223,4 +235,27 @@ export interface AppInfo {
   screens: { name: string; label: string }[];
   replay: ReplayInfo | null;
   replayError: string | null;
+}
+
+/** A tablet that was paired with this PC. */
+export interface Tablet {
+  id: string;
+  name: string;
+  connected: boolean;
+  /** May send actions; otherwise it only displays. */
+  controls: boolean;
+}
+
+/** The connection for tablets in the home network, as the PC shows it. */
+export interface Tablets {
+  on: boolean;
+  /** Address and port the tablets open; null while the connection is off or there is no network. */
+  address: string | null;
+  /** The PC has more addresses in home networks. */
+  moreAddresses: boolean;
+  /** Why tablets cannot connect although it is on. */
+  error: string | null;
+  /** The pairing that is open now: the QR code as an SVG path and the code to type instead. */
+  offer: { path: string; size: number; code: string; secondsLeft: number } | null;
+  devices: Tablet[];
 }

@@ -2,7 +2,7 @@
 
 # SC GlassOrb
 
-A free, unofficial touch cockpit for Star Citizen. SC GlassOrb shows live ship and player data and offers cockpit controls on a touchscreen next to the gaming PC, and later on iPad and Android tablets. It uses the Telemetry API that Cloud Imperium Games released with Star Citizen 5.0.
+A free, unofficial touch cockpit for Star Citizen. SC GlassOrb shows live ship and player data and offers cockpit controls on a touchscreen next to the gaming PC, and on iPads and Android tablets in the home network. It uses the Telemetry API that Cloud Imperium Games released with Star Citizen 5.0.
 
 > **Status:** version 0.1.0 is prepared and waits for the acceptance; the touch test passed on 2026-12-22. It has a panel window that never takes the focus, settings on the panel and in a window, a simulator mode and six pages (Flight, Quantum, Landing, Mining, Salvage, On foot) with live data and tap actions. No version has been released yet. How to install and run it: [apps/desktop/README.md](apps/desktop/README.md).
 
@@ -31,6 +31,7 @@ The full reasoning is in the [technical concept](docs/concept/technical-concept.
 
 ```
 crates/hub-core/  telemetry link, simulator and panel state (Rust, tested without a window)
+crates/hub-server/ the panel for paired tablets in the home network (HTTP, QR pairing)
 apps/desktop/     the Windows app (Tauri 2): panel window, settings window, tray icon
 ui/               the web UI (Svelte 5 + TypeScript + Vite)
 spikes/           throw-away tools of the technical tests

@@ -403,6 +403,9 @@
     "emoteWave",
     "emoteWhistle"
    ]
-  }
+  },
+  "situations": [
+   "flight"
+  ]
  }
 }

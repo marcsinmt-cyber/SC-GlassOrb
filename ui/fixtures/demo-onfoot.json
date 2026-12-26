@@ -231,6 +231,9 @@
     "emoteWave",
     "emoteWhistle"
    ]
-  }
+  },
+  "situations": [
+   "onfoot"
+  ]
  }
 }

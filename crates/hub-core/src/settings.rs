@@ -43,6 +43,8 @@ pub struct Settings {
     pub replay_path: Option<PathBuf>,
     pub replay_repeat: bool,
     pub always_on_top: bool,
+    /// The panel window is shown on this PC. Off for players who use only a tablet.
+    pub show_panel: bool,
     /// Name of the screen the panel uses; `None`: chosen automatically.
     pub screen: Option<String>,
     /// "Send actions to the game". Off: the panel only displays.
@@ -54,6 +56,11 @@ pub struct Settings {
     pub top_bar: Vec<String>,
     /// The hyperspace effect behind the panel during a quantum jump.
     pub hyperspace: bool,
+    /// The panel changes its page by itself, by what the player is doing.
+    pub auto_page: bool,
+    /// The situations that do not change the page, by the id the UI gives them (`autoPage.ts`).
+    /// Plain text for the same reason as `top_bar`.
+    pub auto_page_off: Vec<String>,
 }
 
 impl Default for Settings {
@@ -65,11 +72,14 @@ impl Default for Settings {
             replay_path: None,
             replay_repeat: true,
             always_on_top: true,
+            show_panel: true,
             screen: None,
             send_actions: true,
             theme: Theme::Auto,
             top_bar: Vec::new(),
             hyperspace: true,
+            auto_page: true,
+            auto_page_off: Vec::new(),
         }
     }
 }
@@ -100,9 +110,12 @@ mod tests {
         assert_eq!(settings.source, SourceKind::Game);
         assert_eq!(settings.port, DEFAULT_PORT);
         assert!(settings.always_on_top);
+        assert!(settings.show_panel);
         assert_eq!(settings.theme, Theme::Auto);
         assert!(settings.top_bar.is_empty(), "the top bar values are off until switched on");
         assert!(settings.hyperspace, "the effect is on until switched off");
+        assert!(settings.auto_page, "the page follows the game until switched off");
+        assert!(settings.auto_page_off.is_empty());
     }
 
     #[test]
@@ -131,6 +144,8 @@ mod tests {
             replay_path: Some(PathBuf::from("flight.sctcap")),
             screen: Some("DISPLAY2".to_owned()),
             top_bar: vec!["serverFps".to_owned(), "valueOfANewerVersion".to_owned()],
+            auto_page: false,
+            auto_page_off: vec!["quantum".to_owned()],
             ..Settings::default()
         };
         settings.save(&path).unwrap();

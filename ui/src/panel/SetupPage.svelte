@@ -3,6 +3,7 @@
   // never takes the focus from the game. The settings window stays for typing (passphrase) and
   // for the time the panel is hidden; both edit the same settings. Every change applies at once.
   import { onDestroy, onMount } from 'svelte';
+  import { SITUATIONS } from '../lib/autoPage';
   import {
     DEFAULT_SETTINGS, applySettings, clearPassphrase, getInfo, openSettings, pastePassphrase, pickRecording,
     reconnect, watchSettings,
@@ -14,20 +15,35 @@
   import Section from '../lib/Section.svelte';
   import { modelFor } from '../lib/shipModels';
   import { toggled, TOP_ITEMS, topValue } from '../lib/topBar';
+  import { TabletsModel } from '../lib/tablets.svelte';
   import { shipTheme, themeLabel, THEMES } from '../lib/theme';
   import type { AppInfo, LinkState, Settings, ThemeName } from '../lib/types';
-  import { HOLD_TO_CONFIRM_MS } from './deck';
+  import { HOLD_TO_CONFIRM_MS, PAGES, type PageId } from './deck';
+  import TabletsPanel from './TabletsPanel.svelte';
 
-  let { link, theme }: { link: LinkState; theme: ThemeName } = $props();
+  let {
+    link,
+    theme,
+    auto,
+    page,
+  }: {
+    link: LinkState;
+    theme: ThemeName;
+    /** The AUTO key of the top bar. */
+    auto: 'on' | 'hold' | 'off';
+    /** The page under the SETUP page. */
+    page: PageId;
+  } = $props();
 
   let settings: Settings = $state({ ...DEFAULT_SETTINGS });
   let info = $state<AppInfo | null>(null);
+  const tablets = new TabletsModel();
   let error = $state('');
   /** The digits typed on the number pad; null: the pad is closed. */
   let pad = $state<string | null>(null);
 
-  /** The theme picker takes the left half of the page (Martin, 2026-12-24); so do the top bar values. */
-  let picking = $state<'theme' | 'topBar' | null>(null);
+  /** The theme picker takes the left half of the page (Martin, 2026-12-24); so do the other lists. */
+  let picking = $state<'theme' | 'topBar' | 'autoPage' | 'tablets' | null>(null);
 
   let conn = $derived(link.conn);
   /** What the game sends about the ship: the theme and the ship model depend on it. */
@@ -35,6 +51,8 @@
   let topKeys = $derived(
     TOP_ITEMS.map((item) => ({ item, on: settings.topBar.includes(item.id), now: topValue(item.id, link.panel.perf) })),
   );
+  let autoKeys = $derived(SITUATIONS.map((item) => ({ item, on: !settings.autoPageOff.includes(item.id) })));
+  let autoCount = $derived(autoKeys.filter(({ on }) => on).length);
   let topCount = $derived(topKeys.filter(({ on }) => on).length);
   /** Connected to the game, and it sends none of the values: its debug info is off. */
   let noPerf = $derived(conn.state === 'live' && conn.source === 'game' && Object.values(link.panel.perf).every((v) => v === null));
@@ -112,11 +130,15 @@
 
   onMount(() => {
     let stop = () => {};
+    const stopTablets = tablets.watch();
     watchSettings((s) => {
       settings = s;
       getInfo().then((i) => (info = i));
     }).then((s) => (stop = s));
-    return () => stop();
+    return () => {
+      stop();
+      stopTablets();
+    };
   });
 </script>
 
@@ -173,6 +195,36 @@
       </div>
       <div class="pickfoot">
         <p class="note">The game sends them only with "Game Telemetry Debug Info" set to Yes (Options › Comms, FOIP, VR &amp; Head Tracking).</p>
+        <button type="button" class="key cut mid" onclick={() => (picking = null)}><span class="word">DONE</span></button>
+      </div>
+    </Section>
+  </div>
+  {:else if picking === 'tablets'}
+  <div class="picker">
+    <TabletsPanel {tablets} onclose={() => (picking = null)} />
+  </div>
+  {:else if picking === 'autoPage'}
+  <div class="picker">
+    <Section title="AUTO PAGE">
+      {#snippet right()}
+        {#if auto === 'off'}<Chip text="OFF" tone="dim" />
+        {:else}<Chip text={`${auto.toUpperCase()} · NOW ${PAGES.find(({ id }) => id === page)?.title}`} tone={auto === 'hold' ? 'warn' : undefined} />{/if}
+      {/snippet}
+      <div class="values">
+        {#each autoKeys as { item, on } (item.id)}
+          <button type="button" class="key cut wide" role="switch" aria-checked={on} onclick={() => change({ autoPageOff: toggled(settings.autoPageOff, item.id) })}>
+            <span class="word name">{item.name}</span>
+            <span class="sub what">{item.what}</span>
+            <span class={['onoff', { on }]}>{on ? 'ON' : 'OFF'}</span>
+            <span class={['led', { on }]} aria-hidden="true"></span>
+          </button>
+        {/each}
+      </div>
+      <div class="pickfoot">
+        <p class="note">
+          Otherwise a ship shows FLIGHT. A page you tap yourself stays until the situation changes. AUTO beside the
+          page tabs switches it all on and off. Nothing is sent to the game.
+        </p>
         <button type="button" class="key cut mid" onclick={() => (picking = null)}><span class="word">DONE</span></button>
       </div>
     </Section>
@@ -301,8 +353,14 @@
     </div>
     <div class="group">
       <span class="label">WINDOW AND EFFECTS</span>
-      {@render toggle('ALWAYS ON TOP', settings.alwaysOnTop, () => change({ alwaysOnTop: !settings.alwaysOnTop }))}
       <div class="cols two">
+        <button type="button" class="key cut led-right" role="switch" aria-checked={settings.alwaysOnTop} aria-label="Always on top" onclick={() => change({ alwaysOnTop: !settings.alwaysOnTop })}>
+          <span class="word">ON TOP</span><span class="sub">always {settings.alwaysOnTop ? 'ON' : 'OFF'}</span>
+          <span class={['led', { on: settings.alwaysOnTop }]} aria-hidden="true"></span>
+        </button>
+        <button type="button" class={['key cut', { open: picking === 'autoPage' }]} aria-expanded={picking === 'autoPage'} onclick={() => (picking = picking === 'autoPage' ? null : 'autoPage')}>
+          <span class="word">AUTO PAGE</span><span class="sub">{auto === 'off' ? 'OFF' : `${autoCount} OF ${SITUATIONS.length} ON`}</span>
+        </button>
         <button type="button" class={['key cut', { open: picking === 'topBar' }]} aria-expanded={picking === 'topBar'} onclick={() => (picking = picking === 'topBar' ? null : 'topBar')}>
           <span class="word">TOP BAR VALUES</span><span class="sub">{topCount ? `${topCount} ON` : 'FPS, ping …'}</span>
         </button>
@@ -328,6 +386,12 @@
         {:else}One tap sends one action. Nothing is sent without a tap.{/if}
       </p>
     </Section>
+    <Section title="TABLETS">
+      {#snippet right()}<Chip text={!tablets.view?.on ? 'OFF' : `${tablets.online} CONNECTED`} tone={tablets.online ? 'ok' : 'dim'} />{/snippet}
+      <button type="button" class={['key cut wide', { open: picking === 'tablets' }]} aria-expanded={picking === 'tablets'} onclick={() => (picking = picking === 'tablets' ? null : 'tablets')}>
+        <span class="word">IPAD, ANDROID</span><span class="sub">QR CODE</span>
+      </button>
+    </Section>
     <Section title="ABOUT">
       <div class="about">
         <Mark />
@@ -345,15 +409,11 @@
 
 <style>
   .setup {
-    grid-column: 1 / -1;
-    grid-row: 1 / -1;
-    display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
   }
   .stack {
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
     gap: 12px;
     min-width: 0;
     min-height: 0;
@@ -421,19 +481,6 @@
     align-items: center;
     gap: 14px;
   }
-  .group {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
-  }
-  .cols {
-    display: grid;
-    gap: 8px;
-  }
-  .two {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   /* More than three screens: the list scrolls with the finger. */
   .screens {
     max-height: 136px;
@@ -441,118 +488,10 @@
     touch-action: pan-y;
     scrollbar-width: none;
   }
-  .key {
-    --c: 8px;
-    position: relative;
-    height: 64px;
-    margin: 0;
-    padding: 0 14px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 2px;
-    min-width: 0;
-    color: var(--txt);
-    text-align: left;
-    appearance: none;
-    cursor: pointer;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .key:enabled:active {
-    filter: brightness(1.35);
-  }
-  .key:focus-visible {
-    outline: none;
-  }
-  .key:disabled {
-    --bs: dashed;
-    --bg-fill: transparent;
-    color: var(--dim);
-    cursor: default;
-  }
-  .key.active {
-    --bc: var(--acc);
-    --bg-fill: var(--acc);
-    color: var(--acc-txt);
-  }
-  .key.open {
-    --bc: var(--acc);
-  }
-  .key.hold:enabled {
-    --bc: var(--crit);
-  }
-  .key.hold:enabled .sub {
-    color: var(--crit);
-  }
-  .fill {
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    background: var(--crit);
-    opacity: 0.28;
-    pointer-events: none;
-  }
-  .key.wide {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .key.mid {
-    align-items: center;
-  }
-  .word {
-    font-size: 19px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    white-space: nowrap;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .wide .word {
-    flex: 1;
-    min-width: 0;
-  }
   .file {
     letter-spacing: 0;
     font-size: 17px;
   }
-  .sub {
-    font-size: 16px;
-    font-weight: 500;
-    color: var(--dim);
-    white-space: nowrap;
-  }
-  .active .sub {
-    color: inherit;
-  }
-  .onoff {
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--dim);
-  }
-  .onoff.on {
-    color: var(--acc);
-  }
-  .led {
-    width: 8px;
-    height: 36px;
-    background: var(--led-off);
-  }
-  /* Half a row: ON / OFF stands in the second line, the light bar at the right edge. */
-  .led-right .led {
-    position: absolute;
-    right: 14px;
-    top: 13px;
-  }
-  .led.on {
-    background: var(--acc);
-  }
-  .note,
   .status {
     margin: 0;
     font-size: 16px;
@@ -585,7 +524,6 @@
   .status.warn {
     color: var(--warn);
   }
-  .crit,
   .status.crit {
     color: var(--crit);
   }

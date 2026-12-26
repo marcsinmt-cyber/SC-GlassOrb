@@ -5,7 +5,7 @@
 
 [workspace]
 resolver = "2"
-members = ["crates/hub-core", "apps/desktop"]
+members = ["crates/hub-core", "crates/hub-server", "apps/desktop"]
 exclude = ["spikes"]
 
 [workspace.package]
