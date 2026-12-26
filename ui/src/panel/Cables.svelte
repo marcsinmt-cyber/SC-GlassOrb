@@ -49,8 +49,12 @@
     };
   }
 
+  let last = '';
   function draw() {
     const room = measure();
+    const key = JSON.stringify([room, size]);
+    if (key === last) return;
+    last = key;
     hidden = room ? [room.top, size.h - room.bottom] : [0, 0];
     drawn = room && wiring(room);
   }
@@ -60,9 +64,20 @@
     untrack(draw);
   });
   onMount(() => {
-    const watch = new ResizeObserver(draw);
-    watch.observe(svg.parentElement as HTMLElement);
-    return () => watch.disconnect();
+    const root = svg.parentElement as HTMLElement;
+    const resized = new ResizeObserver(draw);
+    resized.observe(root);
+    // Parts of a page open and close by themselves, such as the theme picker over two columns of SETUP.
+    let frame = 0;
+    const changed = new MutationObserver(() => {
+      frame ||= requestAnimationFrame(() => ((frame = 0), draw()));
+    });
+    changed.observe(root.querySelector('main') as HTMLElement, { childList: true, subtree: true });
+    return () => {
+      resized.disconnect();
+      changed.disconnect();
+      cancelAnimationFrame(frame);
+    };
   });
 </script>
 

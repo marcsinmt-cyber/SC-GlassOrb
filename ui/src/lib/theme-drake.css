@@ -599,6 +599,11 @@
 :root[data-theme='drake'] main .key.wide .sub {
   letter-spacing: -0.05em;
 }
+/* The legal line in the narrower typeface: two lines, so SETTINGS WINDOW keeps its height in the module. */
+:root[data-theme='drake'] main section:has(.about) .note {
+  font-family: var(--stencil);
+  font-stretch: 88%;
+}
 
 /* ---- the centre is an old picture tube (Martin, 2026-12-25): a housing with a bulging glass, lines across
    the picture, a glow around every word and a pale band that rolls down now and then. The housing lies

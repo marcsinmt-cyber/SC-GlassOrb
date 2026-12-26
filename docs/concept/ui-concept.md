@@ -197,7 +197,7 @@ Layout, controls and texts stay as in the RSI theme. Previews in project files `
 
 **Martin's review (2026-12-26): "aww so nice"**, built into the app: on automatic an Origin ship gets the theme (manufacturer text contains "Origin" or the class name starts with `ORIG_`), and the picker offers it. The demo flight has an Origin M80 as its fourth ship. The prefix comes from the zone name in his screenshots; the manufacturer text "Origin Jumpworks" is not confirmed in the game yet.
 
-## 7f. Grey's Market theme (2026-12-26, draft for review)
+## 7f. Grey's Market theme (2026-12-26)
 
 Martin: Grey's Market "should get the same design as Drake, at most with loose cables hanging around". So it is the Drake theme (section 7c) unchanged, with cables:
 
@@ -209,6 +209,8 @@ Martin: Grey's Market "should get the same design as Drake, at most with loose c
 Key `greys`; `base: 'drake'` in the list of themes lets the Drake style sheet carry it. Files `ui/src/lib/theme-greys.css`, `ui/src/lib/cables.ts`, `ui/src/panel/Cables.svelte`, `ui/src/lib/assets/greys/` (own drawings). On automatic: manufacturer text "Grey's Market" or a class name that starts with `GLSN_` or `GREY_`. According to the wiki database (api.star-citizen.wiki) the ships are `GLSN_Shiv` and `GLSN_Basher` and their parts `GREY_...`; not confirmed in the game yet.
 
 Previews in project files `previews/greys-market/`.
+
+**Martin's review (2026-12-26): "so cool!"**, built into the app: automatic, picker, and a Grey's Market Shiv as the fifth ship of the demo flight.
 
 ## 8. Setup pages (draft, 2026-12-19)
 
