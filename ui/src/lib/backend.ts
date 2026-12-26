@@ -92,6 +92,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sendActions: true,
   theme: 'auto',
   topBar: [],
+  hyperspace: true,
 };
 
 const BROWSER_INFO: AppInfo = {

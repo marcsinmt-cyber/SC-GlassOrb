@@ -141,6 +141,7 @@ fn frame(ship: &DemoShip, index: u64) -> TelemetryStreamResponse {
     let shield_level = if nav { 0.0 } else { ramp(t, 60.0, 66.0).max(if t < 24.0 { 1.0 } else { 0.0 }) };
     let rear_hit = (70.0..76.0).contains(&t);
 
+    let way = ramp(t, 34.0, 54.0);
     let quantum = VehicleQuantumTravel {
         state: match t {
             t if (30.0..34.0).contains(&t) => QuantumTravelState::Aligning,
@@ -156,7 +157,8 @@ fn frame(ship: &DemoShip, index: u64) -> TelemetryStreamResponse {
             display_name: "Demo Station Alpha".to_owned(),
         }),
         eta_seconds: jumping.then_some(54.0 - t),
-        remaining_distance_m: jumping.then_some(f64::from(54.0 - t) * 1.2e9),
+        // As in the recording: slow at both ends, fast in the middle.
+        remaining_distance_m: jumping.then_some(24.0e9 * (1.0 - f64::from(way * way * (3.0 - 2.0 * way)))),
     };
 
     let instruments = VehicleFlightInstruments {
