@@ -8,7 +8,7 @@ describe('ship models', () => {
     expect(Object.keys(MODELS).filter((id) => id.startsWith('RSI_'))).toHaveLength(15);
     expect(Object.keys(MODELS).filter((id) => id.startsWith('ANVL_'))).toHaveLength(17);
     expect(Object.keys(MODELS).filter((id) => id.startsWith('DRAK_'))).toHaveLength(15);
-    expect(Object.keys(MODELS).filter((id) => id.startsWith('ORIG_'))).toHaveLength(1);
+    expect(Object.keys(MODELS).filter((id) => id.startsWith('ORIG_'))).toHaveLength(10);
     for (const model of Object.values(MODELS)) {
       expect(model.fill).not.toBe('');
       expect(model.lines).not.toBe('');
@@ -59,6 +59,15 @@ describe('ship models', () => {
 
   it('finds an Origin ship in the way the game writes its class name', () => {
     expect(modelFor('ORIG_m80')?.id).toBe('ORIG_M80');
+    expect(modelFor('ORIG_890Jump')?.id).toBe('ORIG_890Jump');
+    expect(modelFor('ORIG_600i_Touring')?.id).toBe('ORIG_600i');
+    expect(modelFor('ORIG_X1_Velocity')?.id).toBe('ORIG_X1');
+    expect(modelFor('ORIG_M50')?.id).toBe('ORIG_M50');
+  });
+
+  it('gives the variants of the Origin 300 and 100 series their common hull', () => {
+    for (const name of ['ORIG_300i', 'ORIG_315p', 'ORIG_325a', 'ORIG_350r']) expect(modelFor(name)?.id).toBe('ORIG_300i');
+    for (const name of ['ORIG_100i', 'ORIG_125a', 'ORIG_135c']) expect(modelFor(name)?.id).toBe('ORIG_100i');
   });
 
   it('takes the model with the most matching words', () => {

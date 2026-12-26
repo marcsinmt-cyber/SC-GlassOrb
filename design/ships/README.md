@@ -98,12 +98,22 @@ Confirmed in game (Martin, 2026-12-25): the Marauder sends the maker "Drake Inte
 Clipper, Corsair, Caterpillar, Ironclad and Kraken are lopsided, so their hull is not on x = 0: the middle of the whole ship is,
 which keeps it centred in the shield ring.
 
-Origin ships (reference: Martin's Origin chart, 2026-12-26, with names and lengths). The M80 is the example for his review;
-its class name is known from his cockpit screenshots (zone name `ORIG_m80`):
+Origin ships (reference: Martin's Origin chart, 2026-12-26, with names and lengths). He approved the example, the M80, the same
+day. The finished silhouettes cover 93 to 99 % of the chart's. The X1 is only 63 pixels long there, so its inner parts are our own
+simplification (87 %). Only the class name of the M80 is known, from his cockpit screenshots (zone name `ORIG_m80`):
 
 | Ship | Telemetry name | Length |
 |---|---|---|
+| Origin X1 (same model for all variants) | `ORIG_X1` | 5.5 m |
+| Origin M50 | `ORIG_M50` | 11 m |
+| Origin M60 | `ORIG_M60` | 11.74 m |
+| Origin 85X | `ORIG_85X` | 13 m |
+| Origin 100i (same model for the 125a and 135c, see `SAME_HULL` in `shipModels.ts`) | `ORIG_100i` | 19 m |
+| Origin 300i (same model for the 315p, 325a and 350r) | `ORIG_300i` | 27 m |
 | Origin M80 | `ORIG_M80` | 32 m |
+| Origin 400i | `ORIG_400i` | 60 m |
+| Origin 600i Explorer (same model for the Touring) | `ORIG_600i` | 92 m |
+| Origin 890 Jump | `ORIG_890Jump` | 205 m |
 
 The app matches a model by the class name; a model also covers class names that contain all words of its id
 (`RSI_Aurora_CL` covers `RSI_Aurora_Mk1_CL`). At the same number of words the id whose words come first wins
@@ -119,5 +129,5 @@ The app matches a model by the class name; a model also covers class names that 
    `SHIP_SHADED_TOP=0` skips the shaded top view, `SHIP_SAVE_BLEND=1` also saves `<id>.blend`.
 3. `python export.py <out_dir>` (needs Pillow) writes the three masks per ship that the app uses to
    `ui/src/lib/ships/` (`<id>.fill.png`, `<id>.lines.png`, `<id>.outline.png`, 320 x 320, greyscale).
-   For the Anvil ships, the Polaris and the symmetric Drake and Origin ships it drops edge lines that appear on one side only.
+   For the Anvil and Origin ships, the Polaris and the symmetric Drake ships it drops edge lines that appear on one side only.
    `ui/src/lib/ShieldDiagram.svelte` colours them with the theme: fill `--raised`, lines `--line`, outline `--dim`.
