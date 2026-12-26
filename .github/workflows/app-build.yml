@@ -75,8 +75,8 @@ jobs:
           npm run check
           npm test
 
-      - name: Core tests against the SDK mock server
-        run: cargo test --locked -p glassorb-hub-core
+      - name: Core and tablet server tests against the SDK mock server
+        run: cargo test --locked -p glassorb-hub-core -p glassorb-hub-server
 
       # Tauri builds the web UI (beforeBuildCommand), the app and the NSIS installer.
       - name: Build the app and the installer
@@ -89,6 +89,11 @@ jobs:
           $env:GLASSORB_BUILD_DATE = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd")
           Remove-Item -Recurse -Force ../target/release/bundle -ErrorAction SilentlyContinue
           npx tauri build --ci -- --locked
+
+      # Starts the app with a paired tablet and asks for the panel as the tablet does.
+      - name: The app serves the panel to a tablet
+        shell: pwsh
+        run: scripts/check-tablet.ps1 target/release/sc-glassorb.exe
 
       - name: Collect files
         shell: pwsh

@@ -12,8 +12,10 @@
   import ShieldDiagram from '../lib/ShieldDiagram.svelte';
   import Stat from '../lib/Stat.svelte';
   import { asked, chosen, followed, SETTLE_MS, Touch, wantedPage, type PageState } from '../lib/autoPage';
-  import { applySettings, getInfo, IDLE, tapControl, watchSettings, watchState } from '../lib/backend';
+  import { applySettings, getInfo, tapControl, watchSettings, watchState } from '../lib/backend';
   import { DASH, fuelTone, percent, versionLabel } from '../lib/format';
+  import { IDLE } from '../lib/idle';
+  import type { Me } from '../lib/hub';
   import { modelFor } from '../lib/shipModels';
   import { feedbackFor, FLASH_MS, WORD_MS, type Feedback } from '../lib/taps';
   import { shardText, topNumbers } from '../lib/topBar';
@@ -32,17 +34,14 @@
   import QuantumPage from './QuantumPage.svelte';
   import SalvagePage from './SalvagePage.svelte';
   import SetupPage from './SetupPage.svelte';
-  import Welcome from './Welcome.svelte';
+  import Stage from './Stage.svelte';
+  import TabletSetup from './TabletSetup.svelte';
 
-  // The panel on the PC is always 1920 × 720 (24:9). A tablet gets the same parts in another order;
-  // its page is at least 1366 × 940 and takes the shape of the screen, so nothing stays black.
-  const BAR = { w: 1920, h: 720 };
-  const TABLET = { w: 1366, h: 940 };
-  const query = new URLSearchParams(location.search);
-  const tablet = query.has('tablet');
-  const variant = query.get('tablet');
-  let welcome = $state(query.has('welcome'));
-  let size = $state(BAR);
+  // The panel on the PC is always 1920 × 720 (24:9). A tablet (`Tablet.svelte`) gets the same parts in
+  // another order, see lib/tablet.css; its page is at least 1366 × 940.
+  let { me = null }: { me?: Me | null } = $props();
+  const tablet = $derived(me !== null);
+  let size = $derived(tablet ? { w: 1366, h: 940 } : { w: 1920, h: 720 });
 
   let link: LinkState = $state(IDLE);
   let scale = $state(1);
@@ -94,9 +93,10 @@
     pages = followed(pages);
     if (auto === 'off') setAuto(true);
   }
-  function setAuto(autoPage: boolean) {
+  const setAuto = (autoPage: boolean) => change({ autoPage });
+  function change(part: Partial<Settings>) {
     if (settings === null) return;
-    settings = { ...settings, autoPage };
+    settings = { ...settings, ...part };
     applySettings($state.snapshot(settings)).catch((error) => console.error('the settings are not saved:', error));
   }
 
@@ -201,15 +201,7 @@
     }),
   );
 
-  function fit() {
-    const [w, h] = [window.innerWidth, window.innerHeight];
-    const least = tablet ? TABLET : BAR;
-    scale = Math.min(w / least.w, h / least.h);
-    if (tablet) size = { w: w / scale, h: h / scale };
-  }
-
   onMount(() => {
-    fit();
     let stop = () => {};
     let stopSettings = () => {};
     watchState((state) => (link = state)).then((s) => (stop = s));
@@ -224,142 +216,117 @@
 
 <!-- No browser menu (Back, Reload, Print …) on the panel: a long touch would open it (bug B-008). -->
 <svelte:window
-  onresize={fit}
   oncontextmenu={(event) => event.preventDefault()}
   onpointerdowncapture={(event) => touch.down(event.pointerId, performance.now())}
   onpointerupcapture={(event) => touch.up(event.pointerId, performance.now())}
   onpointercancelcapture={(event) => touch.up(event.pointerId, performance.now())}
 />
 
-<div class="stage">
-  <div class={["root", tablet && `tablet ${variant}`, { jumping: jump > 0 }]} style:width="{size.w}px" style:height="{size.h}px" style:transform="scale({scale})" style:--jump={jump}>
-    {#if welcome}<Welcome name="iPad" controls onstart={() => (welcome = false)} />{:else}
-    <header>
-      <div class="side left">
-        <div class="brand">
-          <Mark />
-          <div class="two">
-            <h1>SC GLASSORB</h1>
-            <span class="small">UNOFFICIAL FAN TOOL</span>
+<Stage {...size} stretch={tablet} board={{ tablet, jumping: jump > 0 }} {jump} bind:scale>
+  <header>
+    <div class="side left">
+      <div class="brand">
+        <Mark />
+        <div class="two">
+          <h1>SC GLASSORB</h1>
+          <span class="small">UNOFFICIAL FAN TOOL</span>
+        </div>
+      </div>
+      <div class="two ship">
+        <span class="small">{shipTop}</span>
+        <span class="shipname">{shipName}</span>
+      </div>
+      {#if theme === 'drake'}<Fan on={panel.controls.power?.on ?? false} />{/if}
+      <button type="button" class={['tab cut auto', auto]} role="switch" aria-checked={auto !== 'off'} onclick={tapAuto}>
+        <span>AUTO</span><span class="autoword">{auto.toUpperCase()}</span>
+      </button>
+    </div>
+    <nav aria-label="Pages">
+      {#each PAGES as item (item.id)}
+        <button
+          type="button"
+          class={["tab cut", { active: page === item.id && !setup, wanted: auto === 'hold' && pages.wanted === item.id }]}
+          aria-current={page === item.id && !setup ? 'page' : undefined}
+          onclick={() => ((pages = chosen(pages, item.id)), (setup = false))}>{item.title}</button
+        >
+      {/each}
+    </nav>
+    <div class="side right">
+      <div class={["status", { stacked }]}>
+        <div class={["chips", { short: shard !== null }]}>
+          <ConnChip {conn} compact={stacked} brief={shard !== null} />
+          <div class={["plain-chip", actionChip.tone]} role="status" aria-label={stacked ? actionChip.title : undefined}>
+            <span class="dot" aria-hidden="true"></span><span class="title">{shard === null ? actionChip.title : actionChip.short}</span>{#if !stacked}<span class="sub">{version}</span>{/if}
           </div>
         </div>
-        <div class="two ship">
-          <span class="small">{shipTop}</span>
-          <span class="shipname">{shipName}</span>
-        </div>
-        {#if theme === 'drake'}<Fan on={panel.controls.power?.on ?? false} />{/if}
-        <button type="button" class={['tab cut auto', auto]} role="switch" aria-checked={auto !== 'off'} onclick={tapAuto}>
-          <span>AUTO</span><span class="autoword">{auto.toUpperCase()}</span>
-        </button>
+        {#if shard !== null}<span class={["shard", { stale }]} aria-label="Shard {shard}">{shard}</span>{/if}
       </div>
-      <nav aria-label="Pages">
-        {#each PAGES as item (item.id)}
-          <button
-            type="button"
-            class={["tab cut", { active: page === item.id && !setup, wanted: auto === 'hold' && pages.wanted === item.id }]}
-            aria-current={page === item.id && !setup ? 'page' : undefined}
-            onclick={() => ((pages = chosen(pages, item.id)), (setup = false))}>{item.title}</button
-          >
-        {/each}
-      </nav>
-      <div class="side right">
-        <div class={["status", { stacked }]}>
-          <div class={["chips", { short: shard !== null }]}>
-            <ConnChip {conn} compact={stacked} brief={shard !== null} />
-            <div class={["plain-chip", actionChip.tone]} role="status" aria-label={stacked ? actionChip.title : undefined}>
-              <span class="dot" aria-hidden="true"></span><span class="title">{shard === null ? actionChip.title : actionChip.short}</span>{#if !stacked}<span class="sub">{version}</span>{/if}
-            </div>
-          </div>
-          {#if shard !== null}<span class={["shard", { stale }]} aria-label="Shard {shard}">{shard}</span>{/if}
-        </div>
-        {#if numbers.length > 0}<PerfBlock items={numbers} {stale} />{/if}
-        <button type="button" class={["tab cut", { active: setup }]} aria-pressed={setup} onclick={() => (setup = !setup)}>SETUP</button>
-        {#if !tablet}<QuitButton />{/if}
-      </div>
-    </header>
+      {#if numbers.length > 0}<PerfBlock items={numbers} {stale} />{/if}
+      <button type="button" class={["tab cut", { active: setup }]} aria-pressed={setup} onclick={() => (setup = !setup)}>SETUP</button>
+      {#if !tablet}<QuitButton />{/if}
+    </div>
+  </header>
 
-    <main class={{ stale: stale && !setup, foot: onFoot, settling: settling && !setup }}>
-      <Hyperspace quantum={panel.quantum} live={conn.state === 'live'} enabled={hyperspace} {theme} {scale} foot={onFoot} onamount={(amount) => (jump = amount)} />
-      {#if setup}
-        <SetupPage {link} {theme} {auto} {page} />
-      {:else if page === 'quantum'}
-        <QuantumPage {panel} {deck} />
-      {:else if page === 'landing'}
-        <LandingPage {panel} {deck} />
-      {:else if page === 'mining'}
-        <MiningPage {panel} {deck} />
-      {:else if page === 'salvage'}
-        <SalvagePage {panel} {deck} />
-      {:else if page === 'onfoot'}
-        <OnFootPage {panel} {deck} />
-      {:else}
-        <FlightPage {panel} {deck} />
-      {/if}
+  <main class={{ stale: stale && !setup, foot: onFoot, settling: settling && !setup }}>
+    <Hyperspace quantum={panel.quantum} live={conn.state === 'live'} enabled={hyperspace} {theme} {scale} foot={onFoot} centre={tablet ? [939, 350] : [onFoot ? 1016 : 974, 360]} onamount={(amount) => (jump = amount)} />
+    {#if setup}
+      {#if me}<TabletSetup {me} {link} {settings} {version} onchange={change} />
+      {:else}<SetupPage {link} {theme} {auto} {page} />{/if}
+    {:else if page === 'quantum'}
+      <QuantumPage {panel} {deck} />
+    {:else if page === 'landing'}
+      <LandingPage {panel} {deck} />
+    {:else if page === 'mining'}
+      <MiningPage {panel} {deck} />
+    {:else if page === 'salvage'}
+      <SalvagePage {panel} {deck} />
+    {:else if page === 'onfoot'}
+      <OnFootPage {panel} {deck} />
+    {:else}
+      <FlightPage {panel} {deck} />
+    {/if}
 
-      {#if !onFoot && !setup}
-      <div class="shields">
-        <Section title="SHIELDS">
-          {#snippet right()}
-            {#if panel.ship === null}<Chip text={DASH} tone="dim" />
-            {:else if !panel.shields.powered}<Chip text="OFF" tone="dim" />
-            {:else}<Chip text={shieldPct === null ? DASH : `${shieldPct} %`} />{/if}
-          {/snippet}
-          <div class="shieldbody">
-            <ShieldDiagram faces={panel.shields.faces} powered={panel.shields.powered} model={shipModel} size={tablet ? (variant === 'a' ? 236 : 220) : 190} />
-            <div class="faces">
-              {#each faces as face (face.name)}
-                <Stat label={face.name} value={face.value} size={32} tone={face.tone} />
-              {/each}
-              <div class="hull"><Bar label="HULL" pct={hullPct} tone={fuelTone(hullPct)} /></div>
-            </div>
-          </div>
-        </Section>
-      </div>
-      <div class="power">
-        <Section>
-          <div class="grid4">
-            {#each POWER_CONTROLS as item (item.key)}
-              <ControlTile {item} {deck} size="s" />
+    {#if !onFoot && !setup}
+    <div class="shields">
+      <Section title="SHIELDS">
+        {#snippet right()}
+          {#if panel.ship === null}<Chip text={DASH} tone="dim" />
+          {:else if !panel.shields.powered}<Chip text="OFF" tone="dim" />
+          {:else}<Chip text={shieldPct === null ? DASH : `${shieldPct} %`} />{/if}
+        {/snippet}
+        <div class="shieldbody">
+          <ShieldDiagram faces={panel.shields.faces} powered={panel.shields.powered} model={shipModel} size={tablet ? 220 : 190} />
+          <div class="faces">
+            {#each faces as face (face.name)}
+              <Stat label={face.name} value={face.value} size={32} tone={face.tone} />
             {/each}
+            <div class="hull"><Bar label="HULL" pct={hullPct} tone={fuelTone(hullPct)} /></div>
           </div>
-        </Section>
-      </div>
-      {/if}
-    </main>
+        </div>
+      </Section>
+    </div>
+    <div class="power">
+      <Section>
+        <div class="grid4">
+          {#each POWER_CONTROLS as item (item.key)}
+            <ControlTile {item} {deck} size="s" />
+          {/each}
+        </div>
+      </Section>
+    </div>
+    {/if}
+  </main>
 
-    {#if !onFoot}
-      <footer aria-label="Annunciators" class={{ stale }}>
-        {#each panel.lamps as lamp (lamp.code)}
-          <Lamp {lamp} />
-        {/each}
-      </footer>
-    {/if}
-    {/if}
-  </div>
-</div>
+  {#if !onFoot}
+    <footer aria-label="Annunciators" class={{ stale }}>
+      {#each panel.lamps as lamp (lamp.code)}
+        <Lamp {lamp} />
+      {/each}
+    </footer>
+  {/if}
+</Stage>
 
 <style>
-  .stage {
-    position: fixed;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    background: var(--bg);
-    user-select: none;
-    -webkit-user-select: none;
-    cursor: default;
-  }
-  .root {
-    flex: none;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    transform-origin: center;
-  }
-
   /* ---- top bar
      Three parts: brand and ship on the left, the page tabs in the centre, the chips and SETUP on
      the right. The two sides always have the same width, so the tabs stay centred and do not move
@@ -674,149 +641,5 @@
     padding: 12px;
     align-items: stretch;
     background: var(--bar, none);
-  }
-  /* ---- tablet: the top bar in two lines, the page in two columns */
-  .tablet header {
-    height: 124px;
-    grid-template-columns: 104px auto minmax(0, 1fr) auto;
-    grid-template-rows: 52px 52px;
-    gap: 6px 14px;
-    padding: 6px 12px;
-    align-content: center;
-  }
-  .tablet .side.left {
-    display: contents;
-  }
-  .tablet .brand {
-    grid-area: 1 / 1 / 2 / 3;
-  }
-  .tablet .ship {
-    grid-area: 1 / 3 / 2 / 4;
-    padding-left: 10px;
-  }
-  .tablet .side.right {
-    grid-area: 1 / 4 / 2 / 5;
-  }
-  .tablet .auto {
-    grid-area: 2 / 1 / 3 / 2;
-    width: auto;
-    margin: 0;
-    height: 52px;
-  }
-  .tablet nav {
-    grid-area: 2 / 2 / 3 / 5;
-    gap: 8px;
-  }
-  .tablet nav .tab {
-    flex: 1;
-    height: 52px;
-    justify-content: center;
-    font-size: 18px;
-  }
-  .tablet footer {
-    height: 84px;
-    padding: 12px;
-  }
-  .tablet main {
-    grid-template-columns: minmax(0, 1fr) 520px;
-    grid-template-rows: minmax(0, 1.35fr) 110px minmax(158px, 0.32fr);
-  }
-  .tablet main > :global(.zone-centre) {
-    grid-area: 1 / 1 / 2 / 2;
-  }
-  .tablet .shields,
-  .tablet main > :global(.zone-shields) {
-    grid-area: 1 / 2 / 2 / 3;
-  }
-  .tablet main > :global(.zone-left) {
-    grid-area: 2 / 1 / 4 / 2;
-  }
-  .tablet .power,
-  .tablet main > :global(.zone-power) {
-    grid-area: 2 / 2 / 3 / 3;
-  }
-  .tablet main > :global(.zone-third) {
-    grid-area: 3 / 2 / 4 / 3;
-  }
-  .tablet.a :global(.grid9) {
-    grid-template-columns: repeat(20, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-  }
-  .tablet.a :global(.grid9 > *) {
-    grid-column: span 4;
-  }
-  .tablet.a :global(.grid9 > :nth-child(n + 6)) {
-    grid-column: span 5;
-  }
-  .tablet.b main {
-    grid-template-columns: 500px minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) minmax(110px, 0.24fr) minmax(158px, 0.3fr);
-  }
-  .tablet.b main > :global(.zone-left) {
-    grid-area: 1 / 1 / 2 / 2;
-  }
-  .tablet.b .power,
-  .tablet.b main > :global(.zone-power) {
-    grid-area: 2 / 1 / 3 / 2;
-  }
-  .tablet.b main > :global(.zone-third) {
-    grid-area: 3 / 1 / 4 / 2;
-  }
-  .tablet.b main > :global(.zone-centre) {
-    grid-area: 1 / 2 / 2 / 3;
-  }
-  .tablet.b .shields,
-  .tablet.b main > :global(.zone-shields) {
-    grid-area: 2 / 2 / 4 / 3;
-  }
-  .tablet :global(.tile.m),
-  .tablet :global(.split) {
-    padding: 10px 12px;
-  }
-  .tablet :global(.tile.m .name),
-  .tablet :global(.split .name) {
-    font-size: 17px;
-    letter-spacing: 0.03em;
-  }
-  .tablet :global(.tile.m .top svg),
-  .tablet :global(.split .top svg) {
-    width: 28px;
-    height: 28px;
-  }
-  .tablet.a main {
-    grid-template-rows: minmax(0, 1.3fr) minmax(110px, 0.32fr) minmax(158px, 0.44fr);
-  }
-  .tablet :global(.instruments),
-  .tablet :global(.travel),
-  .tablet :global(.approach) {
-    gap: 8px;
-  }
-  .tablet :global(.travel .destname) {
-    font-size: 34px;
-  }
-  .tablet :global(.travel .bottom) {
-    height: 106px;
-  }
-  .tablet :global(.engage.l) {
-    padding: 10px 14px;
-  }
-  .tablet :global(.travel .pair .value) {
-    font-size: 72px !important;
-  }
-  .tablet :global(.half) {
-    height: 42px;
-    padding: 0 2px;
-    font-size: 21px;
-    letter-spacing: 0;
-  }
-  .tablet :global(.halves) {
-    gap: 6px;
-  }
-  .tablet :global(.engage.l .estate) {
-    font-size: 28px;
-  }
-  .tablet :global(.engage.l .top svg) {
-    width: 30px;
-    height: 30px;
   }
 </style>

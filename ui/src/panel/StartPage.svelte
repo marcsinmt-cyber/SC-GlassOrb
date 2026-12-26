@@ -1,19 +1,23 @@
 <script lang="ts">
-  // The first page on a tablet after the QR code was scanned. One tap starts the panel: browsers
-  // allow sound and keeping the screen on only after a touch.
+  // The first page on a paired tablet. One tap starts the panel: browsers keep the screen on only
+  // after a touch.
+  import { fromHomeScreen } from '../lib/awake';
+  import type { Me } from '../lib/hub';
   import Mark from '../lib/Mark.svelte';
 
-  let { name, controls, onstart }: { name: string; controls: boolean; onstart: () => void } = $props();
+  let { me, onstart }: { me: Me; onstart: () => void } = $props();
 </script>
 
 <div class="welcome">
   <Mark />
   <h1>SC GLASSORB</h1>
-  <p class="state"><span class="dot" aria-hidden="true"></span>PAIRED AS {name.toUpperCase()} · {controls ? 'CONTROLS ON' : 'DISPLAY ONLY'}</p>
+  <p class="state"><span class="dot" aria-hidden="true"></span>PAIRED AS {me.name.toUpperCase()} · {me.controls ? 'CONTROLS ON' : 'DISPLAY ONLY'}</p>
   <button type="button" class="cut" onclick={onstart}>START</button>
   <div class="tips">
-    <div><b>FULL SCREEN</b>Share › Add to Home Screen, then open it from there.</div>
-    <div><b>SCREEN STAYS ON</b>Settings › Display &amp; Brightness › Auto-Lock › Never.</div>
+    {#if !fromHomeScreen()}
+      <div><b>IPAD: FULL SCREEN</b>Share › Add to Home Screen, then open it from there. It may ask for a code once more.</div>
+    {/if}
+    <div><b>SCREEN GOES DARK?</b>On the iPad: Settings › Display &amp; Brightness › Auto-Lock › Never.</div>
   </div>
   <p class="legal">Unofficial fan-made tool. Not endorsed by or affiliated with Cloud Imperium or Roberts Space Industries.</p>
 </div>
@@ -64,16 +68,23 @@
     font-weight: 700;
     letter-spacing: 0.12em;
     appearance: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:active {
+    filter: brightness(1.2);
   }
   .tips {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 420px));
+    display: flex;
+    justify-content: center;
     gap: 18px;
     font-size: 20px;
     line-height: 1.35;
     color: var(--dim);
   }
   .tips > div {
+    box-sizing: border-box;
+    width: 440px;
     border: 1px solid var(--line);
     background: var(--panel);
     padding: 16px 20px;

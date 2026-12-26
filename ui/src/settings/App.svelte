@@ -4,17 +4,19 @@
   import { onMount } from 'svelte';
   import whatsNew from '../../../WHATS_NEW.md?raw';
   import { SITUATIONS } from '../lib/autoPage';
+  import { IDLE } from '../lib/idle';
   import Mark from '../lib/Mark.svelte';
   import QrCode from '../lib/QrCode.svelte';
   import {
-    DEFAULT_SETTINGS, IDLE, applySettings, clearPassphrase, getInfo, getTablets, pastePassphrase,
+    DEFAULT_SETTINGS, NO_TABLETS, applySettings, clearPassphrase, getInfo, pastePassphrase,
     pickRecording, quitApp, reconnect, setPanelVisible, setPassphrase, watchSettings, watchState,
   } from '../lib/backend';
   import { minutes, versionLabel } from '../lib/format';
   import { modelFor } from '../lib/shipModels';
+  import { clock, spaced, TabletsModel } from '../lib/tablets.svelte';
   import { toggled, TOP_ITEMS } from '../lib/topBar';
   import { shipTheme, themeLabel, THEMES } from '../lib/theme';
-  import type { AppInfo, Conn, LinkState, Settings, Tablets } from '../lib/types';
+  import type { AppInfo, Conn, LinkState, Settings } from '../lib/types';
 
   let settings: Settings = $state({ ...DEFAULT_SETTINGS });
   let info: AppInfo | null = $state(null);
@@ -22,7 +24,8 @@
   let error = $state('');
   let typed = $state('');
   let showNews = $state(false);
-  let tablets = $state<Tablets | null>(null);
+  const tablets = new TabletsModel();
+  let { on, address, moreAddresses, error: blocked, offer, devices } = $derived(tablets.view ?? NO_TABLETS);
 
   let conn = $derived(link.conn);
   let simulator = $derived(settings.source !== 'game');
@@ -92,7 +95,7 @@
     });
 
   onMount(() => {
-    getTablets().then((t) => (tablets = t));
+    const stopTablets = tablets.watch();
     let stop = () => {};
     let stopSettings = () => {};
     watchSettings((s) => {
@@ -103,6 +106,7 @@
     return () => {
       stop();
       stopSettings();
+      stopTablets();
     };
   });
 </script>
@@ -163,34 +167,50 @@
       {/if}
     </section>
 
-    {#if tablets}
+    {#if tablets.view}
       <section>
         <div class="head">
           <h2>TABLETS</h2><span class="rule"></span>
-          <span class="chip {tablets.on ? 'ok' : 'dim'}">{tablets.on ? tablets.address : 'OFF'}</span>
+          <span class="chip {!on ? 'dim' : address ? 'ok' : 'warn'}">{!on ? 'OFF' : (address ?? 'NO NETWORK')}</span>
         </div>
-        <div class="pairing">
-          {#if tablets.offer}<div class="qr"><QrCode path={tablets.offer.path} size={tablets.offer.size} label="QR code to pair a tablet" /></div>{/if}
-          <div class="how">
-            <label class="choice">
-              <input type="checkbox" checked={tablets.on} />
-              <span class="main">Allow tablets</span><span class="sub">home network only</span>
-            </label>
-            {#if tablets.offer}
+        <div class="row">
+          <label class="choice">
+            <input type="checkbox" checked={on} onchange={(e) => tablets.setOn(e.currentTarget.checked)} />
+            <span class="main">Allow iPads and Android tablets</span><span class="sub">home network only</span>
+          </label>
+        </div>
+        {#if on && offer}
+          <div class="pairing">
+            <div class="qr"><QrCode path={offer.path} size={offer.size} label="QR code to pair a tablet" /></div>
+            <div class="how">
               <p class="note">
-                Scan the code with the camera of the iPad or Android tablet and open the link. No camera? Open
-                <span class="mono">{tablets.address}</span> and type <span class="mono">{tablets.offer.code}</span>.
+                Scan the code with the camera of the tablet and open the link. The tablet must be in the same
+                network as this PC. No camera? Open <span class="mono">{address}</span> in its browser and type
+                <span class="mono">{spaced(offer.code)}</span>.
               </p>
-              <span class="sub">Valid for {Math.floor(tablets.offer.secondsLeft / 60)}:{String(tablets.offer.secondsLeft % 60).padStart(2, '0')}</span>
-            {/if}
+              <span class="sub">Valid for {clock(offer.secondsLeft)}, for one tablet</span>
+              {#if moreAddresses}<button type="button" onclick={tablets.nextAddress} title="This PC has several network addresses">OTHER ADDRESS</button>{/if}
+            </div>
           </div>
-        </div>
-        {#each tablets.devices as device (device.id)}
+        {:else if on && address}
+          <div class="row"><button type="button" onclick={tablets.newCode}>ADD A TABLET</button></div>
+        {/if}
+        {#if tablets.problem || blocked}<p class="note crit">{tablets.problem || blocked}</p>
+        {:else if on}
+          <p class="note">
+            If Windows asks, allow SC GlassOrb in private networks. If a tablet does not find this PC, allow it under
+            Windows Security › Firewall › Allow an app.
+          </p>
+        {/if}
+        {#each devices as device (device.id)}
           <div class="row device">
             <span class={['dot', { on: device.connected }]} aria-hidden="true"></span>
             <span class="main">{device.name}</span><span class="sub grow">{device.connected ? 'connected' : 'not connected'}</span>
-            <label class="choice"><input type="checkbox" checked={device.controls} /><span class="main">Controls</span></label>
-            <button type="button">REMOVE</button>
+            <label class="choice" title="Off: the tablet only displays">
+              <input type="checkbox" checked={device.controls} onchange={(e) => tablets.setControls(device.id, e.currentTarget.checked)} />
+              <span class="main">Controls</span>
+            </label>
+            <button type="button" onclick={() => tablets.remove(device.id)}>REMOVE</button>
           </div>
         {/each}
       </section>
@@ -288,7 +308,7 @@
         </div>
       </div>
       <label class="choice">
-        <input type="checkbox" checked={info?.panelVisible ?? true} onchange={(e) => run(() => setPanelVisible(e.currentTarget.checked))} />
+        <input type="checkbox" checked={settings.showPanel} onchange={(e) => run(() => setPanelVisible(e.currentTarget.checked))} />
         <span class="main">Show the panel on this PC</span><span class="sub">off: tablets only</span>
       </label>
     </section>
@@ -557,6 +577,7 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+    align-items: flex-start;
   }
   .device {
     align-items: center;

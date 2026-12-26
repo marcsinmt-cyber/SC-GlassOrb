@@ -1,0 +1,139 @@
+/* The panel on a tablet (panel/Tablet.svelte): the top bar in two lines, the page in two columns with
+   the controls under the left hand (docs/concept/tablet.md). `.root` outweighs the rules of the parts. */
+.root.tablet header {
+  height: 124px;
+  grid-template-columns: 104px auto minmax(0, 1fr) auto;
+  grid-template-rows: 52px 52px;
+  gap: 6px 14px;
+  padding: 6px 12px;
+  align-content: center;
+}
+.root.tablet .side.left {
+  display: contents;
+}
+.root.tablet .brand {
+  grid-area: 1 / 1 / 2 / 3;
+}
+.root.tablet .ship {
+  grid-area: 1 / 3 / 2 / 4;
+  padding-left: 10px;
+}
+.root.tablet .side.right {
+  grid-area: 1 / 4 / 2 / 5;
+}
+.root.tablet .auto {
+  grid-area: 2 / 1 / 3 / 2;
+  width: auto;
+  margin: 0;
+  height: 52px;
+}
+.root.tablet nav {
+  grid-area: 2 / 2 / 3 / 5;
+  gap: 8px;
+}
+.root.tablet nav .tab {
+  flex: 1;
+  height: 52px;
+  justify-content: center;
+  font-size: 18px;
+}
+.root.tablet footer {
+  height: 84px;
+  padding: 12px;
+}
+.root.tablet main,
+.root.tablet main.foot {
+  grid-template-columns: 500px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(110px, 0.24fr) minmax(158px, 0.3fr);
+}
+.root.tablet main > .zone-centre {
+  grid-area: 1 / 2 / 2 / 3;
+}
+.root.tablet .shields,
+.root.tablet main > .zone-shields {
+  grid-area: 2 / 2 / 4 / 3;
+}
+.root.tablet main > .zone-left {
+  grid-area: 1 / 1 / 2 / 2;
+}
+.root.tablet .power,
+.root.tablet main > .zone-power {
+  grid-area: 2 / 1 / 3 / 2;
+}
+.root.tablet main > .zone-third {
+  grid-area: 3 / 1 / 4 / 2;
+}
+.root.tablet .tile.m,
+.root.tablet .split {
+  padding: 10px 12px;
+}
+.root.tablet .tile.m .name,
+.root.tablet .split .name {
+  font-size: 17px;
+  letter-spacing: 0;
+}
+.root.tablet .tile.m .top svg,
+.root.tablet .split .top svg {
+  width: 25px;
+  height: 25px;
+}
+.root.tablet .instruments,
+.root.tablet .travel,
+.root.tablet .approach {
+  gap: 4px;
+}
+.root.tablet .row1 > :is(.gv, .side) {
+  gap: 6px;
+}
+.root.tablet .row1:not(.fast) > .speed .big,
+.root.tablet .approach .row1 > .bignum:first-child .value {
+  font-size: 108px !important;
+}
+.root.tablet .lines .line {
+  gap: 0;
+}
+.root.tablet .lines .value {
+  line-height: 1.05;
+}
+.root.tablet .travel .destname {
+  font-size: 34px;
+}
+.root.tablet .travel .bottom {
+  height: 106px;
+}
+.root.tablet .engage.l {
+  padding: 10px 14px;
+}
+.root.tablet .travel .pair .value {
+  font-size: 72px !important;
+}
+.root.tablet .half {
+  height: 42px;
+  padding: 0 2px;
+  font-size: 21px;
+  letter-spacing: 0;
+}
+.root.tablet .halves {
+  gap: 6px;
+}
+.root.tablet .engage.l .estate {
+  font-size: 28px;
+}
+.root.tablet .engage.l .top svg {
+  width: 30px;
+  height: 30px;
+}
+
+/* Drake: the picture tube is lower than on the PC, and the jump shows on it. */
+:root[data-theme='drake'] .root.tablet .zone-centre > section {
+  padding: 23px 34px 24px;
+}
+:root[data-theme='drake'] .root.tablet main {
+  position: relative;
+}
+:root[data-theme='drake'] .root.tablet.jumping main > canvas {
+  grid-area: 1 / 2 / 2 / 3;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}

@@ -15,6 +15,8 @@ The first version: live data from Star Citizen on a touch panel, and cockpit con
 - The shield ring shows a top view of your ship for 15 RSI, 17 Anvil and 15 Drake ships.
 - Anvil and Drake ships get their own look. SETUP › THEME: automatic by ship, or choose one.
 - SETUP opens the settings right on the panel, no mouse or keyboard needed.
+- The panel on an iPad or Android tablet: SETUP › TABLETS, scan the QR code, tap START. No
+  touchscreen on the PC needed.
 - One tap on a control sends one action to the game; the tile then shows what the game
   reports. Switch this off under "Actions" to make the panel display only.
 - JETTISON CARGO needs a 2-second hold, so it cannot be sent by accident.

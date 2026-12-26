@@ -296,7 +296,7 @@ impl Tablets {
                 registry.tablet(&id)
             };
             let Some(tablet) = tablet else {
-                let _ = out.send(Ok(Event::default().event("removed").data(""))).await;
+                let _ = out.send(Ok(signal("removed"))).await;
                 return;
             };
             let now = serde_json::json!({
@@ -324,13 +324,18 @@ impl Tablets {
                 Ok(()) = states.changed() => state = states.borrow_and_update().clone(),
                 Ok(()) = changes.changed() => {}
                 _ = ping.tick() => {
-                    if out.send(Ok(Event::default().event("ping").data(""))).await.is_err() {
+                    if out.send(Ok(signal("ping"))).await.is_err() {
                         return;
                     }
                 }
             }
         }
     }
+}
+
+/// An event that only says something by its name. Browsers drop events without any data.
+fn signal(name: &str) -> Event {
+    Event::default().event(name).data("-")
 }
 
 /// Counts the open stream of a tablet as long as it exists.

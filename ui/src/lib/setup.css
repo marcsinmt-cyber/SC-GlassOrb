@@ -1,0 +1,136 @@
+/* The keys and small texts of the SETUP pages (on the PC, and a tablet's own), for the finger. */
+.setup {
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  display: grid !important;
+  gap: 12px;
+}
+.setup .group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.setup .cols {
+  display: grid;
+  gap: 8px;
+}
+.setup .two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.setup .key {
+  --c: 8px;
+  position: relative;
+  height: 64px;
+  margin: 0;
+  padding: 0 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  color: var(--txt);
+  text-align: left;
+  appearance: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.setup .key:enabled:active {
+  filter: brightness(1.35);
+}
+.setup .key:focus-visible {
+  outline: none;
+}
+.setup .key:disabled {
+  --bs: dashed;
+  --bg-fill: transparent;
+  color: var(--dim);
+  cursor: default;
+}
+.setup .key.active {
+  --bc: var(--acc);
+  --bg-fill: var(--acc);
+  color: var(--acc-txt);
+}
+.setup .key.open {
+  --bc: var(--acc);
+}
+.setup .key.hold:enabled {
+  --bc: var(--crit);
+}
+.setup .key.hold:enabled .sub {
+  color: var(--crit);
+}
+.setup .fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--crit);
+  opacity: 0.28;
+  pointer-events: none;
+}
+.setup .key.wide {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.setup .key.mid {
+  align-items: center;
+}
+.setup .word {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.setup .wide .word {
+  flex: 1;
+  min-width: 0;
+}
+.setup .sub {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.setup .active .sub {
+  color: inherit;
+}
+.setup .onoff {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--dim);
+}
+.setup .onoff.on {
+  color: var(--acc);
+}
+.setup .led {
+  width: 8px;
+  height: 36px;
+  background: var(--led-off);
+}
+/* Half a row: ON / OFF stands in the second line, the light bar at the right edge. */
+.setup .led-right .led {
+  position: absolute;
+  right: 14px;
+  top: 13px;
+}
+.setup .led.on {
+  background: var(--acc);
+}
+.setup .note {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--dim);
+}
+.setup .crit {
+  color: var(--crit);
+}

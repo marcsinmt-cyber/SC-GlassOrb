@@ -5,7 +5,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { SITUATIONS } from '../lib/autoPage';
   import {
-    DEFAULT_SETTINGS, applySettings, clearPassphrase, getInfo, getTablets, openSettings, pastePassphrase, pickRecording,
+    DEFAULT_SETTINGS, applySettings, clearPassphrase, getInfo, openSettings, pastePassphrase, pickRecording,
     reconnect, watchSettings,
   } from '../lib/backend';
   import Chip from '../lib/Chip.svelte';
@@ -15,8 +15,9 @@
   import Section from '../lib/Section.svelte';
   import { modelFor } from '../lib/shipModels';
   import { toggled, TOP_ITEMS, topValue } from '../lib/topBar';
+  import { TabletsModel } from '../lib/tablets.svelte';
   import { shipTheme, themeLabel, THEMES } from '../lib/theme';
-  import type { AppInfo, LinkState, Settings, Tablets, ThemeName } from '../lib/types';
+  import type { AppInfo, LinkState, Settings, ThemeName } from '../lib/types';
   import { HOLD_TO_CONFIRM_MS, PAGES, type PageId } from './deck';
   import TabletsPanel from './TabletsPanel.svelte';
 
@@ -36,8 +37,7 @@
 
   let settings: Settings = $state({ ...DEFAULT_SETTINGS });
   let info = $state<AppInfo | null>(null);
-  let tablets = $state<Tablets | null>(null);
-  let online = $derived(tablets?.devices.filter(({ connected }) => connected).length ?? 0);
+  const tablets = new TabletsModel();
   let error = $state('');
   /** The digits typed on the number pad; null: the pad is closed. */
   let pad = $state<string | null>(null);
@@ -130,12 +130,15 @@
 
   onMount(() => {
     let stop = () => {};
-    getTablets().then((t) => (tablets = t));
+    const stopTablets = tablets.watch();
     watchSettings((s) => {
       settings = s;
       getInfo().then((i) => (info = i));
     }).then((s) => (stop = s));
-    return () => stop();
+    return () => {
+      stop();
+      stopTablets();
+    };
   });
 </script>
 
@@ -196,7 +199,7 @@
       </div>
     </Section>
   </div>
-  {:else if picking === 'tablets' && tablets}
+  {:else if picking === 'tablets'}
   <div class="picker">
     <TabletsPanel {tablets} onclose={() => (picking = null)} />
   </div>
@@ -384,7 +387,7 @@
       </p>
     </Section>
     <Section title="TABLETS">
-      {#snippet right()}<Chip text={!tablets?.on ? 'OFF' : `${online} CONNECTED`} tone={online ? 'ok' : 'dim'} />{/snippet}
+      {#snippet right()}<Chip text={!tablets.view?.on ? 'OFF' : `${tablets.online} CONNECTED`} tone={tablets.online ? 'ok' : 'dim'} />{/snippet}
       <button type="button" class={['key cut wide', { open: picking === 'tablets' }]} aria-expanded={picking === 'tablets'} onclick={() => (picking = picking === 'tablets' ? null : 'tablets')}>
         <span class="word">IPAD, ANDROID</span><span class="sub">QR CODE</span>
       </button>
@@ -406,11 +409,7 @@
 
 <style>
   .setup {
-    grid-column: 1 / -1;
-    grid-row: 1 / -1;
-    display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
   }
   .stack {
     display: grid;
@@ -482,19 +481,6 @@
     align-items: center;
     gap: 14px;
   }
-  .group {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
-  }
-  .cols {
-    display: grid;
-    gap: 8px;
-  }
-  .two {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   /* More than three screens: the list scrolls with the finger. */
   .screens {
     max-height: 136px;
@@ -502,118 +488,10 @@
     touch-action: pan-y;
     scrollbar-width: none;
   }
-  .key {
-    --c: 8px;
-    position: relative;
-    height: 64px;
-    margin: 0;
-    padding: 0 14px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 2px;
-    min-width: 0;
-    color: var(--txt);
-    text-align: left;
-    appearance: none;
-    cursor: pointer;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .key:enabled:active {
-    filter: brightness(1.35);
-  }
-  .key:focus-visible {
-    outline: none;
-  }
-  .key:disabled {
-    --bs: dashed;
-    --bg-fill: transparent;
-    color: var(--dim);
-    cursor: default;
-  }
-  .key.active {
-    --bc: var(--acc);
-    --bg-fill: var(--acc);
-    color: var(--acc-txt);
-  }
-  .key.open {
-    --bc: var(--acc);
-  }
-  .key.hold:enabled {
-    --bc: var(--crit);
-  }
-  .key.hold:enabled .sub {
-    color: var(--crit);
-  }
-  .fill {
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    background: var(--crit);
-    opacity: 0.28;
-    pointer-events: none;
-  }
-  .key.wide {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .key.mid {
-    align-items: center;
-  }
-  .word {
-    font-size: 19px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    white-space: nowrap;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .wide .word {
-    flex: 1;
-    min-width: 0;
-  }
   .file {
     letter-spacing: 0;
     font-size: 17px;
   }
-  .sub {
-    font-size: 16px;
-    font-weight: 500;
-    color: var(--dim);
-    white-space: nowrap;
-  }
-  .active .sub {
-    color: inherit;
-  }
-  .onoff {
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--dim);
-  }
-  .onoff.on {
-    color: var(--acc);
-  }
-  .led {
-    width: 8px;
-    height: 36px;
-    background: var(--led-off);
-  }
-  /* Half a row: ON / OFF stands in the second line, the light bar at the right edge. */
-  .led-right .led {
-    position: absolute;
-    right: 14px;
-    top: 13px;
-  }
-  .led.on {
-    background: var(--acc);
-  }
-  .note,
   .status {
     margin: 0;
     font-size: 16px;
@@ -646,7 +524,6 @@
   .status.warn {
     color: var(--warn);
   }
-  .crit,
   .status.crit {
     color: var(--crit);
   }

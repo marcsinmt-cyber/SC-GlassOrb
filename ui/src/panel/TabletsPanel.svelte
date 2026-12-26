@@ -1,61 +1,101 @@
 <script lang="ts">
   // SETUP › TABLETS: switches the connection for the home network on, shows the QR code that pairs
-  // one tablet, and lists the paired ones. Preview: the keys do nothing until the hub's part exists.
+  // one tablet, and lists the paired ones. The code is open only while this page shows it.
+  import { onDestroy, onMount } from 'svelte';
   import Chip from '../lib/Chip.svelte';
+  import { Hold } from '../lib/hold.svelte';
   import QrCode from '../lib/QrCode.svelte';
   import Section from '../lib/Section.svelte';
-  import type { Tablets } from '../lib/types';
+  import { clock, spaced, type TabletsModel } from '../lib/tablets.svelte';
+  import { HOLD_TO_CONFIRM_MS } from './deck';
 
-  let { tablets, onclose }: { tablets: Tablets; onclose: () => void } = $props();
+  let { tablets, onclose }: { tablets: TabletsModel; onclose: () => void } = $props();
 
-  let offer = $derived(tablets.offer);
-  let code = $derived(offer ? `${offer.code.slice(0, 3)} ${offer.code.slice(3)}` : '');
-  const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  let view = $derived(tablets.view);
+  let offer = $derived(view?.offer ?? null);
+  let problem = $derived(tablets.problem || view?.error);
+
+  // A tablet that is removed has to be paired again, so it takes a hold like the other final actions.
+  let removing = $state<string | null>(null);
+  const hold = new Hold(HOLD_TO_CONFIRM_MS, () => removing !== null && void tablets.remove(removing));
+  onMount(() => {
+    if (view?.on && !view.offer) void tablets.newCode();
+  });
+  onDestroy(() => {
+    hold.cancel();
+    void tablets.endCode();
+  });
 </script>
 
+{#if view}
 <Section title="TABLETS">
-  {#snippet right()}<Chip text={tablets.address ?? 'OFF'} tone={tablets.on ? 'ok' : 'dim'} />{/snippet}
+  {#snippet right()}<Chip text={!view.on ? 'OFF' : (view.address ?? 'NO NETWORK')} tone={!view.on ? 'dim' : view.address ? 'ok' : 'warn'} />{/snippet}
   <div class="body">
     <div class="pair">
       {#if offer}
         <div class="qr"><QrCode path={offer.path} size={offer.size} label="QR code to pair a tablet" /></div>
-        <div class="time"><span class="label">VALID FOR</span><span class="num big">{clock(offer.secondsLeft)}</span></div>
+        <div class="time"><span class="label">ONE TABLET, VALID FOR</span><span class="num big">{clock(offer.secondsLeft)}</span></div>
+      {:else}
+        <button type="button" class="key cut mid empty" disabled={!view.on || !view.address} onclick={tablets.newCode}>
+          <span class="word">{view.on ? 'NEW QR CODE' : 'QR CODE'}</span><span class="sub">{view.on ? 'adds a tablet' : 'connection is off'}</span>
+        </button>
       {/if}
     </div>
     <div class="side">
-      <button type="button" class="key cut" role="switch" aria-checked={tablets.on}>
+      <button type="button" class="key cut wide" role="switch" aria-checked={view.on} onclick={() => tablets.setOn(!view.on)}>
         <span class="text"><span class="word">TABLET CONNECTION</span><span class="sub">home network only, no internet</span></span>
-        <span class={['onoff', { on: tablets.on }]}>{tablets.on ? 'ON' : 'OFF'}</span>
-        <span class={['led', { on: tablets.on }]} aria-hidden="true"></span>
+        <span class={['onoff', { on: view.on }]}>{view.on ? 'ON' : 'OFF'}</span>
+        <span class={['led', { on: view.on }]} aria-hidden="true"></span>
       </button>
-      <ol class="steps">
-        <li>Tablet in the same Wi-Fi as this PC.</li>
-        <li>Point its camera at the code and open the link.</li>
-        <li>No camera? Open <b class="num">{tablets.address}</b> and type <b class="num">{code}</b></li>
-      </ol>
-      <div class="devices">
+      {#if problem}<p class="note crit" role="alert">{problem}</p>
+      {:else if offer}
+        <ol class="steps">
+          <li>Tablet in the same Wi-Fi as this PC.</li>
+          <li>Point its camera at the code and open the link.</li>
+          <li>No camera? Open <b class="num">{view.address}</b> and type <b class="num">{spaced(offer.code)}</b></li>
+        </ol>
+      {:else if !view.on}
+        <p class="note">Shows this panel on an iPad or Android tablet. Windows may ask once whether SC GlassOrb may use the network: allow it, before the flight, because the question takes the focus from the game.</p>
+      {/if}
+      {#if view.devices.length > 0}
         <span class="label">PAIRED</span>
-        {#each tablets.devices as device (device.id)}
-          <div class="device">
-            <span class={['dot', { on: device.connected }]} aria-hidden="true"></span>
-            <span class="text">
-              <span class="word">{device.name}</span>
-              <span class="sub">{device.connected ? 'connected' : 'not connected'}</span>
-            </span>
-            <button type="button" class={['key cut small', { active: device.controls }]} role="switch" aria-checked={device.controls}>
-              <span class="word">{device.controls ? 'CONTROLS' : 'DISPLAY ONLY'}</span>
-            </button>
-            <button type="button" class="key cut small hold"><span class="word">REMOVE</span><span class="sub">HOLD 2 s</span></button>
-          </div>
-        {/each}
-      </div>
+        <div class="devices">
+          {#each view.devices as device (device.id)}
+            <div class="device">
+              <span class={['dot', { on: device.connected }]} aria-hidden="true"></span>
+              <span class="text">
+                <span class="word">{device.name}</span>
+                <span class="sub">{device.connected ? 'connected' : 'not connected'}</span>
+              </span>
+              <button type="button" class={['key cut small', { on: device.controls }]} role="switch" aria-checked={device.controls} aria-label="{device.name} may send actions" onclick={() => tablets.setControls(device.id, !device.controls)}>
+                <span class="word">{device.controls ? 'CONTROLS' : 'DISPLAY ONLY'}</span>
+              </button>
+              <button
+                type="button"
+                class="key cut small hold"
+                onpointerdown={(event) => ((removing = device.id), hold.start(event))}
+                onpointerup={hold.cancel}
+                onpointercancel={hold.cancel}
+                onlostpointercapture={hold.cancel}
+              >
+                {#if hold.progress > 0 && removing === device.id}<span class="fill" aria-hidden="true" style:width="{hold.progress * 100}%"></span>{/if}
+                <span class="word">REMOVE</span><span class="sub">HOLD {HOLD_TO_CONFIRM_MS / 1000} s</span>
+              </button>
+            </div>
+          {/each}
+        </div>
+      {/if}
     </div>
   </div>
   <div class="foot">
-    <p class="note">The passphrase stays on this PC. Every tablet has its own key, REMOVE ends it at once.</p>
-    <button type="button" class="key cut done" onclick={onclose}><span class="word">DONE</span></button>
+    {#if view.moreAddresses && view.on}
+      <button type="button" class="key cut mid done" onclick={tablets.nextAddress}><span class="word">OTHER ADDRESS</span></button>
+    {/if}
+    <p class="note">{view.on ? 'The tablet does not find this PC? Allow SC GlassOrb in Windows Security › Firewall › Allow an app.' : 'The passphrase stays on this PC. Every tablet has its own key, REMOVE ends it at once.'}</p>
+    <button type="button" class="key cut mid done" onclick={onclose}><span class="word">DONE</span></button>
   </div>
 </Section>
+{/if}
 
 <style>
   .body {
@@ -81,6 +121,7 @@
     line-height: 1;
   }
   .side {
+    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -96,10 +137,16 @@
     color: var(--acc);
     white-space: nowrap;
   }
+  /* More than three tablets scroll with the finger. */
   .devices {
+    flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
+    overflow-y: auto;
+    touch-action: pan-y;
+    scrollbar-width: none;
   }
   .device {
     display: flex;
@@ -123,83 +170,34 @@
     flex-direction: column;
     gap: 2px;
   }
-  .key {
-    --c: 8px;
-    height: 64px;
-    margin: 0;
-    padding: 0 14px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: var(--txt);
-    text-align: left;
-    appearance: none;
-    touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-  }
   .small {
     width: 158px;
     flex: none;
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
   }
-  .active {
+  .small.on {
     --bc: var(--acc);
     --bg-fill: var(--raised-on);
   }
-  .hold {
-    --bc: var(--crit);
+  .small.hold {
     width: 124px;
-  }
-  .hold .sub {
-    color: var(--crit);
-  }
-  .word {
-    font-size: 19px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    white-space: nowrap;
   }
   .small .word {
     font-size: 17px;
     letter-spacing: 0.03em;
   }
-  .sub {
-    font-size: 16px;
-    font-weight: 500;
-    color: var(--dim);
-    white-space: nowrap;
-  }
-  .onoff {
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--dim);
-  }
-  .onoff.on {
-    color: var(--acc);
-  }
-  .led {
-    width: 8px;
-    height: 36px;
-    background: var(--led-off);
-  }
-  .led.on {
-    background: var(--acc);
-  }
   .foot {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 214px;
+    display: flex;
     align-items: center;
     gap: 14px;
   }
-  .done {
-    justify-content: center;
+  .foot .note {
+    flex: 1;
   }
-  .note {
-    margin: 0;
-    font-size: 16px;
-    line-height: 1.3;
-    color: var(--dim);
+  .done {
+    width: 200px;
+    flex: none;
+  }
+  .empty {
+    height: 330px;
   }
 </style>

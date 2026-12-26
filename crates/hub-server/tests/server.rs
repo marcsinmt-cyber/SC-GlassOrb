@@ -247,7 +247,7 @@ async fn a_removed_tablet_is_disconnected_at_once() {
 
     let id = setup.tablets.view().devices[0].id.clone();
     setup.tablets.remove(&id).unwrap();
-    read_until(&mut stream, "event: removed").await;
+    read_until(&mut stream, "event: removed\ndata: ").await;
     assert!(setup.ask("GET", "/api/stream", &cookie, "").await.starts_with("HTTP/1.1 401"));
     assert!(setup.ask("POST", "/api/tap", &cookie, r#"{"control":"gear"}"#).await.starts_with("HTTP/1.1 401"));
     setup.end().await;
@@ -259,6 +259,8 @@ async fn the_state_follows_and_switching_off_ends_everything() {
     let cookie = setup.pair().await;
     let mut stream = setup.stream(&cookie).await;
     read_until(&mut stream, "event: state").await;
+    // Without any news the tablet still hears from the PC. Browsers drop events without data.
+    read_until(&mut stream, "event: ping\ndata: ").await;
     let mut state = setup.host.link().state();
     state.conn.detail = "a new state".to_owned();
     setup.tablets.publish(&state);

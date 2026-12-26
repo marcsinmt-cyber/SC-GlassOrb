@@ -18,6 +18,9 @@
         return { dot: 'warn', title: 'STALE', sub: `${conn.silentSecs ?? 0} s` };
       case 'offline':
         return { dot: 'crit', title: 'OFFLINE', sub: 'retrying' };
+      case 'lost':
+        // On a tablet: the app on the PC is away, whatever the game does.
+        return { dot: 'crit', title: 'PC NOT FOUND', sub: 'retrying' };
       case 'rejected':
         return { dot: 'crit', title: 'BAD PASSPHRASE', sub: '' };
       case 'connecting':

@@ -79,7 +79,7 @@ Martin decides. Each item has a recommendation. D1–D4 are decided as recommend
  │  │                       situation,      suggestion – no       │    │
  │  │                       theme)          access to actions)    │    │
  │  │  Action gateway ◄── only requests that come from a touch    │    │
- │  │  Device server: HTTP + WebSocket, pairing, device tokens    │    │
+ │  │  Device server: HTTP, event stream, pairing, device tokens │    │
  │  │  Config store · capture/replay · local log                  │    │
  │  └───────┬─────────────────────────────────────┬───────────────┘    │
  │          │ localhost                           │ home network       │
@@ -107,7 +107,7 @@ One UI codebase runs in three places: in the hub's own windows on the PC touchsc
 | **State store** | Keeps the last value of every field (sub-frames are only present while they apply, some data is sent only on change). Derives the situation (pilot, gunner, on foot, mining, salvage, scanning, quantum travel), the ship manufacturer for the theme, and connection health: connected / stale (no frame for some seconds) / offline / passphrase rejected. |
 | **Alert engine** | Evaluates the player's rules against the state (thresholds, annunciators, events). Output is limited to display changes, sound, vibration and a suggested action button. It has **no code path** to the action gateway. |
 | **Action gateway** | The only place that calls `TriggerGameAction`. Accepts a request only if it carries a touch origin from a paired UI session. Checks the action against the live action list, respects the 200 ms rule per action and the 10 s hold limit, returns the game's status (`OK`, `RATE_LIMITED`, `FILTERED`, `MAP_INACTIVE` …) to the UI. Writes each action with time and device to a local log. |
-| **Device server** | HTTP server for the UI files and a WebSocket per device: state down, action requests up. Off by default; the player turns it on, chooses the network interface and pairs devices (section 5). |
+| **Device server** | HTTP server for the UI files, one event stream per device for the state, and one request per action (built 2026-12-26 without the WebSocket planned here first, reasons in `tablet.md`). Off by default; the player turns it on, chooses the network interface and pairs devices (section 5). |
 | **Config store** | Layouts, profiles, alert rules and paired devices as files under `%APPDATA%`. The game passphrase goes into the Windows Credential Manager, never into a clear-text file or log. |
 | **Capture / replay** | Records sessions to capture files and replays them through the SDK mock server (section 8). |
 

@@ -1,6 +1,7 @@
 // The state the Rust core sends (crates/hub-core: link.rs and panel.rs). Keep in step with it.
 
-export type ConnState = 'idle' | 'connecting' | 'live' | 'stale' | 'offline' | 'rejected';
+/** `lost`: only on a tablet, the PC does not answer. */
+export type ConnState = 'idle' | 'connecting' | 'live' | 'stale' | 'offline' | 'rejected' | 'lost';
 export type SourceKind = 'game' | 'demo' | 'replay';
 
 export interface Conn {
@@ -194,6 +195,8 @@ export interface Settings {
   replayPath: string | null;
   replayRepeat: boolean;
   alwaysOnTop: boolean;
+  /** The panel is shown on this PC. */
+  showPanel: boolean;
   /** Name of the screen the panel uses; null: the screen it was last on. */
   screen: string | null;
   /** "Send actions to the game". Off: the panel only displays. */
@@ -248,6 +251,10 @@ export interface Tablets {
   on: boolean;
   /** Address and port the tablets open; null while the connection is off or there is no network. */
   address: string | null;
+  /** The PC has more addresses in home networks. */
+  moreAddresses: boolean;
+  /** Why tablets cannot connect although it is on. */
+  error: string | null;
   /** The pairing that is open now: the QR code as an SVG path and the code to type instead. */
   offer: { path: string; size: number; code: string; secondsLeft: number } | null;
   devices: Tablet[];
