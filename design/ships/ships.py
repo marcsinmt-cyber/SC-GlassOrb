@@ -1447,6 +1447,53 @@ def drak_dragonfly(M):
     return {'length': 6.0, 'span': 1.85}
 
 
+def orig_m80(M):
+    """Origin M80, 32 m. Long needle nose that flows into broad shoulders, slim canopy, an air intake on each side of
+    the back, which runs out as a rounded tongue, dark swept wings with a rail on each tip, two long engine nacelles
+    and two canted tail fins that stick out behind the wings."""
+    prism('hull', mirror_x([(0, 16.0), (0.35, 15.4), (0.8, 14.2), (1.15, 12.8), (1.4, 10.8), (1.6, 9.6), (2.1, 8.0), (3.9, 6.0),
+                            (4.6, 3.6), (5.2, 0.0), (5.3, -1.6), (5.9, -4.0), (6.7, -6.9), (3.6, -2.9), (2.1, -1.6), (1.8, -3.6),
+                            (1.5, -5.6), (1.0, -6.5), (0.4, -6.8), (0, -6.8)]), 0.8, 2.8, M['hull'], bevel=0.15)
+    prism('nosecone', mirror_x([(0, 15.2), (0.4, 14.0), (0.6, 12.9), (0.3, 13.1), (0, 13.2)]), 2.8, 3.1, M['dark'], bevel=0.05)
+    prism('frame', mirror_x([(0, 12.5), (0.35, 12.0), (0.7, 10.8), (0.95, 9.0), (0.95, 6.4), (0.8, 4.4), (0.4, 2.3), (0, 1.7)]),
+          2.8, 3.4, M['dark'], bevel=0.08)
+    prism('canopy', mirror_x([(0, 11.8), (0.3, 11.2), (0.52, 9.4), (0.52, 7.0), (0.3, 5.8), (0, 5.4)]), 3.4, 4.2, M['glass'], bevel=0.05, top_inset=0.2)
+    prism('back', mirror_x([(0, 0.6), (0.7, -0.2), (1.1, -2.2), (1.0, -4.6), (0.6, -5.7), (0, -6.0)]), 2.8, 3.1, M['hull'], bevel=0.05)
+    prism('rear', mirror_x([(0, -4.0), (2.6, -4.0), (2.6, -8.6), (1.3, -9.2), (0, -11.2)]), 1.0, 2.4, M['dark'], bevel=0.12)
+    prism('saddle', mirror_x([(0, -6.8), (0.4, -6.8), (1.0, -6.5), (1.5, -5.6), (1.5, -6.7), (1.0, -7.6), (0.4, -8.1), (0, -8.2)]),
+          2.4, 2.9, M['hull'], bevel=0.05)
+    prism('tailplate', mirror_x([(0, -9.4), (0.8, -9.4), (0, -10.7)]), 2.4, 2.7, M['hull'], bevel=0.04)
+    box('tailbox', (0, -12.2, 1.4), (2.7, 1.5, 1.0), M['nozzle'], bevel=0.08)
+    box('tailgrille', (0, -12.3, 2.0), (1.0, 0.8, 0.4), M['dark'], bevel=0.04)
+
+    def side(s, n):
+        plate(f'shoulder_{n}', [(s * 2.2, 7.2), (s * 3.7, 5.6), (s * 4.3, 3.4), (s * 4.75, 0.4), (s * 4.3, 0.4), (s * 3.9, 2.4),
+                                (s * 2.9, 3.0), (s * 2.0, 4.6)], 2.8, 3.1, M['hull'], bevel=0.05)
+        plate(f'flank_{n}', [(s * 4.4, -0.6), (s * 4.8, -0.6), (s * 5.2, -2.6), (s * 5.9, -5.2), (s * 4.4, -3.2)], 2.8, 3.0, M['dark'], bevel=0.04)
+        plate(f'wing_{n}', [(s * 2.0, -2.4), (s * 3.6, -2.9), (s * 8.2, -8.9), (s * 8.5, -10.2), (s * 7.5, -13.4), (s * 6.3, -12.7),
+                            (s * 3.8, -11.4), (s * 2.0, -10.4)], 1.0, 1.7, M['dark'], bevel=0.1)
+        plate(f'panel_{n}', [(s * 3.2, -4.4), (s * 6.9, -8.8), (s * 7.2, -10.0), (s * 6.7, -11.6), (s * 4.2, -10.3), (s * 3.2, -9.0)],
+              1.7, 1.9, M['dark'], bevel=0.04)
+        plate(f'lip_{n}', [(s * 1.9, -1.0), (s * 2.6, 0.7), (s * 3.1, 1.6), (s * 3.6, 1.6), (s * 3.95, 0.7), (s * 3.8, -2.9), (s * 3.4, -2.9),
+                           (s * 3.5, 0.2), (s * 3.2, 0.5), (s * 2.2, -1.9)], 2.6, 3.6, M['hull'], bevel=0.05)
+        plate(f'intake_{n}', [(s * 2.2, -1.9), (s * 3.2, 0.5), (s * 3.5, 0.2), (s * 3.4, -2.9), (s * 2.7, -5.6), (s * 1.6, -5.6)],
+              1.7, 3.0, M['nozzle'], bevel=0.05)
+        cyl(f'thruster_{n}', (s * 3.2, 5.3, 3.1), 0.35, 0.5, M['dark'], axis='Z')
+        box(f'gun_{n}', (s * 8.3, -8.9, 1.4), (0.4, 2.2, 0.4), M['nozzle'], bevel=0.0)
+        box(f'rail_{n}', (s * 8.35, -12.0, 1.4), (0.8, 2.7, 0.7), M['nozzle'], bevel=0.05)
+        plate(f'nacelle_{n}', [(s * 1.2, -9.3), (s * 2.5, -9.8), (s * 3.9, -11.3), (s * 3.9, -12.8), (s * 3.4, -14.7), (s * 2.9, -15.7),
+                               (s * 2.4, -16.0), (s * 1.7, -16.0), (s * 1.2, -15.2)], 0.6, 2.6, M['dark'], bevel=0.12)
+        plate(f'nozzle_{n}', [(s * 1.8, -10.6), (s * 2.5, -10.4), (s * 3.5, -11.6), (s * 3.45, -13.0), (s * 3.0, -14.8), (s * 2.5, -15.3),
+                              (s * 1.8, -15.1)], 2.6, 3.0, M['nozzle'], bevel=0.05)
+        plate(f'step_{n}', [(s * 1.8, -12.6), (s * 3.45, -12.2), (s * 3.45, -13.0), (s * 1.8, -13.4)], 3.0, 3.3, M['dark'], bevel=0.03)
+        plate(f'fairing_{n}', [(s * 3.9, -11.4), (s * 5.8, -12.4), (s * 4.9, -12.9), (s * 3.9, -13.0)], 0.8, 1.4, M['hull'], bevel=0.04)
+        plate(f'fin_{n}', [(s * 6.3, -12.6), (s * 7.6, -13.4), (s * 7.4, -14.0), (s * 5.5, -15.6), (s * 4.7, -15.4), (s * 4.8, -13.9), (s * 5.6, -13.4)],
+              1.7, 3.0, M['dark'], bevel=0.05)
+        plate(f'finpanel_{n}', [(s * 6.4, -13.2), (s * 7.1, -13.6), (s * 5.6, -14.9), (s * 5.4, -14.1)], 3.0, 3.2, M['hull'], bevel=0.03)
+    sides(side)
+    return {'length': 32.0, 'span': 17.6}
+
+
 SHIPS = {
     'RSI_Constellation_Mk5_Centaurus': rsi_constellation_mk5_centaurus,
     'RSI_Polaris': rsi_polaris,
@@ -1495,6 +1542,7 @@ SHIPS = {
     'DRAK_Mule': drak_mule,
     'DRAK_Cutter': drak_cutter,
     'DRAK_Kraken': drak_kraken,
+    'ORIG_M80': orig_m80,
 }
 
 
