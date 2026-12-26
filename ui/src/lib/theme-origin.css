@@ -499,6 +499,16 @@
   color: var(--warn);
 }
 
+:root[data-theme='origin'] .root.tablet .engage.l {
+  padding: 4px 22px 6px;
+}
+:root[data-theme='origin'] .root.tablet .engage.l .ename {
+  font-size: 18px;
+}
+:root[data-theme='origin'] .root.tablet .engage .hint {
+  font-size: 16px;
+}
+
 /* Counters of the DEFENCE console: small dark windows with a light line. */
 :root[data-theme='origin'] .drow .count {
   align-items: center;
