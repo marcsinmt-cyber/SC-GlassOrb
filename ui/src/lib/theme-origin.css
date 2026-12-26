@@ -426,15 +426,6 @@
   border-color: var(--warn);
 }
 
-/* A tablet's keys are narrower. */
-:root[data-theme='origin'] .root.tablet .tile .name {
-  font-stretch: 108%;
-  font-size: 15px;
-}
-:root[data-theme='origin'] .root.tablet .tile.long .name {
-  font-stretch: 96%;
-}
-
 /* Hold to confirm: a red guard key, as over the switches that cannot be taken back. */
 :root[data-theme='origin'] .tile.hold:not(.na) {
   border-color: #ff9d8a;
@@ -497,16 +488,6 @@
 }
 :root[data-theme='origin'] .engage.refused {
   color: var(--warn);
-}
-
-:root[data-theme='origin'] .root.tablet .engage.l {
-  padding: 4px 22px 6px;
-}
-:root[data-theme='origin'] .root.tablet .engage.l .ename {
-  font-size: 18px;
-}
-:root[data-theme='origin'] .root.tablet .engage .hint {
-  font-size: 16px;
 }
 
 /* Counters of the DEFENCE console: small dark windows with a light line. */

@@ -152,3 +152,34 @@
 :root[data-theme='drake'] .root.tablet .engage.l {
   padding: 6px 20px;
 }
+
+/* Origin: the hood takes some room of the centre display, and the wide letters need more of it. */
+:root[data-theme='origin'] .root.tablet .zone-centre > section {
+  padding: 20px 34px 24px;
+}
+:root[data-theme='origin'] .root.tablet .row1:not(.fast) > .speed .big,
+:root[data-theme='origin'] .root.tablet .approach .row1 > .bignum:first-child .value {
+  font-size: 96px !important;
+}
+:root[data-theme='origin'] .root.tablet .zone-centre .label {
+  line-height: 1.05;
+}
+:root[data-theme='origin'] .root.tablet .travel .bottom {
+  height: 100px;
+}
+:root[data-theme='origin'] .root.tablet .tile .name {
+  font-stretch: 108%;
+  font-size: 15px;
+}
+:root[data-theme='origin'] .root.tablet .tile.long .name {
+  font-stretch: 96%;
+}
+:root[data-theme='origin'] .root.tablet .engage.l {
+  padding: 4px 22px 6px;
+}
+:root[data-theme='origin'] .root.tablet .engage.l .ename {
+  font-size: 18px;
+}
+:root[data-theme='origin'] .root.tablet .engage .hint {
+  font-size: 16px;
+}
