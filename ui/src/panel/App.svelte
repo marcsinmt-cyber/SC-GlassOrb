@@ -23,6 +23,7 @@
   import ControlTile from './ControlTile.svelte';
   import { PAGES, type ControlItem, type Deck, type PageId } from './deck';
   import FlightPage from './FlightPage.svelte';
+  import Hyperspace from './Hyperspace.svelte';
   import LandingPage from './LandingPage.svelte';
   import MiningPage from './MiningPage.svelte';
   import OnFootPage from './OnFootPage.svelte';
@@ -55,6 +56,10 @@
     applyTheme(theme);
   });
   let stale = $derived(conn.state === 'stale');
+
+  // The hyperspace effect of a quantum jump: on in the settings, and how visible it is now (0 to 1).
+  let hyperspace = $state(true);
+  let jump = $state(0);
 
   // Performance values in the top bar, as chosen in the settings. With any of them on, the two status
   // chips share one frame, so everything fits beside the tabs: one line each, or both in short form
@@ -144,7 +149,7 @@
     let stop = () => {};
     let stopSettings = () => {};
     watchState((state) => (link = state)).then((s) => (stop = s));
-    watchSettings((settings) => ((themeChoice = settings.theme), (topBar = settings.topBar))).then((s) => (stopSettings = s));
+    watchSettings((settings) => ((themeChoice = settings.theme), (topBar = settings.topBar), (hyperspace = settings.hyperspace))).then((s) => (stopSettings = s));
     getInfo().then((info) => (version = versionLabel(info.version, true)), () => {});
     return () => {
       stop();
@@ -157,7 +162,7 @@
 <svelte:window onresize={fit} oncontextmenu={(event) => event.preventDefault()} />
 
 <div class="stage">
-  <div class="root" style:transform="scale({scale})">
+  <div class={["root", { jumping: jump > 0 }]} style:transform="scale({scale})" style:--jump={jump}>
     <header>
       <div class="side left">
         <div class="brand">
@@ -200,6 +205,7 @@
     </header>
 
     <main class={{ stale: stale && !setup, foot: onFoot }}>
+      <Hyperspace quantum={panel.quantum} live={conn.state === 'live'} enabled={hyperspace} {theme} {scale} foot={onFoot} onamount={(amount) => (jump = amount)} />
       {#if setup}
         <SetupPage {link} {theme} />
       {:else if page === 'quantum'}
@@ -294,7 +300,7 @@
     align-items: center;
     gap: 16px;
     padding: 0 16px;
-    background: var(--panel);
+    background: var(--bar, var(--panel));
     border-bottom: 1px solid var(--line);
   }
   .side {
@@ -554,5 +560,6 @@
     gap: 8px;
     padding: 12px;
     align-items: stretch;
+    background: var(--bar, none);
   }
 </style>

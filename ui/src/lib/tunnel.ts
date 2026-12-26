@@ -1,27 +1,22 @@
-// The hyperspace effect of a quantum jump: stars that stretch into streaks and a tunnel of light.
-// Draft for idea I-043. One WebGL2 canvas, two draw calls (a full-screen quad for the tunnel, one
-// instanced quad per star). It knows nothing about the panel: the caller passes the jump's phase and
-// speed and calls `step` and `draw`.
+// The hyperspace effect of a quantum jump (idea I-043): stars that stretch into streaks and a tunnel of
+// light. One WebGL2 canvas and two draw calls: a full-screen triangle for the tunnel, one instanced quad
+// per star. Own artwork, everything is computed. It knows nothing about the panel: Hyperspace.svelte
+// passes the jump's phase and speed and calls `step` and `draw`.
 
 export type Phase = 'off' | 'aligning' | 'travelling';
 type Rgb = [number, number, number];
-export interface Colors {
-  space: Rgb;
-  deep: Rgb;
-  mid: Rgb;
-  hot: Rgb;
-}
+
 export interface Input {
   phase: Phase;
   /** 0 to 1: how fast the distance falls, compared with the fastest part of the jump. */
   speed: number;
-  /** 0 to 1, for the light at the end of the tunnel. */
+  /** 0 to 1: the light at the end of the tunnel grows with it. */
   progress: number;
-  /** 0 to 1, brightness and number of streaks. */
-  strength: number;
 }
 
-const STARS = 520;
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as Rgb;
+
+const STARS = 400;
 
 const NOISE = `
 float hash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
@@ -37,7 +32,7 @@ void main(){gl_Position=vec4(P[gl_VertexID],0,1);}`;
 
 const TUNNEL_FS = `#version 300 es
 precision highp float;
-uniform vec2 uCentre;uniform float uUnit,uScroll,uSpin,uOpen,uExit,uAmount,uEnergy,uFlash,uGoal,uStrength;
+uniform vec2 uCentre;uniform float uUnit,uScroll,uSpin,uOpen,uExit,uAmount,uEnergy,uFlash,uGoal;
 uniform vec3 uSpace,uDeep,uMid,uHot;
 out vec4 o;
 ${NOISE}
@@ -67,15 +62,14 @@ void main(){
   float g=mix(.045,.13,uGoal);
   c+=(uHot*exp(-r*r/(g*g*.2))*.8+uMid*exp(-r*r/(g*g*2.2))*.7+uMid*exp(-r/(g*2.6))*.4)*uEnergy*(1.-smoothstep(0.,.5,uExit));
   c+=uFlash*(uHot*exp(-r*4.5)*.6+uMid*(exp(-r*1.8)*.7+.14));
-  c=c*mix(.45,1.15,uStrength);
-  c=uSpace+c;
+  c=uSpace+c*.94;
   c=c/(1.+max(c-.75,0.));
   o=vec4(c*uAmount,uAmount);
 }`;
 
 const STAR_VS = `#version 300 es
 layout(location=0) in vec4 aStar;layout(location=1) in float aTone;
-uniform vec2 uRes,uCentre;uniform float uUnit,uTravel,uStretch,uAmount,uWidth,uStrength;
+uniform vec2 uRes,uCentre;uniform float uUnit,uTravel,uStretch,uAmount,uWidth;
 out vec2 vUv;out float vA;out float vTone;out float vRatio;
 const vec2 Q[4]=vec2[4](vec2(0,-1),vec2(1,-1),vec2(0,1),vec2(1,1));
 void main(){
@@ -87,7 +81,7 @@ void main(){
   float len=max((head-tail)*uUnit,w*2.);
   vec2 at=uCentre+dir*(head*uUnit-len*(1.-q.x))+vec2(-dir.y,dir.x)*q.y*w;
   vUv=vec2(q.x,q.y);vRatio=len/w;vTone=aTone;
-  vA=smoothstep(1.,.7,z)*aStar.w*uAmount*step(aTone*.999,.25+.75*uStrength);
+  vA=smoothstep(1.,.7,z)*aStar.w*uAmount;
   gl_Position=vec4(at/uRes*2.-1.,0,1);
 }`;
 
@@ -124,23 +118,23 @@ function program(gl: WebGL2RenderingContext, vs: string, fs: string) {
 const ease = (from: number, to: number, dt: number, tau: number) => to + (from - to) * Math.exp(-dt / tau);
 
 export class Tunnel {
-  readonly canvas: HTMLCanvasElement;
-  colors: Colors;
-  /** How visible the whole effect is, 0 to 1. The page fades its panels with it. */
+  /** How visible the whole effect is, 0 to 1. The panels turn to glass with it. */
   amount = 0;
-  /** Vanishing point, as a share of the canvas from the left and the top. */
-  centre: [number, number] = [0.5, 0.45];
-  /** Half the height of the tunnel in canvas pixels before scaling. */
-  unit = 300;
+  /** Vanishing point in canvas pixels, from the left and the top. */
+  centre: [number, number] = [0, 0];
+  /** Size of the tunnel in canvas pixels. */
+  unit = 1;
+  /** Canvas pixels per pixel of the 1920 × 720 layout. */
+  scale = 1;
+  private colors: Rgb[] = [];
   private gl: WebGL2RenderingContext;
   private tunnel;
   private stars;
   private phase: Phase = 'off';
-  private v = { travel: 0, scroll: 0, spin: 0, stretch: 0, open: 0, exit: 0, energy: 0, flash: 0, speed: 0, goal: 0, strength: 0.7, leaving: 0 };
+  private v = { travel: 0, scroll: 0, spin: 0, stretch: 0, open: 0, exit: 0, energy: 0, flash: 0, speed: 0, goal: 0, leaving: 0 };
 
-  constructor(canvas: HTMLCanvasElement, colors: Colors) {
-    this.canvas = canvas;
-    this.colors = colors;
+  /** Throws when the browser has no WebGL2. */
+  constructor(private canvas: HTMLCanvasElement) {
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true });
     if (!gl) throw new Error('no WebGL2');
     this.gl = gl;
@@ -163,26 +157,40 @@ export class Tunnel {
     gl.enable(gl.BLEND);
   }
 
+  /** Space, tunnel, light, brightest light: `jump` in the list of themes. */
+  setColors(colors: readonly string[]) {
+    this.colors = colors.map(rgb);
+  }
+
+  /** The effect has faded out completely. */
+  get over() {
+    return this.phase === 'off' && this.v.leaving === 0 && this.amount < 0.004;
+  }
+
+  /** Gives the graphics memory back at once. The canvas cannot be used again. */
+  dispose() {
+    this.gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+
   /** Moves the effect on by `dt` seconds. */
   step(dt: number, input: Input) {
     const v = this.v;
     if (input.phase !== this.phase) {
-      if (input.phase === 'travelling') Object.assign(v, { flash: 1, open: 0, exit: 0, leaving: 0 });
+      if (input.phase === 'travelling') Object.assign(v, { flash: 1, open: 0, exit: 0, energy: 0, leaving: 0 });
       if (this.phase === 'travelling' && input.phase === 'off') Object.assign(v, { flash: 0.55, leaving: 2.6 });
       this.phase = input.phase;
     }
     const jump = this.phase === 'travelling';
     const align = this.phase === 'aligning';
     v.leaving = Math.max(0, v.leaving - dt);
-    v.speed = ease(v.speed, jump ? 0.35 + 0.65 * input.speed : 0, dt, jump ? 0.9 : 0.25);
+    // The root keeps the slow ends of a jump lively: the last 10 s of the recorded one hardly move.
+    v.speed = ease(v.speed, jump ? 0.35 + 0.65 * Math.sqrt(input.speed) : 0, dt, jump ? 0.9 : 0.25);
     v.stretch = ease(v.stretch, jump ? 0.35 + 0.65 * v.speed : align ? 0.035 : 0, dt, jump ? 0.35 : align ? 1.6 : 0.28);
     v.energy = ease(v.energy, jump ? 0.6 + 0.4 * v.speed : 0, dt, jump ? 0.5 : 0.75);
     if (jump) v.open = Math.min(6, v.open + dt * (0.6 + v.open * 2.6));
     if (!jump && v.open > 0) v.exit = Math.min(6, v.exit + dt * (0.5 + v.exit * 3.2));
-    if (this.amount < 0.004 && !jump) v.open = v.exit = v.energy = 0;
     v.flash = ease(v.flash, 0, dt, 0.38);
     v.goal = input.progress;
-    v.strength = ease(v.strength, input.strength, dt, 0.2);
     v.travel = (v.travel + dt * (0.012 + 1.05 * v.speed)) % 1000;
     v.scroll += dt * (0.1 + 3.1 * v.speed);
     v.spin += dt * 0.11 * v.speed;
@@ -196,20 +204,20 @@ export class Tunnel {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     if (this.amount < 0.004) return;
-    const scale = h / (canvas.clientHeight || h);
-    const centre: [number, number] = [w * this.centre[0], h * (1 - this.centre[1])];
-    const unit = this.unit * scale;
+    const { scale, unit } = this;
+    const [space, deep, mid, hot] = this.colors;
+    const centre: [number, number] = [this.centre[0], h - this.centre[1]];
     const { p, u } = this.tunnel;
     gl.useProgram(p);
     gl.uniform2f(u('uCentre'), ...centre);
     const set = (get: (n: string) => WebGLUniformLocation | null, values: Record<string, number>) => {
       for (const [name, value] of Object.entries(values)) gl.uniform1f(get(name), value);
     };
-    set(u, { uUnit: unit, uScroll: v.scroll, uSpin: v.spin, uOpen: v.open, uExit: v.exit, uAmount: this.amount, uEnergy: v.energy, uFlash: v.flash, uGoal: v.goal, uStrength: v.strength });
-    gl.uniform3f(u('uSpace'), ...this.colors.space);
-    gl.uniform3f(u('uDeep'), ...this.colors.deep);
-    gl.uniform3f(u('uMid'), ...this.colors.mid);
-    gl.uniform3f(u('uHot'), ...this.colors.hot);
+    set(u, { uUnit: unit, uScroll: v.scroll, uSpin: v.spin, uOpen: v.open, uExit: v.exit, uAmount: this.amount, uEnergy: v.energy, uFlash: v.flash, uGoal: v.goal });
+    gl.uniform3f(u('uSpace'), ...space);
+    gl.uniform3f(u('uDeep'), ...deep);
+    gl.uniform3f(u('uMid'), ...mid);
+    gl.uniform3f(u('uHot'), ...hot);
     gl.blendFunc(gl.ONE, gl.ZERO);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
@@ -217,9 +225,9 @@ export class Tunnel {
     gl.useProgram(s.p);
     gl.uniform2f(s.u('uRes'), w, h);
     gl.uniform2f(s.u('uCentre'), ...centre);
-    set(s.u, { uUnit: unit, uTravel: v.travel, uStretch: v.stretch, uAmount: this.amount, uWidth: 1.25 * scale, uStrength: v.strength });
-    gl.uniform3f(s.u('uMid'), ...this.colors.mid);
-    gl.uniform3f(s.u('uHot'), ...this.colors.hot);
+    set(s.u, { uUnit: unit, uTravel: v.travel, uStretch: v.stretch, uAmount: this.amount, uWidth: 1.25 * scale });
+    gl.uniform3f(s.u('uMid'), ...mid);
+    gl.uniform3f(s.u('uHot'), ...hot);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, STARS);
   }

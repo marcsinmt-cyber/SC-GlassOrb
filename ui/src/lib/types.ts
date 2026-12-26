@@ -197,6 +197,8 @@ export interface Settings {
   theme: ThemeChoice;
   /** The performance values shown in the top bar. */
   topBar: TopValue[];
+  /** The hyperspace effect during a quantum jump. */
+  hyperspace: boolean;
 }
 
 export type TopValue = 'serverFps' | 'fps' | 'ping' | 'vram' | 'shard';

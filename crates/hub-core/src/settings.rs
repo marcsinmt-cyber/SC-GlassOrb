@@ -52,6 +52,8 @@ pub struct Settings {
     /// The performance values in the panel's top bar, by the id the UI gives them (`topBar.ts`).
     /// Plain text, so a value of a newer version does not make the file unreadable.
     pub top_bar: Vec<String>,
+    /// The hyperspace effect behind the panel during a quantum jump.
+    pub hyperspace: bool,
 }
 
 impl Default for Settings {
@@ -67,6 +69,7 @@ impl Default for Settings {
             send_actions: true,
             theme: Theme::Auto,
             top_bar: Vec::new(),
+            hyperspace: true,
         }
     }
 }
@@ -99,6 +102,7 @@ mod tests {
         assert!(settings.always_on_top);
         assert_eq!(settings.theme, Theme::Auto);
         assert!(settings.top_bar.is_empty(), "the top bar values are off until switched on");
+        assert!(settings.hyperspace, "the effect is on until switched off");
     }
 
     #[test]

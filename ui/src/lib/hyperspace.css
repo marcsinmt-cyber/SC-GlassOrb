@@ -1,0 +1,60 @@
+/* The panel during the hyperspace effect of a quantum jump (panel/Hyperspace.svelte). `--jump` goes from
+   0 to 1 when the effect appears: the panels turn from solid to dark glass, words get a dark halo.
+   A new theme needs nothing here, unless its panels are not glass (Drake). */
+.root.jumping {
+  --section: color-mix(in srgb, var(--panel) calc(100% - 62% * var(--jump)), transparent);
+  --bar: color-mix(in srgb, var(--bar-solid, var(--panel)) calc(100% - 45% * var(--jump)), transparent);
+}
+/* The centre is the window: more of the tunnel shows through. */
+.root.jumping .zone-centre {
+  --section: color-mix(in srgb, var(--panel) calc(100% - 82% * var(--jump)), transparent);
+}
+/* SETUP is small print: darker glass. */
+.root.jumping .setup {
+  --section: color-mix(in srgb, var(--panel) calc(100% - 30% * var(--jump)), transparent);
+}
+.root.jumping main section {
+  text-shadow: 0 0 3px var(--bg), 0 0 8px var(--bg), 0 0 16px var(--bg);
+}
+/* Dark words on a bright ground stay sharp. */
+.root.jumping main :is(h2, .cut, .chip) {
+  text-shadow: none;
+}
+.root.jumping main .label {
+  color: color-mix(in srgb, var(--txt) calc(55% * var(--jump)), var(--dim));
+}
+/* Chips that are only an outline get a ground. Weak on purpose: a theme with filled chips wins. */
+:where(.root.jumping main section > .head) .chip {
+  background-color: color-mix(in srgb, var(--bg) calc(80% * var(--jump)), transparent);
+}
+
+/* Drake: metal does not turn into glass. The jump shows on the picture tube in the centre. */
+:root[data-theme='drake'] .root.jumping main {
+  isolation: isolate;
+}
+:root[data-theme='drake'] .root.jumping main > canvas {
+  inset: 76px auto auto 592px;
+  width: 764px;
+  height: 552px;
+  border-radius: 12px;
+}
+:root[data-theme='drake'] .root.jumping main > canvas.foot {
+  width: 848px;
+  height: 632px;
+}
+:root[data-theme='drake'] .root.jumping main:has(> .setup) > canvas {
+  visibility: hidden;
+}
+:root[data-theme='drake'] .root.jumping main section {
+  text-shadow: none;
+}
+:root[data-theme='drake'] .root.jumping .zone-centre > section {
+  --t: calc(100% - 100% * var(--jump));
+  background: radial-gradient(
+    75% 75% at 50% 48%,
+    color-mix(in srgb, #4a3614 var(--t), transparent),
+    color-mix(in srgb, #38280e var(--t), transparent) 65%,
+    color-mix(in srgb, #2b1e0a var(--t), transparent)
+  );
+  text-shadow: 0 0 3px var(--bg), 0 0 8px var(--bg), 0 0 16px var(--bg);
+}

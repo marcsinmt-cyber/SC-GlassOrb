@@ -158,6 +158,18 @@ Layout, controls and texts stay as in the RSI theme. Previews in project files `
 
 **Picture tube (Martin, 2026-12-25):** "the central area would be cool if it looked like an old tube monitor". On every page the centre panel is an old picture tube: a housing with four screws and a glass whose edges bulge outwards, dark lines across the picture, a glow with a slight colour fringe around the words, light falling on the glass from above, and a pale band that rolls down about every nine seconds (not with "reduce motion"). What is drawn on the tube is light only: the heading tape has no glass of its own, NAV / SCM are boxes and the active one is filled. The picture itself is not bent: at 1920 × 720 bent text came out jagged and hard to read. Own drawing: `ui/src/lib/assets/drake/tube.svg`. Previews 8 to 10. Martin tried it on the panel with dev build cc52207 (2026-12-25): "wunderbar".
 
+## 7d. Hyperspace effect (2026-12-26, idea I-043)
+
+While the quantum drive aligns and jumps, the whole panel becomes a window into the jump. Martin chose this layout ("Hinter dem ganzen Panel") from a moving preview; the other one showed the tunnel in the centre panel only.
+
+- **Course:** aligning = calm stars; start = one soft flash, the stars stretch into streaks, the tunnel opens from the centre; travelling = the tunnel runs as fast as the distance falls, the light at its end grows with the progress; arrival = the tunnel dissolves from the centre outwards, the stars come to rest and fade. No strobe, one flash at the start and a weaker one at the end.
+- **Readability first:** panels turn into dark glass (62 % clear, the centre 82 %, SETUP 30 %), words get a dark halo, tiles and lit lamps stay solid. Warnings look the same as without the effect.
+- **Themes:** four colours per theme (`jump` in `THEMES`, `ui/src/lib/theme.ts`). Drake's metal does not turn into glass: there the picture tube in the centre shows the jump on every page.
+- **Cost:** one WebGL2 canvas with two draw calls, at most about 60 to 70 frames per second, at most 1.5 times the size of the layout. Outside a jump there is no canvas. Without WebGL2 or with stale data the panel looks as always.
+- **Switch:** HYPERSPACE on the SETUP page, on by default.
+
+Code: `ui/src/lib/tunnel.ts` (the drawing), `ui/src/lib/jumpSpeed.ts` (the pace), `ui/src/panel/Hyperspace.svelte`, `ui/src/lib/hyperspace.css`. Own artwork, everything is computed. Previews in project files `previews/hyperspace/`.
+
 ## 8. Setup pages (draft, 2026-12-19)
 
 Martin gave the go for this part and accepted the design of the flight pages ("das Design können wir für diesen Part lassen"). Setup uses the same frame: top bar with SETUP active, a rail of four sections on the left, the lamp row at the bottom, so alerts stay visible while in setup. Every control is at least 64 px high. Values are set with steppers and pickers, so no keyboard is needed except for the rule name and the passphrase. All texts and values are sample data; feedback from Martin is pending.

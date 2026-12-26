@@ -17,7 +17,8 @@
 
 <style>
   section {
-    background: var(--panel);
+    /* --section: dark glass during the hyperspace effect */
+    background: var(--section, var(--panel));
     border: 1px solid var(--line);
     padding: 14px;
     box-sizing: border-box;

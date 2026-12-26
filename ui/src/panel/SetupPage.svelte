@@ -300,11 +300,17 @@
       </div>
     </div>
     <div class="group">
-      <span class="label">WINDOW AND TOP BAR</span>
+      <span class="label">WINDOW AND EFFECTS</span>
       {@render toggle('ALWAYS ON TOP', settings.alwaysOnTop, () => change({ alwaysOnTop: !settings.alwaysOnTop }))}
-      <button type="button" class={['key cut wide', { open: picking === 'topBar' }]} aria-expanded={picking === 'topBar'} onclick={() => (picking = picking === 'topBar' ? null : 'topBar')}>
-        <span class="word">TOP BAR VALUES</span><span class="sub">{topCount ? `${topCount} ON` : 'FPS, ping, shard …'}</span>
-      </button>
+      <div class="cols two">
+        <button type="button" class={['key cut', { open: picking === 'topBar' }]} aria-expanded={picking === 'topBar'} onclick={() => (picking = picking === 'topBar' ? null : 'topBar')}>
+          <span class="word">TOP BAR VALUES</span><span class="sub">{topCount ? `${topCount} ON` : 'FPS, ping …'}</span>
+        </button>
+        <button type="button" class="key cut led-right" role="switch" aria-checked={settings.hyperspace} aria-label="Hyperspace effect during a quantum jump" onclick={() => change({ hyperspace: !settings.hyperspace })}>
+          <span class="word">HYPERSPACE</span><span class="sub">jump effect {settings.hyperspace ? 'ON' : 'OFF'}</span>
+          <span class={['led', { on: settings.hyperspace }]} aria-hidden="true"></span>
+        </button>
+      </div>
     </div>
     <p class="note">Taps on the panel always leave the focus in the game.</p>
   </Section>
@@ -536,6 +542,12 @@
     width: 8px;
     height: 36px;
     background: var(--led-off);
+  }
+  /* Half a row: ON / OFF stands in the second line, the light bar at the right edge. */
+  .led-right .led {
+    position: absolute;
+    right: 14px;
+    top: 13px;
   }
   .led.on {
     background: var(--acc);

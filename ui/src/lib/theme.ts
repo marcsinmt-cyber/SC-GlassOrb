@@ -17,13 +17,15 @@ export interface ThemeInfo {
   className: RegExp;
   /** Surface, accent and warning colour, shown in the picker. */
   colors: [string, string, string];
+  /** The hyperspace effect of a quantum jump: space, tunnel, light, brightest light. */
+  jump: [string, string, string, string];
 }
 
 /** In alphabetical order, as the picker shows them. */
 export const THEMES: ThemeInfo[] = [
-  { id: 'anvil', label: 'ANVIL', manufacturer: /anvil/i, className: /^ANVL_/i, colors: ['#0a4436', '#a6f7c6', '#e8cd62'] },
-  { id: 'drake', label: 'DRAKE', manufacturer: /drake/i, className: /^DRAK_/i, colors: ['#44453d', '#ffd0a0', '#ff9d69'] },
-  { id: 'rsi', label: 'RSI', manufacturer: /roberts space/i, className: /^RSI_/i, colors: ['#47455f', '#d2ccf7', '#f5a033'] },
+  { id: 'anvil', label: 'ANVIL', manufacturer: /anvil/i, className: /^ANVL_/i, colors: ['#0a4436', '#a6f7c6', '#e8cd62'], jump: ['#011110', '#05504a', '#25c79a', '#d8ffec'] },
+  { id: 'drake', label: 'DRAKE', manufacturer: /drake/i, className: /^DRAK_/i, colors: ['#44453d', '#ffd0a0', '#ff9d69'], jump: ['#1a1106', '#43210a', '#a2561c', '#f7cd98'] },
+  { id: 'rsi', label: 'RSI', manufacturer: /roberts space/i, className: /^RSI_/i, colors: ['#47455f', '#d2ccf7', '#f5a033'], jump: ['#05050d', '#1a2478', '#6b7cff', '#e9e6ff'] },
 ];
 
 /** The theme for ships of a manufacturer that has none yet, and before the first ship. */
@@ -31,6 +33,10 @@ export const DEFAULT_THEME: ThemeName = 'rsi';
 
 export function themeLabel(id: ThemeName): string {
   return THEMES.find((theme) => theme.id === id)?.label ?? '';
+}
+
+export function jumpColors(id: ThemeName): readonly string[] {
+  return (THEMES.find((theme) => theme.id === id) ?? THEMES[THEMES.length - 1]).jump;
 }
 
 /** The theme of the ship's manufacturer. */

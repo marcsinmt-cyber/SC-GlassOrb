@@ -217,6 +217,10 @@
         <span class="main">Always on top</span>
       </label>
       <label class="choice">
+        <input type="checkbox" bind:checked={settings.hyperspace} onchange={apply} />
+        <span class="main">Hyperspace effect during a quantum jump</span>
+      </label>
+      <label class="choice">
         <input type="checkbox" checked disabled />
         <span class="main dimmed">Taps leave the focus in the game</span><span class="sub">always on</span>
       </label>
