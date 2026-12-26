@@ -215,7 +215,7 @@ export interface Settings {
 
 export type TopValue = 'serverFps' | 'fps' | 'ping' | 'vram' | 'shard';
 
-export type ThemeName = 'rsi' | 'anvil' | 'drake';
+export type ThemeName = 'rsi' | 'anvil' | 'drake' | 'origin';
 export type ThemeChoice = 'auto' | ThemeName;
 
 export interface ReplayInfo {

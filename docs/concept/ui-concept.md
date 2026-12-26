@@ -170,6 +170,31 @@ While the quantum drive aligns and jumps, the whole panel becomes a window into 
 
 Code: `ui/src/lib/tunnel.ts` (the drawing), `ui/src/lib/jumpSpeed.ts` (the pace), `ui/src/panel/Hyperspace.svelte`, `ui/src/lib/hyperspace.css`. Own artwork, everything is computed. Previews in project files `previews/hyperspace/`.
 
+## 7e. Reference screenshots and Origin theme (2026-12-26, draft for review)
+
+Martin supplied four in-game screenshots of an Origin cockpit at night (3440×1440, zone name `ORIG_m80`; MFD pages Shields, Power management, Scanning, Diagnostics) with the words "Origin Design Samples". Project files `In Game Captures/Origin M80/`. Reference only, not used as artwork. Read as: a theme for the panel, as with Anvil and Drake.
+
+What the cockpit looks like (Claude's reading):
+
+- **Colours:** deep red lacquer around smoked, burgundy glass; ice blue for outlines, lit keys and small words, white for values; blue bars with white page titles; pale yellow for warnings and waypoints; orange-red light along the edges of dash and displays.
+- **Shapes:** long hexagons with rounded corners; armrests of silver metal with a crimson band and fine perforation; a flat-topped red hood around the radar in the middle.
+- **Controls:** black keys with a small strip of light above the wide printed name; crimson keys and guards for ejection and self-destruct.
+- **Gauges:** rows of chevrons between two brackets.
+- **Lamps:** fine = rounded outline in ice blue; warning = filled yellow box inside a second frame; off = only the word.
+- **Typeface:** narrow, bold capitals on the displays, wide technical letters on the keys.
+
+The theme (key `origin`, file `ui/src/lib/theme-origin.css`, own drawings in `ui/src/lib/assets/origin/`):
+
+- The centre display of every page sits in a lacquered red hood with lit edges. The other displays are smoked glass with light along the lower edge.
+- Panels with keys are brushed aluminium with a crimson band. Keys are black; on = light strip and key lit in blue. Hold-to-confirm keys are crimson.
+- ENGAGE is the start button of a sports car: a polished ring around dark glass that lights up when the drive is ready.
+- Bars are chevron gauges. The ship stands over a red hexagon in the shield ring.
+- During a jump the glass turns clear, metal and lacquer stay solid; the tunnel is crimson.
+- The On foot figure is the blue one of the RSI theme, because it has the ice blue of the Origin displays.
+- Typefaces: Barlow Condensed on the displays and Saira on the keys (both SIL Open Font License, not the game's typefaces).
+
+Layout, controls and texts stay as in the RSI theme. Previews in project files `previews/origin-theme/`. The preview shows the generic ship shape: there are no Origin ship models yet.
+
 ## 8. Setup pages (draft, 2026-12-19)
 
 Martin gave the go for this part and accepted the design of the flight pages ("das Design können wir für diesen Part lassen"). Setup uses the same frame: top bar with SETUP active, a rail of four sections on the left, the lamp row at the bottom, so alerts stay visible while in setup. Every control is at least 64 px high. Values are set with steppers and pickers, so no keyboard is needed except for the rule name and the passphrase. All texts and values are sample data; feedback from Martin is pending.

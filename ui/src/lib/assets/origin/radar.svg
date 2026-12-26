@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- SC GlassOrb, theme "Origin": the red recess behind the ship. Own drawing. -->
+  <defs>
+    <radialGradient id="r"><stop offset="0" stop-color="#7d1420" stop-opacity=".95"/><stop offset=".7" stop-color="#4d0b16" stop-opacity=".9"/><stop offset="1" stop-color="#2a0710" stop-opacity=".6"/></radialGradient>
+  </defs>
+  <polygon points="176.0,100.0 138.0,165.8 62.0,165.8 24.0,100.0 62.0,34.2 138.0,34.2" fill="url(#r)" stroke="#d3402f" stroke-opacity=".55" stroke-width="1.5" stroke-linejoin="round"/>
+  <circle cx="100" cy="100" r="46" fill="none" stroke="#8fcbff" stroke-opacity=".28" stroke-width="1" stroke-dasharray="2 5"/>
+  <path d="M100 34v132M34 100h132" stroke="#8fcbff" stroke-opacity=".12"/>
+</svg>
