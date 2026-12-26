@@ -59,6 +59,6 @@ export function topNumbers(chosen: TopValue[], perf: Perf): { id: TopValue; labe
 }
 
 /** Switches one value on or off. Ids of a newer version stay in the list. */
-export function toggled(chosen: TopValue[], id: TopValue): TopValue[] {
+export function toggled<T extends string>(chosen: T[], id: T): T[] {
   return chosen.includes(id) ? chosen.filter((other) => other !== id) : [...chosen, id];
 }

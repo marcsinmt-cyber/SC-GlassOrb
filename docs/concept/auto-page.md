@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Idea** | I-005, automatic page switching by situation |
-| **Status** | **Draft for review** (2026-12-26). Nothing is built into the app. Open: decisions A1 and A2 (section 7). |
+| **Status** | **Decided and built** (2026-12-26). Martin approved the preview ("ja") and decided A1 and A2 by card (section 7). His test in the game is still to come. |
 | **Asked for by** | Martin, 2026-12-26: work out the concept for switching the pages automatically |
 | **Basis** | [ui-concept.md](ui-concept.md) sections 5 and 8, [research/telemetry-api-stardeck.md](../research/telemetry-api-stardeck.md), SDK `sc-5.0.4`, the recorded flight of 2026-12-20 (RSI Constellation Mk V, 18 min) |
 | **Previews** | Project files `previews/auto-page/` (1 to 3 drawn with the real panel code, 4 computed from the recording) |
@@ -22,13 +22,15 @@ The first line that is true wins.
 
 | # | Situation | Read from the telemetry | Page |
 |---|---|---|---|
-| 1 | Not in control of a ship: walking, EVA, getting up or sitting down | no `vehicle` data | On foot |
+| 1 | Not in a ship seat: walking, EVA, getting up or sitting down | no `vehicle` data and no crew role | On foot |
 | 2 | Quantum jump | quantum state ALIGNING or TRAVELING | Quantum |
 | 3 | Mining mode | seat with a crew role, operator mode MINING | Mining |
 | 4 | Salvage mode | seat with a crew role, operator mode SALVAGE | Salvage |
 | 5 | Landing gear down, on the ground included | spaceship, gear DEPLOYING or DEPLOYED; for a ship without gear data: `is_landed` | Landing |
 | 6 | Preparing a jump | NAV mode and calibration above 0 (decision A1) | Quantum |
 | 7 | Everything else in a ship | – | Flight |
+
+A gunner's or crew seat may come without vehicle data (not in a recording yet). It still counts as a seat of the ship, so mining or salvage from there opens its page.
 
 Reasons:
 
@@ -61,7 +63,7 @@ Replayed on the recorded flight (preview 4), depending on when the Quantum page 
 | only during the jump | 14 | 4.0 s | 92 s |
 | for comparison: calibration, no waiting times at all | 21 | 0.7 s | |
 
-This is computed from one flight. Mining, salvage, EVA, gunner seats and ground vehicles are in no recording yet.
+The built rules give the same 11 changes on this recording, to the second. This is one flight. Mining, salvage, EVA, gunner seats and ground vehicles are in no recording yet.
 
 ## 4. Protection against wrong taps
 
@@ -83,24 +85,24 @@ LANDING GEAR is in the same place on Flight and Landing, so the most common chan
 | HOLD | amber; the tab AUTO would open is outlined in amber too | the player tapped another tab | goes to that page, back to ON |
 | OFF | dashed, dim | tabs only, as today | switches it on |
 
-What ends HOLD is decision A2. Tapping the tab that AUTO wants also returns to ON.
+HOLD ends when the situation changes (decision A2). Tapping the tab that AUTO wants also returns to ON.
 
 **SETUP page** (preview 3): the key AUTO PAGE under PANEL DISPLAY opens the left half of the page like the theme picker, with one switch per situation. A situation that is off is skipped, and the next line of the table counts. To make room, ALWAYS ON TOP becomes a half-width key. All situations and AUTO itself are on by default.
 
-## 6. How it would be built
+## 6. How it is built
 
-- **`hub-core`:** a new part reads the situations of a frame in the order of section 2 and applies the waiting times. The result goes to the UI with the panel state. Tested without a window, with made-up frames for each line and for the traps above.
-- **UI:** a small module picks the page from the situations, the switches, HOLD and the finger protection. Every device decides for itself, so a tablet can later stay on Mining while the main panel follows the game.
-- **Settings:** `autoPage` (on / off) and the list of situations switched off. Unknown names of a newer version are ignored, as with the top bar values.
-- **Simulator:** the demo flight already contains landing, on foot, take-off, calibration and a jump, so the switching can be tried without the game.
+- **`hub-core`** (`situation.rs`): reads the situations of a frame in the order of section 2 and applies the waiting times to each line by itself. The result, `situations`, goes to the UI with the panel state. Tests in `tests/situation.rs`: made-up frames for each line and for the traps above, the demo flight, and a real recording when `GLASSORB_CAPTURE` names one.
+- **UI** (`ui/src/lib/autoPage.ts`, `App.svelte`): picks the page from the situations, the switches, HOLD and the finger protection. Every device decides for itself, so a tablet can later stay on Mining while the main panel follows the game. A finger whose end the system never reports blocks the change for 5 s at most.
+- **Settings:** `autoPage` (on / off) and `autoPageOff`, the situations switched off; both also in the settings window. Unknown names of a newer version are ignored, as with the top bar values.
+- **Simulator:** the demo flight shows Landing, On foot, Flight and Quantum in turn, so the switching can be tried without the game.
 
 To check in the game before the merge: take-off and landing, a jump with two legs, a fight right after NAV, mining and salvage mode, a gunner or co-pilot seat, EVA, a ground vehicle, and whether the calibration starts when the player only looks at a marker in NAV.
 
 ## 7. Decisions
 
-| ID | Question | Options | Recommendation |
+| ID | Question | Options | Decision (Martin, 2026-12-26, by card) |
 |---|---|---|---|
-| A1 | When does the Quantum page open? | from the start of the calibration · the whole time in NAV · only during the jump | From the calibration on: ENGAGE is large and in reach when it is needed, and flying in NAV without a jump stays on Flight |
-| A2 | How long does a page stay that the player tapped? | until the situation changes · back after 30 s · until AUTO is tapped | Until the situation changes: no page change without a reason in the game. CIG's own StarDeck plugin has the same three choices and the same default |
+| A1 | When does the Quantum page open? | from the start of the calibration · the whole time in NAV · only during the jump | **From the calibration on** (as recommended): ENGAGE is large and in reach when it is needed, and flying in NAV without a jump stays on Flight |
+| A2 | How long does a page stay that the player tapped? | until the situation changes · back after 30 s · until AUTO is tapped | **Until the situation changes** (as recommended): no page change without a reason in the game. CIG's own StarDeck plugin has the same three choices and the same default |
 
-Defaults without a card, open to change: gear down as the landing trigger, the times in sections 3 and 4, on by default, part of 0.1.0 like the other additions of the last days (the scope file still says "from 0.2.0" and is changed with the go for building).
+Defaults without a card, open to change: gear down as the landing trigger, the times in sections 3 and 4, on by default, part of 0.1.0 like the other additions of the last days.

@@ -54,6 +54,11 @@ pub struct Settings {
     pub top_bar: Vec<String>,
     /// The hyperspace effect behind the panel during a quantum jump.
     pub hyperspace: bool,
+    /// The panel changes its page by itself, by what the player is doing.
+    pub auto_page: bool,
+    /// The situations that do not change the page, by the id the UI gives them (`autoPage.ts`).
+    /// Plain text for the same reason as `top_bar`.
+    pub auto_page_off: Vec<String>,
 }
 
 impl Default for Settings {
@@ -70,6 +75,8 @@ impl Default for Settings {
             theme: Theme::Auto,
             top_bar: Vec::new(),
             hyperspace: true,
+            auto_page: true,
+            auto_page_off: Vec::new(),
         }
     }
 }
@@ -103,6 +110,8 @@ mod tests {
         assert_eq!(settings.theme, Theme::Auto);
         assert!(settings.top_bar.is_empty(), "the top bar values are off until switched on");
         assert!(settings.hyperspace, "the effect is on until switched off");
+        assert!(settings.auto_page, "the page follows the game until switched off");
+        assert!(settings.auto_page_off.is_empty());
     }
 
     #[test]
@@ -131,6 +140,8 @@ mod tests {
             replay_path: Some(PathBuf::from("flight.sctcap")),
             screen: Some("DISPLAY2".to_owned()),
             top_bar: vec!["serverFps".to_owned(), "valueOfANewerVersion".to_owned()],
+            auto_page: false,
+            auto_page_off: vec!["quantum".to_owned()],
             ..Settings::default()
         };
         settings.save(&path).unwrap();

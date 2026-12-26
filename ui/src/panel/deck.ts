@@ -3,7 +3,7 @@
 
 import type { IconName } from '../lib/icons';
 import type { Feedback } from '../lib/taps';
-import type { Control, ControlId, ControlKey } from '../lib/types';
+import type { Control, ControlId, ControlKey, Situation } from '../lib/types';
 
 export interface Deck {
   controls: Record<ControlKey, Control | null>;
@@ -55,7 +55,8 @@ export function tileKind(item: ControlItem, control: Control | null): 'toggle' |
   return kind === 'toggle' && control?.text === TAP ? 'press' : kind;
 }
 
-export type PageId = 'flight' | 'quantum' | 'landing' | 'mining' | 'salvage' | 'onfoot';
+/** Every page fits one situation and carries its name. */
+export type PageId = Situation;
 
 export const PAGES: { id: PageId; title: string }[] = [
   { id: 'flight', title: 'FLIGHT' },

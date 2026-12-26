@@ -185,7 +185,7 @@ Martin gave the go for this part and accepted the design of the flight pages ("d
 
 **Top bar values (2026-12-25, idea I-041, approved by Martin: "sehr gut"):** server FPS, FPS, ping and video memory in use as label over value in their own frame beside SETUP, the shard below LIVE. Each is switched on by itself under TOP BAR VALUES, which opens the left half of the page like the theme picker; all are off by default, and the top bar then looks as before. With numbers on, the connection and tap action chips share one frame of two lines and the version text is hidden. With the shard on, that frame shows LIVE and TAPS (short for TAP ACTIONS) on the first line and the whole shard name on the second, because the game's names are long (`pub_euw1b_13459838_190`, Martin's test on 2026-12-25). Four numbers are the most that fits beside the centred tabs. Without a connection the usual chips return. The list is `TOP_ITEMS` in `ui/src/lib/topBar.ts`. Previews in project files `previews/top-bar-values/`.
 
-**Auto page (2026-12-26, idea I-005, draft for review):** rules, timing, the AUTO key in the top bar and the switches on the SETUP page are worked out in [auto-page.md](auto-page.md), which replaces the "Auto page" part of the drawn board above.
+**Auto page (2026-12-26, idea I-005, preview approved by Martin, built):** rules, timing, the AUTO key in the top bar and the switches on the SETUP page are described in [auto-page.md](auto-page.md), which replaces the "Auto page" part of the drawn board above.
 
 Rules built into these pages: a rule can only show, sound, vibrate, switch the page and offer one action button (licence §4, decision D3); auto page only changes what is shown; the passphrase never appears in clear text.
 

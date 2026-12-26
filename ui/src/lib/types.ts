@@ -180,7 +180,12 @@ export interface LinkState {
   conn: Conn;
   panel: PanelState;
   actions: ActionsView;
+  /** What the player is doing, the most important first. Empty while it is not known. */
+  situations: Situation[];
 }
+
+/** What the player is doing, named like the page that fits it (`situation.rs`). */
+export type Situation = 'flight' | 'quantum' | 'landing' | 'mining' | 'salvage' | 'onfoot';
 
 /** What the settings window edits. Stored by the app as a JSON file; never holds the passphrase. */
 export interface Settings {
@@ -199,6 +204,10 @@ export interface Settings {
   topBar: TopValue[];
   /** The hyperspace effect during a quantum jump. */
   hyperspace: boolean;
+  /** The panel changes its page by itself, by what the player is doing. */
+  autoPage: boolean;
+  /** The situations that do not change the page. */
+  autoPageOff: string[];
 }
 
 export type TopValue = 'serverFps' | 'fps' | 'ping' | 'vram' | 'shard';

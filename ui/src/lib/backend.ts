@@ -45,6 +45,7 @@ export const IDLE: LinkState = {
     perf: { serverFps: null, fps: null, pingMs: null, vramMb: null, shard: null },
   },
   actions: { status: 'idle', tappable: [] },
+  situations: [],
 };
 
 // Development only: sample states under `ui/fixtures` (and, never committed, `ui/fixtures/private`).
@@ -93,6 +94,8 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'auto',
   topBar: [],
   hyperspace: true,
+  autoPage: true,
+  autoPageOff: [],
 };
 
 const BROWSER_INFO: AppInfo = {

@@ -3,6 +3,7 @@
   // never takes the focus from the game. The settings window stays for typing (passphrase) and
   // for the time the panel is hidden; both edit the same settings. Every change applies at once.
   import { onDestroy, onMount } from 'svelte';
+  import { SITUATIONS } from '../lib/autoPage';
   import {
     DEFAULT_SETTINGS, applySettings, clearPassphrase, getInfo, openSettings, pastePassphrase, pickRecording,
     reconnect, watchSettings,
@@ -16,9 +17,21 @@
   import { toggled, TOP_ITEMS, topValue } from '../lib/topBar';
   import { shipTheme, themeLabel, THEMES } from '../lib/theme';
   import type { AppInfo, LinkState, Settings, ThemeName } from '../lib/types';
-  import { HOLD_TO_CONFIRM_MS } from './deck';
+  import { HOLD_TO_CONFIRM_MS, PAGES, type PageId } from './deck';
 
-  let { link, theme }: { link: LinkState; theme: ThemeName } = $props();
+  let {
+    link,
+    theme,
+    auto,
+    page,
+  }: {
+    link: LinkState;
+    theme: ThemeName;
+    /** The AUTO key of the top bar. */
+    auto: 'on' | 'hold' | 'off';
+    /** The page under the SETUP page. */
+    page: PageId;
+  } = $props();
 
   let settings: Settings = $state({ ...DEFAULT_SETTINGS });
   let info = $state<AppInfo | null>(null);
@@ -26,8 +39,8 @@
   /** The digits typed on the number pad; null: the pad is closed. */
   let pad = $state<string | null>(null);
 
-  /** The theme picker takes the left half of the page (Martin, 2026-12-24); so do the top bar values. */
-  let picking = $state<'theme' | 'topBar' | null>(null);
+  /** The theme picker takes the left half of the page (Martin, 2026-12-24); so do the other lists. */
+  let picking = $state<'theme' | 'topBar' | 'autoPage' | null>(null);
 
   let conn = $derived(link.conn);
   /** What the game sends about the ship: the theme and the ship model depend on it. */
@@ -35,6 +48,8 @@
   let topKeys = $derived(
     TOP_ITEMS.map((item) => ({ item, on: settings.topBar.includes(item.id), now: topValue(item.id, link.panel.perf) })),
   );
+  let autoKeys = $derived(SITUATIONS.map((item) => ({ item, on: !settings.autoPageOff.includes(item.id) })));
+  let autoCount = $derived(autoKeys.filter(({ on }) => on).length);
   let topCount = $derived(topKeys.filter(({ on }) => on).length);
   /** Connected to the game, and it sends none of the values: its debug info is off. */
   let noPerf = $derived(conn.state === 'live' && conn.source === 'game' && Object.values(link.panel.perf).every((v) => v === null));
@@ -177,6 +192,32 @@
       </div>
     </Section>
   </div>
+  {:else if picking === 'autoPage'}
+  <div class="picker">
+    <Section title="AUTO PAGE">
+      {#snippet right()}
+        {#if auto === 'off'}<Chip text="OFF" tone="dim" />
+        {:else}<Chip text={`${auto.toUpperCase()} · NOW ${PAGES.find(({ id }) => id === page)?.title}`} tone={auto === 'hold' ? 'warn' : undefined} />{/if}
+      {/snippet}
+      <div class="values">
+        {#each autoKeys as { item, on } (item.id)}
+          <button type="button" class="key cut wide" role="switch" aria-checked={on} onclick={() => change({ autoPageOff: toggled(settings.autoPageOff, item.id) })}>
+            <span class="word name">{item.name}</span>
+            <span class="sub what">{item.what}</span>
+            <span class={['onoff', { on }]}>{on ? 'ON' : 'OFF'}</span>
+            <span class={['led', { on }]} aria-hidden="true"></span>
+          </button>
+        {/each}
+      </div>
+      <div class="pickfoot">
+        <p class="note">
+          Otherwise a ship shows FLIGHT. A page you tap yourself stays until the situation changes. AUTO beside the
+          page tabs switches it all on and off. Nothing is sent to the game.
+        </p>
+        <button type="button" class="key cut mid" onclick={() => (picking = null)}><span class="word">DONE</span></button>
+      </div>
+    </Section>
+  </div>
   {:else}
   <Section title="CONNECTION">
     {#snippet right()}
@@ -301,8 +342,14 @@
     </div>
     <div class="group">
       <span class="label">WINDOW AND EFFECTS</span>
-      {@render toggle('ALWAYS ON TOP', settings.alwaysOnTop, () => change({ alwaysOnTop: !settings.alwaysOnTop }))}
       <div class="cols two">
+        <button type="button" class="key cut led-right" role="switch" aria-checked={settings.alwaysOnTop} aria-label="Always on top" onclick={() => change({ alwaysOnTop: !settings.alwaysOnTop })}>
+          <span class="word">ON TOP</span><span class="sub">always {settings.alwaysOnTop ? 'ON' : 'OFF'}</span>
+          <span class={['led', { on: settings.alwaysOnTop }]} aria-hidden="true"></span>
+        </button>
+        <button type="button" class={['key cut', { open: picking === 'autoPage' }]} aria-expanded={picking === 'autoPage'} onclick={() => (picking = picking === 'autoPage' ? null : 'autoPage')}>
+          <span class="word">AUTO PAGE</span><span class="sub">{auto === 'off' ? 'OFF' : `${autoCount} OF ${SITUATIONS.length} ON`}</span>
+        </button>
         <button type="button" class={['key cut', { open: picking === 'topBar' }]} aria-expanded={picking === 'topBar'} onclick={() => (picking = picking === 'topBar' ? null : 'topBar')}>
           <span class="word">TOP BAR VALUES</span><span class="sub">{topCount ? `${topCount} ON` : 'FPS, ping …'}</span>
         </button>

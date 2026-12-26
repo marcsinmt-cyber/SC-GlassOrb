@@ -3,6 +3,7 @@
   // the keyboard. The SETUP page of the panel edits the same settings. Every change applies at once.
   import { onMount } from 'svelte';
   import whatsNew from '../../../WHATS_NEW.md?raw';
+  import { SITUATIONS } from '../lib/autoPage';
   import Mark from '../lib/Mark.svelte';
   import {
     DEFAULT_SETTINGS, IDLE, applySettings, clearPassphrase, getInfo, pastePassphrase,
@@ -224,6 +225,21 @@
         <input type="checkbox" checked disabled />
         <span class="main dimmed">Taps leave the focus in the game</span><span class="sub">always on</span>
       </label>
+      <label class="choice">
+        <input type="checkbox" bind:checked={settings.autoPage} onchange={apply} />
+        <span class="main">Change the page automatically</span><span class="sub">AUTO on the panel</span>
+      </label>
+      <div class="field">
+        <span class="lab">AUTO PAGE</span>
+        <div class="row values">
+          {#each SITUATIONS as item (item.id)}
+            <label class="choice" title={item.what}>
+              <input type="checkbox" disabled={!settings.autoPage} checked={!settings.autoPageOff.includes(item.id)} onchange={() => { settings.autoPageOff = toggled(settings.autoPageOff, item.id); apply(); }} />
+              <span class="main">{item.name}</span>
+            </label>
+          {/each}
+        </div>
+      </div>
       <div class="field">
         <span class="lab">TOP BAR VALUES</span>
         <div class="row values">
@@ -345,6 +361,9 @@
     align-items: flex-end;
     gap: 8px;
     min-width: 0;
+  }
+  .values {
+    flex-wrap: wrap;
   }
   .grow {
     flex: 1;

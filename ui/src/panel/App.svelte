@@ -11,17 +11,18 @@
   import Bar from '../lib/Bar.svelte';
   import ShieldDiagram from '../lib/ShieldDiagram.svelte';
   import Stat from '../lib/Stat.svelte';
-  import { getInfo, IDLE, tapControl, watchSettings, watchState } from '../lib/backend';
+  import { asked, chosen, followed, SETTLE_MS, Touch, wantedPage, type PageState } from '../lib/autoPage';
+  import { applySettings, getInfo, IDLE, tapControl, watchSettings, watchState } from '../lib/backend';
   import { DASH, fuelTone, percent, versionLabel } from '../lib/format';
   import { modelFor } from '../lib/shipModels';
   import { feedbackFor, FLASH_MS, WORD_MS, type Feedback } from '../lib/taps';
   import { shardText, topNumbers } from '../lib/topBar';
   import { applyTheme, DEFAULT_THEME, themeFor } from '../lib/theme';
-  import type { ControlId, LinkState, ThemeChoice, ThemeName, TopValue } from '../lib/types';
+  import type { ControlId, LinkState, Settings, ThemeName, TopValue } from '../lib/types';
   import ConnChip from './ConnChip.svelte';
   import QuitButton from './QuitButton.svelte';
   import ControlTile from './ControlTile.svelte';
-  import { PAGES, type ControlItem, type Deck, type PageId } from './deck';
+  import { PAGES, type ControlItem, type Deck } from './deck';
   import FlightPage from './FlightPage.svelte';
   import Hyperspace from './Hyperspace.svelte';
   import LandingPage from './LandingPage.svelte';
@@ -37,8 +38,60 @@
 
   let link: LinkState = $state(IDLE);
   let scale = $state(1);
-  // The player changes the page with the tabs. A tab only changes what the panel shows.
-  let page = $state<PageId>('flight');
+  // As stored by the app; null until it has answered.
+  let settings = $state<Settings | null>(null);
+
+  // The page changes with the tabs, and by itself with what the player is doing (AUTO). Both only
+  // change what the panel shows.
+  let pages = $state.raw<PageState>({ page: 'flight', wanted: null, held: false });
+  let page = $derived(pages.page);
+  let auto = $derived<'on' | 'hold' | 'off'>(!(settings?.autoPage ?? true) ? 'off' : pages.held ? 'hold' : 'on');
+  let wanted = $derived(wantedPage(link.situations, settings?.autoPageOff ?? []));
+  $effect(() => {
+    const now = wanted;
+    untrack(() => (pages = asked(pages, now)));
+  });
+
+  // The automatic change waits for the finger to leave the panel, and the new tiles take no taps
+  // for a moment: otherwise a tap could reach a tile the player did not aim at.
+  const touch = new Touch();
+  let settling = $state(false);
+  let due = $derived(settings !== null && auto === 'on' && pages.wanted !== null && pages.wanted !== page);
+  $effect(() => {
+    if (!due) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const change = () => {
+      const wait = touch.wait(performance.now());
+      if (wait > 0) {
+        timer = setTimeout(change, wait);
+        return;
+      }
+      pages = followed(pages);
+      settle();
+    };
+    untrack(change);
+    return () => clearTimeout(timer);
+  });
+  let settled: ReturnType<typeof setTimeout>;
+  function settle() {
+    clearTimeout(settled);
+    settling = true;
+    settled = setTimeout(() => (settling = false), SETTLE_MS);
+  }
+
+  /** AUTO: off and on again; while a chosen page is held, back to the page of the situation. */
+  function tapAuto() {
+    if (settings === null) return;
+    if (auto === 'on') return setAuto(false);
+    pages = followed(pages);
+    if (auto === 'off') setAuto(true);
+  }
+  function setAuto(autoPage: boolean) {
+    if (settings === null) return;
+    settings = { ...settings, autoPage };
+    applySettings($state.snapshot(settings)).catch((error) => console.error('the settings are not saved:', error));
+  }
+
   // SETUP covers the page until it is tapped again or a page tab is tapped.
   let setup = $state(false);
   // "dev build" until the app answers, and in every build that is not a release.
@@ -49,23 +102,22 @@
 
   // Theme (setup: auto by ship manufacturer, or a fixed one). On auto, the theme of the last ship
   // stays while there is no ship, so stepping out of the seat does not change the look.
-  let themeChoice = $state<ThemeChoice>('auto');
   let theme = $state<ThemeName>(DEFAULT_THEME);
   $effect(() => {
-    theme = themeFor(themeChoice, panel.ship, untrack(() => theme));
+    theme = themeFor(settings?.theme ?? 'auto', panel.ship, untrack(() => theme));
     applyTheme(theme);
   });
   let stale = $derived(conn.state === 'stale');
 
   // The hyperspace effect of a quantum jump: on in the settings, and how visible it is now (0 to 1).
-  let hyperspace = $state(true);
+  let hyperspace = $derived(settings?.hyperspace ?? true);
   let jump = $state(0);
 
   // Performance values in the top bar, as chosen in the settings. With any of them on, the two status
   // chips share one frame, so everything fits beside the tabs: one line each, or both in short form
   // on the first line and the whole shard name on the second. Without a connection
   // there is nothing to show, and the status needs the room (BAD PASSPHRASE).
-  let topBar = $state<TopValue[]>([]);
+  let topBar = $derived<TopValue[]>(settings?.topBar ?? []);
   let linked = $derived(conn.state === 'live' || conn.state === 'stale');
   let numbers = $derived(linked ? topNumbers(topBar, panel.perf) : []);
   let shard = $derived(linked && topBar.includes('shard') ? shardText(panel.perf.shard) : null);
@@ -88,6 +140,7 @@
   );
 
   async function tap(control: ControlId, confirmed = false) {
+    if (settling) return;
     let shown: Feedback | null;
     try {
       shown = feedbackFor(await tapControl(control, confirmed));
@@ -149,7 +202,7 @@
     let stop = () => {};
     let stopSettings = () => {};
     watchState((state) => (link = state)).then((s) => (stop = s));
-    watchSettings((settings) => ((themeChoice = settings.theme), (topBar = settings.topBar), (hyperspace = settings.hyperspace))).then((s) => (stopSettings = s));
+    watchSettings((stored) => (settings = stored)).then((s) => (stopSettings = s));
     getInfo().then((info) => (version = versionLabel(info.version, true)), () => {});
     return () => {
       stop();
@@ -159,7 +212,13 @@
 </script>
 
 <!-- No browser menu (Back, Reload, Print …) on the panel: a long touch would open it (bug B-008). -->
-<svelte:window onresize={fit} oncontextmenu={(event) => event.preventDefault()} />
+<svelte:window
+  onresize={fit}
+  oncontextmenu={(event) => event.preventDefault()}
+  onpointerdowncapture={(event) => touch.down(event.pointerId, performance.now())}
+  onpointerupcapture={(event) => touch.up(event.pointerId, performance.now())}
+  onpointercancelcapture={(event) => touch.up(event.pointerId, performance.now())}
+/>
 
 <div class="stage">
   <div class={["root", { jumping: jump > 0 }]} style:transform="scale({scale})" style:--jump={jump}>
@@ -177,14 +236,17 @@
           <span class="shipname">{shipName}</span>
         </div>
         {#if theme === 'drake'}<Fan on={panel.controls.power?.on ?? false} />{/if}
+        <button type="button" class={['tab cut auto', auto]} role="switch" aria-checked={auto !== 'off'} onclick={tapAuto}>
+          <span>AUTO</span><span class="autoword">{auto.toUpperCase()}</span>
+        </button>
       </div>
       <nav aria-label="Pages">
         {#each PAGES as item (item.id)}
           <button
             type="button"
-            class={["tab cut", { active: page === item.id && !setup }]}
+            class={["tab cut", { active: page === item.id && !setup, wanted: auto === 'hold' && pages.wanted === item.id }]}
             aria-current={page === item.id && !setup ? 'page' : undefined}
-            onclick={() => ((page = item.id), (setup = false))}>{item.title}</button
+            onclick={() => ((pages = chosen(pages, item.id)), (setup = false))}>{item.title}</button
           >
         {/each}
       </nav>
@@ -204,10 +266,10 @@
       </div>
     </header>
 
-    <main class={{ stale: stale && !setup, foot: onFoot }}>
+    <main class={{ stale: stale && !setup, foot: onFoot, settling: settling && !setup }}>
       <Hyperspace quantum={panel.quantum} live={conn.state === 'live'} enabled={hyperspace} {theme} {scale} foot={onFoot} onamount={(amount) => (jump = amount)} />
       {#if setup}
-        <SetupPage {link} {theme} />
+        <SetupPage {link} {theme} {auto} {page} />
       {:else if page === 'quantum'}
         <QuantumPage {panel} {deck} />
       {:else if page === 'landing'}
@@ -395,6 +457,34 @@
     --bg-fill: var(--acc);
     color: var(--acc-txt);
   }
+  /* AUTO stands beside the tabs but belongs to the left side: so the tabs stay centred, and the
+     right side keeps its room for the shard and the numbers. */
+  .auto {
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    width: 64px;
+    padding: 0;
+    margin-right: -10px;
+    line-height: 1;
+  }
+  .autoword {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .auto.on {
+    --bc: var(--acc);
+    color: var(--acc);
+  }
+  .auto.hold,
+  .tab.wanted {
+    --bc: var(--warn);
+    color: var(--warn);
+  }
+  .auto.off {
+    --bs: dashed;
+    color: var(--dim);
+  }
   .status {
     min-width: 0;
   }
@@ -495,6 +585,18 @@
   main > :global(.zone-centre) {
     grid-column: 2;
     grid-row: 1 / -1;
+  }
+  /* After an automatic page change: the new page fades in and takes no taps yet. */
+  main.settling {
+    pointer-events: none;
+  }
+  main.settling > :global(:is(.zone-left, .zone-centre, .zone-third)) {
+    animation: settle 0.4s ease-out;
+  }
+  @keyframes settle {
+    from {
+      opacity: 0.15;
+    }
   }
   /* On foot: a narrower right column (Martin's resize, 456 px) and no lamp row below. */
   main.foot {
