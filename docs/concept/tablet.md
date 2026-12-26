@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Built on 2026-12-26, checked with a second browser and the demo flight. Still to come: Windows and a real iPad (Martin's test before the merge). Martin approved the pairing ("ja", 2026-12-26); layout decision T1 is open. |
+| **Status** | Built and tested on 2026-12-26 (pull request 30). Martin's test with his iPad and the game passed ("alles ja und super"): pairing, taps with the focus staying in the game, the screen stays on, the iPad connects again by itself after a restart of the app. |
 | **Asked by** | Martin, 2026-12-26: his friends use iPads, so the web service with QR pairing comes into 0.1.0 already |
 | **Basis** | Technical concept, sections 3 and 5 (decisions D1 and D4 of 2026-12-19): the hub on the PC serves the same web UI, pairing by QR code with a key per device, plain HTTP in the home network, HTTPS later (I-003) |
 | **Test device** | Martin's standard iPad of 2017 (5th generation, 9.7 inch, 1024 × 768 points). It stops at iPadOS 16, so the web UI is built for Safari 16.4 |
@@ -24,7 +24,7 @@ The tablet shows the same six pages, themes and controls. The page is at least 1
 
 | ID | Decision | Options | Recommendation | Status |
 |---|---|---|---|---|
-| T1 | Order of the parts | (a) controls on the left as on the touchscreen, displays on the right · (b) displays above, controls below | (a) | open (card of 2026-12-26); (a) is built |
+| T1 | Order of the parts | (a) controls on the left as on the touchscreen, displays on the right · (b) displays above, controls below | (a) | (a) is built; Martin tested it and was content, the card was closed without a separate choice (2026-12-26) |
 
 Defaults, told to Martin, not confirmed one by one:
 
@@ -54,7 +54,7 @@ The game stays on "Local Only", and the passphrase never leaves the PC.
 ## 4. Limits
 
 - **Not encrypted.** Whoever is in the same home network and reads along could see telemetry and copy a device key (known from decision D4). Not for public or shared Wi-Fi.
-- **The screen switches off.** A web page may keep the screen on only over HTTPS. Until I-003, a small silent video keeps playing instead, the way of the NoSleep library. Whether that holds on Martin's iPad has to be tried; Auto-Lock › Never is the sure way. The video stops music that plays on the same iPad.
+- **The screen switches off.** A web page may keep the screen on only over HTTPS. Until I-003, a small silent video keeps playing instead, the way of the NoSleep library. It holds on Martin's iPad of 2017 (tested 2026-12-26). On a tablet where it does not, Auto-Lock › Never is the sure way. The video stops music that plays on the same iPad.
 - **An old tablet may be slow** in the hyperspace effect. The effect then lowers its resolution by itself, and HYPERSPACE can be switched off per tablet.
 - **The PC's address may change.** Then the tablet does not find the PC and is paired again.
 - **Windows Firewall.** Without administrator rights Windows writes a rule that blocks the app, whatever is chosen in its prompt. The TABLETS page and the settings window name the way: Windows Security › Firewall › Allow an app.
@@ -65,8 +65,7 @@ The game stays on "Local Only", and the passphrase never leaves the PC.
 - `cargo test`: pairing (valid, expired, used twice, too many tries), missing or removed key, display only, foreign origin and host, one tap sends exactly one action.
 - Playwright against the `serve` example (done 2026-12-26, Chromium): pairing by QR code and by digits, wrong and used codes, a tap, display only, own settings, PC away and back, silence, removal. Sizes 1024 × 698 (Safari on the iPad of 2017), 1024 × 768, 1180 × 820 and 1280 × 800.
 - Build machine (Windows): `scripts/check-tablet.ps1` starts the finished app and asks for the panel, its script and the live state as a paired tablet does.
-- Real iPad, with a checklist: scan, home screen, screen stays on, delay, Wi-Fi off and on again, PC restarted.
-- In the game: Martin, before the merge.
+- Real iPad (2017) and the game: Martin, 2026-12-26: scan, START, taps in the game, screen stays on, restart of the app, all passed. Not tried on a real tablet yet: the home screen app, Wi-Fi off and on, Android, other iPads.
 
 ## Sources (read 2026-12-26)
 
