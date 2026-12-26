@@ -98,6 +98,13 @@ Confirmed in game (Martin, 2026-12-25): the Marauder sends the maker "Drake Inte
 Clipper, Corsair, Caterpillar, Ironclad and Kraken are lopsided, so their hull is not on x = 0: the middle of the whole ship is,
 which keeps it centred in the shield ring.
 
+Origin ships (reference: Martin's Origin chart, 2026-12-26, with names and lengths). The M80 is the example for his review;
+its class name is known from his cockpit screenshots (zone name `ORIG_m80`):
+
+| Ship | Telemetry name | Length |
+|---|---|---|
+| Origin M80 | `ORIG_M80` | 32 m |
+
 The app matches a model by the class name; a model also covers class names that contain all words of its id
 (`RSI_Aurora_CL` covers `RSI_Aurora_Mk1_CL`). At the same number of words the id whose words come first wins
 (`ANVL_Valkyrie_Liberator` is a Valkyrie). SETUP › CONNECTION › SHIP DATA shows the class name of the current ship.
@@ -112,5 +119,5 @@ The app matches a model by the class name; a model also covers class names that 
    `SHIP_SHADED_TOP=0` skips the shaded top view, `SHIP_SAVE_BLEND=1` also saves `<id>.blend`.
 3. `python export.py <out_dir>` (needs Pillow) writes the three masks per ship that the app uses to
    `ui/src/lib/ships/` (`<id>.fill.png`, `<id>.lines.png`, `<id>.outline.png`, 320 x 320, greyscale).
-   For the Anvil ships, the Polaris and the symmetric Drake ships it drops edge lines that appear on one side only.
+   For the Anvil ships, the Polaris and the symmetric Drake and Origin ships it drops edge lines that appear on one side only.
    `ui/src/lib/ShieldDiagram.svelte` colours them with the theme: fill `--raised`, lines `--line`, outline `--dim`.

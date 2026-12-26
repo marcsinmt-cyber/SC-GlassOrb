@@ -4,10 +4,11 @@ import { matchModel, MODELS, modelFor } from './shipModels';
 const IDS = ['RSI_Constellation_Mk5_Centaurus', 'RSI_Constellation_Andromeda', 'RSI_Aurora_CL', 'RSI_Zeus_CL', 'RSI_Polaris'];
 
 describe('ship models', () => {
-  it('has the 15 RSI ships, the Anvil and the Drake ships, each with three masks', () => {
+  it('has the RSI, Anvil, Drake and Origin ships, each with three masks', () => {
     expect(Object.keys(MODELS).filter((id) => id.startsWith('RSI_'))).toHaveLength(15);
     expect(Object.keys(MODELS).filter((id) => id.startsWith('ANVL_'))).toHaveLength(17);
     expect(Object.keys(MODELS).filter((id) => id.startsWith('DRAK_'))).toHaveLength(15);
+    expect(Object.keys(MODELS).filter((id) => id.startsWith('ORIG_'))).toHaveLength(1);
     for (const model of Object.values(MODELS)) {
       expect(model.fill).not.toBe('');
       expect(model.lines).not.toBe('');
@@ -54,6 +55,10 @@ describe('ship models', () => {
     expect(modelFor('DRAK_Kraken_Privateer')?.id).toBe('DRAK_Kraken');
     expect(modelFor('DRAK_Mule')?.id).toBe('DRAK_Mule');
     expect(modelFor('DRAK_Unknown')).toBeNull();
+  });
+
+  it('finds an Origin ship in the way the game writes its class name', () => {
+    expect(modelFor('ORIG_m80')?.id).toBe('ORIG_M80');
   });
 
   it('takes the model with the most matching words', () => {
