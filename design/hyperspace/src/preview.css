@@ -1,0 +1,112 @@
+/* What the effect changes on the panel, and the bar of the preview page. */
+.root {
+  position: relative;
+  isolation: isolate;
+}
+canvas.fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+/* Variant "whole": the canvas lies behind the whole page, the panels turn into dark glass. */
+[data-fx='whole'] .root > canvas.fx {
+  z-index: -1;
+}
+[data-fx='whole'] .root > main section {
+  background: color-mix(in srgb, var(--panel) calc(100% - 62% * var(--fx, 0)), transparent) !important;
+}
+[data-fx='whole'] .root > main > .zone-centre > section {
+  background: color-mix(in srgb, var(--panel) calc(100% - 82% * var(--fx, 0)), transparent) !important;
+}
+[data-fx='whole'] .root > header,
+[data-fx='whole'] .root > footer {
+  background: color-mix(in srgb, var(--panel) calc(100% - 45% * var(--fx, 0)), transparent);
+}
+/* Variant "centre": the canvas is the ground of one panel. */
+[data-fx='centre'] section:has(> canvas.fx) {
+  position: relative;
+  isolation: isolate;
+}
+[data-fx='centre'] section > canvas.fx ~ :not(canvas) {
+  position: relative;
+  z-index: 1;
+}
+/* Words over the effect get a dark halo. */
+[data-fx='centre'] section:has(> canvas.fx) :is(.label, .value, .destname, .dest, .pct, .qval),
+[data-fx='whole'] main :is(.label, .value, .destname, .dest, .pct, .qval) {
+  text-shadow: 0 0 3px var(--bg), 0 0 8px var(--bg), 0 0 16px var(--bg);
+}
+
+[data-fx='centre'] section:has(> canvas.fx) .label,
+[data-fx='whole'] main .label {
+  color: color-mix(in srgb, var(--txt) calc(55% * var(--fx, 0)), var(--dim));
+}
+/* (Anvil's chips are filled tags already.) */
+:root:not([data-theme='anvil'])[data-fx='centre'] section:has(> canvas.fx) > .head .chip,
+:root:not([data-theme='anvil'])[data-fx='whole'] main section > .head .chip {
+  background-color: color-mix(in srgb, var(--bg) calc(80% * var(--fx, 0)), transparent);
+}
+
+/* ---- bar of the preview page (German: it talks to Martin, it is not part of the app) */
+#bar,
+#hide {
+  position: fixed;
+  z-index: 10;
+  bottom: 10px;
+  font: 600 15px/1 system-ui, sans-serif;
+}
+#bar {
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100vw - 20px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 14px;
+}
+.bare #bar {
+  display: none;
+}
+#bar .set {
+  display: flex;
+}
+#bar button,
+#hide {
+  font: inherit;
+  height: 44px;
+  padding: 0 14px;
+  margin: 0;
+  border: 1px solid #55565f;
+  border-radius: 0;
+  background: #17181d;
+  color: #e9e9ee;
+  cursor: pointer;
+}
+#bar .set button + button {
+  border-left: none;
+}
+#bar button[aria-pressed='true'] {
+  background: #e9e9ee;
+  color: #101116;
+}
+#bar button:focus-visible,
+#hide:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+#hide {
+  right: 10px;
+  bottom: auto;
+  top: 10px;
+  opacity: 0.55;
+}
+#nogl {
+  position: fixed;
+  inset: 10px auto auto 10px;
+  color: #fff;
+  font: 16px system-ui, sans-serif;
+}

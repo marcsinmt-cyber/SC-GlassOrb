@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hyperraum-Effekt, Vorschau</title>
+    <meta name="claude:search" content="Interactive preview of a hyperspace effect for the touch panel of a spaceship cockpit app. The panel plays a made-up quantum jump in a loop: stars stretch into streaks, a tunnel of light opens and closes again. Buttons switch between two layouts, three colour designs and three strengths." />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="bar">
+      <div class="set" data-set="variant" role="group" aria-label="Variante">
+        <button value="centre" aria-pressed="false">Mittelfeld</button><button value="whole" aria-pressed="true">Ganzes Panel</button><button value="none" aria-pressed="false">Ohne Effekt</button>
+      </div>
+      <div class="set" data-set="strength" role="group" aria-label="Stärke">
+        <button value="0.35" aria-pressed="false">Dezent</button><button value="0.7" aria-pressed="true">Mittel</button><button value="1" aria-pressed="false">Kräftig</button>
+      </div>
+      <div class="set" data-set="ship" role="group" aria-label="Design">
+        <button value="rsi" aria-pressed="true">RSI</button><button value="anvil" aria-pressed="false">Anvil</button><button value="drake" aria-pressed="false">Drake</button>
+      </div>
+      <button id="again">Sprung neu starten</button>
+    </div>
+    <button id="hide" aria-label="Leiste ein- oder ausblenden">Leiste</button>
+    <p id="nogl" hidden>Dieser Browser kann den Effekt nicht zeichnen (WebGL 2 fehlt).</p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
