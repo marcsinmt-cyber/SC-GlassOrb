@@ -5,15 +5,16 @@
   import whatsNew from '../../../WHATS_NEW.md?raw';
   import { SITUATIONS } from '../lib/autoPage';
   import Mark from '../lib/Mark.svelte';
+  import QrCode from '../lib/QrCode.svelte';
   import {
-    DEFAULT_SETTINGS, IDLE, applySettings, clearPassphrase, getInfo, pastePassphrase,
+    DEFAULT_SETTINGS, IDLE, applySettings, clearPassphrase, getInfo, getTablets, pastePassphrase,
     pickRecording, quitApp, reconnect, setPanelVisible, setPassphrase, watchSettings, watchState,
   } from '../lib/backend';
   import { minutes, versionLabel } from '../lib/format';
   import { modelFor } from '../lib/shipModels';
   import { toggled, TOP_ITEMS } from '../lib/topBar';
   import { shipTheme, themeLabel, THEMES } from '../lib/theme';
-  import type { AppInfo, Conn, LinkState, Settings } from '../lib/types';
+  import type { AppInfo, Conn, LinkState, Settings, Tablets } from '../lib/types';
 
   let settings: Settings = $state({ ...DEFAULT_SETTINGS });
   let info: AppInfo | null = $state(null);
@@ -21,6 +22,7 @@
   let error = $state('');
   let typed = $state('');
   let showNews = $state(false);
+  let tablets = $state<Tablets | null>(null);
 
   let conn = $derived(link.conn);
   let simulator = $derived(settings.source !== 'game');
@@ -90,6 +92,7 @@
     });
 
   onMount(() => {
+    getTablets().then((t) => (tablets = t));
     let stop = () => {};
     let stopSettings = () => {};
     watchSettings((s) => {
@@ -159,6 +162,39 @@
         </p>
       {/if}
     </section>
+
+    {#if tablets}
+      <section>
+        <div class="head">
+          <h2>TABLETS</h2><span class="rule"></span>
+          <span class="chip {tablets.on ? 'ok' : 'dim'}">{tablets.on ? tablets.address : 'OFF'}</span>
+        </div>
+        <div class="pairing">
+          {#if tablets.offer}<div class="qr"><QrCode path={tablets.offer.path} size={tablets.offer.size} label="QR code to pair a tablet" /></div>{/if}
+          <div class="how">
+            <label class="choice">
+              <input type="checkbox" checked={tablets.on} />
+              <span class="main">Allow tablets</span><span class="sub">home network only</span>
+            </label>
+            {#if tablets.offer}
+              <p class="note">
+                Scan the code with the camera of the iPad or Android tablet and open the link. No camera? Open
+                <span class="mono">{tablets.address}</span> and type <span class="mono">{tablets.offer.code}</span>.
+              </p>
+              <span class="sub">Valid for {Math.floor(tablets.offer.secondsLeft / 60)}:{String(tablets.offer.secondsLeft % 60).padStart(2, '0')}</span>
+            {/if}
+          </div>
+        </div>
+        {#each tablets.devices as device (device.id)}
+          <div class="row device">
+            <span class={['dot', { on: device.connected }]} aria-hidden="true"></span>
+            <span class="main">{device.name}</span><span class="sub grow">{device.connected ? 'connected' : 'not connected'}</span>
+            <label class="choice"><input type="checkbox" checked={device.controls} /><span class="main">Controls</span></label>
+            <button type="button">REMOVE</button>
+          </div>
+        {/each}
+      </section>
+    {/if}
 
     <section>
       <div class="head"><h2>SIMULATOR</h2><span class="rule"></span></div>
@@ -251,10 +287,10 @@
           {/each}
         </div>
       </div>
-      <div class="row">
-        <button type="button" class={{ primary: !info?.panelVisible }} onclick={() => run(() => setPanelVisible(true))}>SHOW PANEL</button>
-        <button type="button" onclick={() => run(() => setPanelVisible(false))}>HIDE PANEL</button>
-      </div>
+      <label class="choice">
+        <input type="checkbox" checked={info?.panelVisible ?? true} onchange={(e) => run(() => setPanelVisible(e.currentTarget.checked))} />
+        <span class="main">Show the panel on this PC</span><span class="sub">off: tablets only</span>
+      </label>
     </section>
 
     <section>
@@ -453,11 +489,6 @@
     color: var(--line);
     cursor: default;
   }
-  button.primary {
-    background: var(--acc);
-    color: var(--acc-txt);
-    border-color: var(--acc);
-  }
   .mono {
     font-family: ui-monospace, Consolas, monospace;
     color: var(--txt);
@@ -513,5 +544,34 @@
     border: 1px solid var(--crit);
     color: var(--crit);
     font-size: 14px;
+  }
+  .pairing {
+    display: flex;
+    gap: 12px;
+  }
+  .qr {
+    width: 168px;
+    flex: none;
+  }
+  .how {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .device {
+    align-items: center;
+  }
+  .device .choice {
+    align-self: center;
+  }
+  .dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--led-off);
+  }
+  .dot.on {
+    background: var(--ok);
   }
 </style>

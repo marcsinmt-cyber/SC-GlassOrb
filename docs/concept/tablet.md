@@ -1,0 +1,72 @@
+# Panel on a tablet: concept (I-044)
+
+| | |
+|---|---|
+| **Status** | Preview shown to Martin on 2026-12-26, layout decision T1 open. Nothing is connected yet: the QR code and the device list in the preview are samples. |
+| **Asked by** | Martin, 2026-12-26: his friends use iPads, so the web service with QR pairing comes into 0.1.0 already |
+| **Basis** | Technical concept, sections 3 and 5 (decisions D1 and D4 of 2026-12-19): the hub on the PC serves the same web UI, pairing by QR code with a key per device, plain HTTP in the home network, HTTPS later (I-003) |
+| **Previews** | Project files `previews/ipad/`; in the browser `?tablet=b&fixture=demo-scm` (controls on the left) and `?tablet=a&…` (controls below) |
+
+## 1. What the player does
+
+1. On the PC: SETUP › TABLETS, or the section TABLETS in the settings window. Switch the tablet connection on. Windows asks once whether the app may be reached from the network. This prompt takes the focus, so it belongs before the flight.
+2. Point the tablet's camera at the QR code and open the link. The code is valid for two minutes and for one tablet.
+3. Tap START on the tablet. For full screen: Share › Add to Home Screen.
+
+After that the tablet connects by itself whenever the app runs on the PC. Without a camera: open the address shown and type the six digits.
+
+**A PC without a touchscreen.** Most friends will have only the iPad. The panel window would then lie on their only screen, over the game. So "Show the panel on this PC" becomes a setting that is remembered, and the settings window has the QR code too.
+
+## 2. Layout
+
+The tablet shows the same six pages, themes and controls. The page is at least 1366 × 940 units and takes the shape of the screen, from 4:3 (iPad) to 16:10 (Android), so nothing stays black. The top bar has two lines, because six tabs and the status do not fit beside each other.
+
+| ID | Decision | Options | Recommendation | Status |
+|---|---|---|---|---|
+| T1 | Order of the parts | (a) controls on the left as on the touchscreen, displays on the right · (b) displays above, controls below | (a) | open (card of 2026-12-26) |
+
+Defaults, told to Martin, not confirmed one by one:
+
+- Landscape only. In portrait the tablet asks to be turned.
+- Every tablet has its own page and its own AUTO key. The theme follows the PC.
+- A new tablet may send actions. DISPLAY ONLY can be set per tablet on the PC.
+- The tablet's SETUP page has no passphrase, no data source, no file dialog and no quit button. Those stay on the PC.
+- No layout for phones.
+
+## 3. Connection
+
+| Topic | Design | Reason |
+|---|---|---|
+| Server | `axum` in the hub process, own crate `crates/hub-server`, port 2950, off by default | As in the technical concept |
+| State to the tablet | One HTTP stream (server-sent events) with the same state the panel gets, at most 20 times per second | **Replaces the WebSocket of the technical concept.** Apple's forum has a report of `ws://` connections in a home network that iPadOS 26 closes after one second, without an answer. A plain HTTP stream avoids that, reconnects by itself, and the data flows in one direction anyway |
+| Tap to the PC | One `POST` per tap into the same action gateway as a tap on the panel | One tap, one request; the gateway's rules stay in one place |
+| Pairing | The QR code holds the address and a random one-time secret behind `#`. The page sends the secret with a `POST` | The part behind `#` is not sent when a camera app only previews the link, so a preview cannot use the code up |
+| Device key | A long random key as a cookie (`HttpOnly`, `SameSite=Strict`); the PC stores only its hash | iPadOS keeps the storage of Safari and of a home screen app apart, but copies cookies when the page is added to the home screen (since 17.2) |
+| Checks | `Host` must be the PC's own address, `Origin` must match, wrong secrets and codes are limited (five tries, then a new code) | Another web page on the tablet cannot send taps |
+| Removing | REMOVE on the PC deletes the hash and ends the open stream at once | |
+
+The game stays on "Local Only", and the passphrase never leaves the PC.
+
+## 4. Limits
+
+- **Not encrypted.** Whoever is in the same home network and reads along could see telemetry and copy a device key (known from decision D4). Not for public or shared Wi-Fi.
+- **The screen switches off.** A web page may keep the screen on only over HTTPS. Until I-003, Auto-Lock on the iPad has to be set to Never. To be tried on a real iPad: a silent video loop as a replacement.
+- **The PC's address may change.** Then the tablet does not find the PC and is paired again.
+- **Windows Firewall.** Without administrator rights Windows writes a rule that blocks the app, whatever is chosen in its prompt. The TABLETS page needs a hint for this case.
+- **Licence §5** of the Developer Terms: telemetry stays "on the player's device and connected local peripherals". A tablet of the player in the player's own network fits our reading, and CIG's own documentation describes access from other devices ("External"). CIG has not confirmed it for tools. The question to CIG has to come from Martin.
+
+## 5. Tests
+
+- `cargo test`: pairing (valid, expired, used twice, too many tries), missing or removed key, display only, foreign origin and host, one tap sends exactly one action.
+- Playwright: pairing and a tap from a second browser, in the sizes 1180 × 820, 1024 × 768 and 1280 × 800.
+- Real iPad, with a checklist: scan, home screen, screen stays on, delay, Wi-Fi off and on again, PC restarted.
+- In the game: Martin, before the merge.
+
+## Sources (read 2026-12-26)
+
+- WebSocket closed by iPadOS 26 in a local network: https://developer.apple.com/forums/thread/811063
+- Home screen apps on iPadOS, storage and cookies: https://firt.dev/notes/pwa-ios/
+- Wake lock in home screen apps (since 18.4): https://bugs.webkit.org/show_bug.cgi?id=254545
+- Wake lock needs a secure context: https://developer.mozilla.org/docs/Web/API/Screen_Wake_Lock_API
+- Windows Firewall prompt and rules: https://learn.microsoft.com/windows/security/operating-system-security/network-security/windows-firewall/rules
+- Developer Terms: https://github.com/cig-oss/starcitizen-sdk (`LICENSE`, `docs/telemetry-service.md`)

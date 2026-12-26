@@ -5,7 +5,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { SITUATIONS } from '../lib/autoPage';
   import {
-    DEFAULT_SETTINGS, applySettings, clearPassphrase, getInfo, openSettings, pastePassphrase, pickRecording,
+    DEFAULT_SETTINGS, applySettings, clearPassphrase, getInfo, getTablets, openSettings, pastePassphrase, pickRecording,
     reconnect, watchSettings,
   } from '../lib/backend';
   import Chip from '../lib/Chip.svelte';
@@ -16,8 +16,9 @@
   import { modelFor } from '../lib/shipModels';
   import { toggled, TOP_ITEMS, topValue } from '../lib/topBar';
   import { shipTheme, themeLabel, THEMES } from '../lib/theme';
-  import type { AppInfo, LinkState, Settings, ThemeName } from '../lib/types';
+  import type { AppInfo, LinkState, Settings, Tablets, ThemeName } from '../lib/types';
   import { HOLD_TO_CONFIRM_MS, PAGES, type PageId } from './deck';
+  import TabletsPanel from './TabletsPanel.svelte';
 
   let {
     link,
@@ -35,12 +36,14 @@
 
   let settings: Settings = $state({ ...DEFAULT_SETTINGS });
   let info = $state<AppInfo | null>(null);
+  let tablets = $state<Tablets | null>(null);
+  let online = $derived(tablets?.devices.filter(({ connected }) => connected).length ?? 0);
   let error = $state('');
   /** The digits typed on the number pad; null: the pad is closed. */
   let pad = $state<string | null>(null);
 
   /** The theme picker takes the left half of the page (Martin, 2026-12-24); so do the other lists. */
-  let picking = $state<'theme' | 'topBar' | 'autoPage' | null>(null);
+  let picking = $state<'theme' | 'topBar' | 'autoPage' | 'tablets' | null>(null);
 
   let conn = $derived(link.conn);
   /** What the game sends about the ship: the theme and the ship model depend on it. */
@@ -127,6 +130,7 @@
 
   onMount(() => {
     let stop = () => {};
+    getTablets().then((t) => (tablets = t));
     watchSettings((s) => {
       settings = s;
       getInfo().then((i) => (info = i));
@@ -191,6 +195,10 @@
         <button type="button" class="key cut mid" onclick={() => (picking = null)}><span class="word">DONE</span></button>
       </div>
     </Section>
+  </div>
+  {:else if picking === 'tablets' && tablets}
+  <div class="picker">
+    <TabletsPanel {tablets} onclose={() => (picking = null)} />
   </div>
   {:else if picking === 'autoPage'}
   <div class="picker">
@@ -375,6 +383,12 @@
         {:else}One tap sends one action. Nothing is sent without a tap.{/if}
       </p>
     </Section>
+    <Section title="TABLETS">
+      {#snippet right()}<Chip text={!tablets?.on ? 'OFF' : `${online} CONNECTED`} tone={online ? 'ok' : 'dim'} />{/snippet}
+      <button type="button" class={['key cut wide', { open: picking === 'tablets' }]} aria-expanded={picking === 'tablets'} onclick={() => (picking = picking === 'tablets' ? null : 'tablets')}>
+        <span class="word">IPAD, ANDROID</span><span class="sub">QR CODE</span>
+      </button>
+    </Section>
     <Section title="ABOUT">
       <div class="about">
         <Mark />
@@ -400,7 +414,7 @@
   }
   .stack {
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
     gap: 12px;
     min-width: 0;
     min-height: 0;

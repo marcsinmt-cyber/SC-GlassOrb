@@ -32,9 +32,17 @@
   import QuantumPage from './QuantumPage.svelte';
   import SalvagePage from './SalvagePage.svelte';
   import SetupPage from './SetupPage.svelte';
+  import Welcome from './Welcome.svelte';
 
-  const W = 1920;
-  const H = 720;
+  // The panel on the PC is always 1920 × 720 (24:9). A tablet gets the same parts in another order;
+  // its page is at least 1366 × 940 and takes the shape of the screen, so nothing stays black.
+  const BAR = { w: 1920, h: 720 };
+  const TABLET = { w: 1366, h: 940 };
+  const query = new URLSearchParams(location.search);
+  const tablet = query.has('tablet');
+  const variant = query.get('tablet');
+  let welcome = $state(query.has('welcome'));
+  let size = $state(BAR);
 
   let link: LinkState = $state(IDLE);
   let scale = $state(1);
@@ -194,7 +202,10 @@
   );
 
   function fit() {
-    scale = Math.min(window.innerWidth / W, window.innerHeight / H);
+    const [w, h] = [window.innerWidth, window.innerHeight];
+    const least = tablet ? TABLET : BAR;
+    scale = Math.min(w / least.w, h / least.h);
+    if (tablet) size = { w: w / scale, h: h / scale };
   }
 
   onMount(() => {
@@ -221,7 +232,8 @@
 />
 
 <div class="stage">
-  <div class={["root", { jumping: jump > 0 }]} style:transform="scale({scale})" style:--jump={jump}>
+  <div class={["root", tablet && `tablet ${variant}`, { jumping: jump > 0 }]} style:width="{size.w}px" style:height="{size.h}px" style:transform="scale({scale})" style:--jump={jump}>
+    {#if welcome}<Welcome name="iPad" controls onstart={() => (welcome = false)} />{:else}
     <header>
       <div class="side left">
         <div class="brand">
@@ -262,7 +274,7 @@
         </div>
         {#if numbers.length > 0}<PerfBlock items={numbers} {stale} />{/if}
         <button type="button" class={["tab cut", { active: setup }]} aria-pressed={setup} onclick={() => (setup = !setup)}>SETUP</button>
-        <QuitButton />
+        {#if !tablet}<QuitButton />{/if}
       </div>
     </header>
 
@@ -293,7 +305,7 @@
             {:else}<Chip text={shieldPct === null ? DASH : `${shieldPct} %`} />{/if}
           {/snippet}
           <div class="shieldbody">
-            <ShieldDiagram faces={panel.shields.faces} powered={panel.shields.powered} model={shipModel} />
+            <ShieldDiagram faces={panel.shields.faces} powered={panel.shields.powered} model={shipModel} size={tablet ? (variant === 'a' ? 236 : 220) : 190} />
             <div class="faces">
               {#each faces as face (face.name)}
                 <Stat label={face.name} value={face.value} size={32} tone={face.tone} />
@@ -322,6 +334,7 @@
         {/each}
       </footer>
     {/if}
+    {/if}
   </div>
 </div>
 
@@ -339,8 +352,6 @@
     cursor: default;
   }
   .root {
-    width: 1920px;
-    height: 720px;
     flex: none;
     box-sizing: border-box;
     display: flex;
@@ -663,5 +674,149 @@
     padding: 12px;
     align-items: stretch;
     background: var(--bar, none);
+  }
+  /* ---- tablet: the top bar in two lines, the page in two columns */
+  .tablet header {
+    height: 124px;
+    grid-template-columns: 104px auto minmax(0, 1fr) auto;
+    grid-template-rows: 52px 52px;
+    gap: 6px 14px;
+    padding: 6px 12px;
+    align-content: center;
+  }
+  .tablet .side.left {
+    display: contents;
+  }
+  .tablet .brand {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+  .tablet .ship {
+    grid-area: 1 / 3 / 2 / 4;
+    padding-left: 10px;
+  }
+  .tablet .side.right {
+    grid-area: 1 / 4 / 2 / 5;
+  }
+  .tablet .auto {
+    grid-area: 2 / 1 / 3 / 2;
+    width: auto;
+    margin: 0;
+    height: 52px;
+  }
+  .tablet nav {
+    grid-area: 2 / 2 / 3 / 5;
+    gap: 8px;
+  }
+  .tablet nav .tab {
+    flex: 1;
+    height: 52px;
+    justify-content: center;
+    font-size: 18px;
+  }
+  .tablet footer {
+    height: 84px;
+    padding: 12px;
+  }
+  .tablet main {
+    grid-template-columns: minmax(0, 1fr) 520px;
+    grid-template-rows: minmax(0, 1.35fr) 110px minmax(158px, 0.32fr);
+  }
+  .tablet main > :global(.zone-centre) {
+    grid-area: 1 / 1 / 2 / 2;
+  }
+  .tablet .shields,
+  .tablet main > :global(.zone-shields) {
+    grid-area: 1 / 2 / 2 / 3;
+  }
+  .tablet main > :global(.zone-left) {
+    grid-area: 2 / 1 / 4 / 2;
+  }
+  .tablet .power,
+  .tablet main > :global(.zone-power) {
+    grid-area: 2 / 2 / 3 / 3;
+  }
+  .tablet main > :global(.zone-third) {
+    grid-area: 3 / 2 / 4 / 3;
+  }
+  .tablet.a :global(.grid9) {
+    grid-template-columns: repeat(20, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  .tablet.a :global(.grid9 > *) {
+    grid-column: span 4;
+  }
+  .tablet.a :global(.grid9 > :nth-child(n + 6)) {
+    grid-column: span 5;
+  }
+  .tablet.b main {
+    grid-template-columns: 500px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(110px, 0.24fr) minmax(158px, 0.3fr);
+  }
+  .tablet.b main > :global(.zone-left) {
+    grid-area: 1 / 1 / 2 / 2;
+  }
+  .tablet.b .power,
+  .tablet.b main > :global(.zone-power) {
+    grid-area: 2 / 1 / 3 / 2;
+  }
+  .tablet.b main > :global(.zone-third) {
+    grid-area: 3 / 1 / 4 / 2;
+  }
+  .tablet.b main > :global(.zone-centre) {
+    grid-area: 1 / 2 / 2 / 3;
+  }
+  .tablet.b .shields,
+  .tablet.b main > :global(.zone-shields) {
+    grid-area: 2 / 2 / 4 / 3;
+  }
+  .tablet :global(.tile.m),
+  .tablet :global(.split) {
+    padding: 10px 12px;
+  }
+  .tablet :global(.tile.m .name),
+  .tablet :global(.split .name) {
+    font-size: 17px;
+    letter-spacing: 0.03em;
+  }
+  .tablet :global(.tile.m .top svg),
+  .tablet :global(.split .top svg) {
+    width: 28px;
+    height: 28px;
+  }
+  .tablet.a main {
+    grid-template-rows: minmax(0, 1.3fr) minmax(110px, 0.32fr) minmax(158px, 0.44fr);
+  }
+  .tablet :global(.instruments),
+  .tablet :global(.travel),
+  .tablet :global(.approach) {
+    gap: 8px;
+  }
+  .tablet :global(.travel .destname) {
+    font-size: 34px;
+  }
+  .tablet :global(.travel .bottom) {
+    height: 106px;
+  }
+  .tablet :global(.engage.l) {
+    padding: 10px 14px;
+  }
+  .tablet :global(.travel .pair .value) {
+    font-size: 72px !important;
+  }
+  .tablet :global(.half) {
+    height: 42px;
+    padding: 0 2px;
+    font-size: 21px;
+    letter-spacing: 0;
+  }
+  .tablet :global(.halves) {
+    gap: 6px;
+  }
+  .tablet :global(.engage.l .estate) {
+    font-size: 28px;
+  }
+  .tablet :global(.engage.l .top svg) {
+    width: 30px;
+    height: 30px;
   }
 </style>

@@ -2,7 +2,7 @@
 // browser (development and screenshots) it shows a fixture: `?fixture=<name>` loads
 // `ui/fixtures/<name>.json` (development server only); without it the panel shows the idle state.
 
-import type { AppInfo, ControlId, LinkState, Outcome, Settings, TapResult } from './types';
+import type { AppInfo, ControlId, LinkState, Outcome, Settings, Tablets, TapResult } from './types';
 
 const inTauri = '__TAURI_INTERNALS__' in window;
 
@@ -177,4 +177,11 @@ export async function openSettings(): Promise<void> {
 /** Ends the app (panel, settings window and tray icon). */
 export async function quitApp(): Promise<void> {
   if (inTauri) await invoke('quit');
+}
+
+const NO_TABLETS: Tablets = { on: false, address: null, offer: null, devices: [] };
+
+/** The tablet connection. Preview only: the hub's part is not built yet. */
+export async function getTablets(): Promise<Tablets> {
+  return inTauri ? NO_TABLETS : fixture(NO_TABLETS, 'tablets');
 }

@@ -233,3 +233,22 @@ export interface AppInfo {
   replay: ReplayInfo | null;
   replayError: string | null;
 }
+
+/** A tablet that was paired with this PC. */
+export interface Tablet {
+  id: string;
+  name: string;
+  connected: boolean;
+  /** May send actions; otherwise it only displays. */
+  controls: boolean;
+}
+
+/** The connection for tablets in the home network, as the PC shows it. */
+export interface Tablets {
+  on: boolean;
+  /** Address and port the tablets open; null while the connection is off or there is no network. */
+  address: string | null;
+  /** The pairing that is open now: the QR code as an SVG path and the code to type instead. */
+  offer: { path: string; size: number; code: string; secondsLeft: number } | null;
+  devices: Tablet[];
+}
