@@ -43,6 +43,8 @@ pub struct Settings {
     pub replay_path: Option<PathBuf>,
     pub replay_repeat: bool,
     pub always_on_top: bool,
+    /// The panel window is shown on this PC. Off for players who use only a tablet.
+    pub show_panel: bool,
     /// Name of the screen the panel uses; `None`: chosen automatically.
     pub screen: Option<String>,
     /// "Send actions to the game". Off: the panel only displays.
@@ -70,6 +72,7 @@ impl Default for Settings {
             replay_path: None,
             replay_repeat: true,
             always_on_top: true,
+            show_panel: true,
             screen: None,
             send_actions: true,
             theme: Theme::Auto,
@@ -107,6 +110,7 @@ mod tests {
         assert_eq!(settings.source, SourceKind::Game);
         assert_eq!(settings.port, DEFAULT_PORT);
         assert!(settings.always_on_top);
+        assert!(settings.show_panel);
         assert_eq!(settings.theme, Theme::Auto);
         assert!(settings.top_bar.is_empty(), "the top bar values are off until switched on");
         assert!(settings.hyperspace, "the effect is on until switched off");

@@ -11,6 +11,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 glassorb-hub-core = { path = "../../crates/hub-core" }
+glassorb-hub-server = { path = "../../crates/hub-server" }
 tauri = { version = "2", features = ["custom-protocol", "tray-icon"] }
 # File dialog for choosing a recording.
 tauri-plugin-dialog = "2"

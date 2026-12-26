@@ -6,7 +6,8 @@
 //! the panel is hidden). A tray icon reaches both and quits the app.
 //!
 //! A game action is sent in one place only: the `tap_control` command, which the panel calls
-//! when the player taps a control. It hands the tap to the action gateway of the hub core.
+//! when the player taps a control. It hands the tap to the action gateway of the hub core. A tap
+//! on a paired tablet takes the same way (`glassorb-hub-server`).
 //!
 //! Unofficial fan-made tool, neither endorsed nor supported by RSI or CIG.
 
@@ -15,6 +16,7 @@
 #[cfg(windows)]
 mod focus_guard;
 mod passphrase;
+mod tablets;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -23,6 +25,7 @@ use std::time::Duration;
 use glassorb_hub_core::link::{read_recording, replay_info};
 use glassorb_hub_core::settings::{Settings, SourceKind};
 use glassorb_hub_core::{ControlId, Link, LinkState, PlayerInput, ReplayInfo, Source};
+use glassorb_hub_server::Tablets;
 use serde::Serialize;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
@@ -174,6 +177,7 @@ fn create_panel(handle: &AppHandle, settings: &Settings) -> tauri::Result<Webvie
         .focusable(false)
         .focused(false)
         .always_on_top(settings.always_on_top)
+        .visible(settings.show_panel)
         .build()?;
     place_panel(&window, settings);
     // Safety net on top of the non-activating style (technical test 1, "hardened" mode).
@@ -201,10 +205,22 @@ fn show_settings(handle: &AppHandle) {
     }
 }
 
+/// Shows or hides the panel on this PC and remembers it: whoever uses only a tablet does not want
+/// the panel over the game after every start.
 fn set_panel_shown(handle: &AppHandle, visible: bool) {
     if let Some(panel) = handle.get_webview_window("panel") {
         let _ = if visible { panel.show() } else { panel.hide() };
     }
+    let app = handle.state::<Arc<App>>();
+    let saved = {
+        let mut settings = lock(&app.settings);
+        settings.show_panel = visible;
+        settings.save(&app.settings_path)
+    };
+    if let Err(error) = saved {
+        eprintln!("the settings are not saved: {error}");
+    }
+    announce_settings(handle, &app);
 }
 
 // ---------------------------------------------------------------- commands
@@ -273,11 +289,12 @@ async fn get_info(handle: AppHandle, app: Shared<'_>) -> Result<AppInfo, ()> {
     })
 }
 
-/// Tells both windows that the settings, the stored passphrase or the recording changed, so the
-/// SETUP page and the settings window show the same.
+/// Tells both windows and the tablets that the settings, the stored passphrase or the recording
+/// changed, so the SETUP page and the settings window show the same.
 fn announce_settings(handle: &AppHandle, app: &App) {
     let settings = lock(&app.settings).clone();
     let _ = handle.emit("settings", settings);
+    handle.state::<Tablets>().settings_changed();
 }
 
 /// Saves the settings and applies them: screen, always on top and the data source.
@@ -365,6 +382,7 @@ async fn quit(handle: AppHandle) -> Result<(), ()> {
 /// Ends the app: the connection first, then everything. A connection that does not end in time
 /// must not keep the app open.
 async fn end_app(handle: &AppHandle) {
+    handle.state::<Tablets>().stop().await;
     let _ = tokio::time::timeout(QUIT_WAIT, handle.state::<Arc<App>>().link.stop()).await;
     handle.exit(0);
 }
@@ -429,7 +447,14 @@ fn main() {
             clear_passphrase,
             set_panel_visible,
             open_settings,
-            quit
+            quit,
+            tablets::get_tablets,
+            tablets::set_tablets_on,
+            tablets::offer_tablet,
+            tablets::close_tablet_offer,
+            tablets::next_tablet_address,
+            tablets::set_tablet_controls,
+            tablets::remove_tablet
         ])
         .setup(|tauri_app| {
             let handle = tauri_app.handle().clone();
@@ -446,6 +471,8 @@ fn main() {
             });
             app.link.set_sending(settings.send_actions);
             handle.manage(Arc::clone(&app));
+            let tablets = tablets::create(&handle, &app, &handle.path().app_config_dir()?.join("tablets.json"));
+            handle.manage(tablets.clone());
 
             create_panel(&handle, &settings)?;
             build_tray(&handle)?;
@@ -453,15 +480,19 @@ fn main() {
             // Connect in the background; whatever goes wrong shows in the settings window.
             let starter = Arc::clone(&app);
             let starter_handle = handle.clone();
+            let nothing_shown = !settings.show_panel && !tablets.view().on;
+            let publisher = tablets.clone();
             tauri::async_runtime::spawn(async move {
+                tablets.start().await;
                 inspect_replay(&starter).await;
-                // The first start, or a source that cannot run, opens the settings window.
-                if start_link(&starter).await.is_err() || first_start {
+                // The first start, or a source that cannot run, opens the settings window; so does a
+                // start that would show nothing but the tray icon.
+                if start_link(&starter).await.is_err() || first_start || nothing_shown {
                     show_settings(&starter_handle);
                 }
             });
 
-            // Push the state to both windows. Only reading happens here: the data never sends.
+            // Push the state to both windows and to the tablets. Only reading happens here: the data never sends.
             let pusher = Arc::clone(&app);
             tauri::async_runtime::spawn(async move {
                 let mut last: Option<LinkState> = None;
@@ -471,6 +502,7 @@ fn main() {
                     let state = pusher.link.state();
                     if last.as_ref() != Some(&state) {
                         let _ = handle.emit("link-state", &state);
+                        publisher.publish(&state);
                         last = Some(state);
                     }
                 }
@@ -484,7 +516,7 @@ fn main() {
             if window.label() == "panel" {
                 if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
-                    let _ = window.hide();
+                    set_panel_shown(window.app_handle(), false);
                 }
             }
         })
