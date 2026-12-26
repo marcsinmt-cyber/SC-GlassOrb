@@ -206,7 +206,8 @@ fn the_demo_flight_shows_every_change_it_can() {
     let course: Vec<_> = course(&demo::tour()).into_iter().map(|(_, s)| s).collect();
     let flight = [OnFoot, Landing, Flight, Quantum, Flight, Landing];
     let mut expected = vec![Flight, Landing];
-    for _ in 0..3 {
+    // A whole flight each in the Anvil, the Drake, the Origin, the Grey's Market and the neutral ship.
+    for _ in 0..5 {
         expected.extend(flight);
     }
     // The first ship's flight comes last and ends where the tour started, before its landing.

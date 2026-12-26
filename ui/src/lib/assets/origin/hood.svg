@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 764 552" preserveAspectRatio="none">
+  <!-- SC GlassOrb, theme "Origin": lacquered hood around the centre display. Own drawing. -->
+  <defs>
+    <linearGradient id="l" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a81c2b"/><stop offset=".1" stop-color="#7a1020"/><stop offset=".45" stop-color="#3d0a15"/><stop offset=".85" stop-color="#4b0d19"/><stop offset="1" stop-color="#7a1422"/>
+    </linearGradient>
+    <linearGradient id="e" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff8a5c"/><stop offset=".16" stop-color="#ff5433"/><stop offset=".45" stop-color="#8d2220"/><stop offset=".8" stop-color="#8d2220"/><stop offset="1" stop-color="#ff5b38"/>
+    </linearGradient>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#ffd9d0" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#l)" fill-rule="evenodd" d="M35.6 11.4Q45.5 1.5 59.5 1.5L704.5 1.5Q718.5 1.5 728.4 11.4L752.6 35.6Q762.5 45.5 762.5 59.5L762.5 518.5Q762.5 532.5 753.5 541.5L753.5 541.5Q744.5 550.5 730.5 550.5L33.5 550.5Q19.5 550.5 10.5 541.5L10.5 541.5Q1.5 532.5 1.5 518.5L1.5 59.5Q1.5 45.5 11.4 35.6zM64.5 23.5Q73.0 15.0 85.0 15.0L679.0 15.0Q691.0 15.0 699.5 23.5L738.5 62.5Q747.0 71.0 747.0 83.0L747.0 510.0Q747.0 522.0 739.0 530.0L739.0 530.0Q731.0 538.0 719.0 538.0L45.0 538.0Q33.0 538.0 25.0 530.0L25.0 530.0Q17.0 522.0 17.0 510.0L17.0 83.0Q17.0 71.0 25.5 62.5z"/>
+  <path fill="none" stroke="#12030a" stroke-opacity=".75" stroke-width="1.5" d="M44.5 16.5Q53.0 8.0 65.0 8.0L699.0 8.0Q711.0 8.0 719.5 16.5L747.5 44.5Q756.0 53.0 756.0 65.0L756.0 514.0Q756.0 526.0 747.5 534.5L746.5 535.5Q738.0 544.0 726.0 544.0L38.0 544.0Q26.0 544.0 17.5 535.5L16.5 534.5Q8.0 526.0 8.0 514.0L8.0 65.0Q8.0 53.0 16.5 44.5z"/>
+  <path fill="none" stroke="url(#g)" stroke-width="1.5" d="M120 4.500H644"/>
+  <path fill="none" stroke="#ff4a2a" stroke-opacity=".28" stroke-width="5" d="M35.6 11.4Q45.5 1.5 59.5 1.5L704.5 1.5Q718.5 1.5 728.4 11.4L752.6 35.6Q762.5 45.5 762.5 59.5L762.5 518.5Q762.5 532.5 753.5 541.5L753.5 541.5Q744.5 550.5 730.5 550.5L33.5 550.5Q19.5 550.5 10.5 541.5L10.5 541.5Q1.5 532.5 1.5 518.5L1.5 59.5Q1.5 45.5 11.4 35.6z"/>
+  <path fill="none" stroke="url(#e)" stroke-width="2.500" d="M35.6 11.4Q45.5 1.5 59.5 1.5L704.5 1.5Q718.5 1.5 728.4 11.4L752.6 35.6Q762.5 45.5 762.5 59.5L762.5 518.5Q762.5 532.5 753.5 541.5L753.5 541.5Q744.5 550.5 730.5 550.5L33.5 550.5Q19.5 550.5 10.5 541.5L10.5 541.5Q1.5 532.5 1.5 518.5L1.5 59.5Q1.5 45.5 11.4 35.6z"/>
+  <path fill="none" stroke="#06040a" stroke-width="3" d="M64.5 23.5Q73.0 15.0 85.0 15.0L679.0 15.0Q691.0 15.0 699.5 23.5L738.5 62.5Q747.0 71.0 747.0 83.0L747.0 510.0Q747.0 522.0 739.0 530.0L739.0 530.0Q731.0 538.0 719.0 538.0L45.0 538.0Q33.0 538.0 25.0 530.0L25.0 530.0Q17.0 522.0 17.0 510.0L17.0 83.0Q17.0 71.0 25.5 62.5z"/>
+  <path fill="none" stroke="#8fcbff" stroke-opacity=".38" stroke-width="1" d="M66.0 25.0Q74.5 16.5 86.5 16.5L677.5 16.5Q689.5 16.5 698.0 25.0L737.0 64.0Q745.5 72.5 745.5 84.5L745.5 508.5Q745.5 520.5 737.5 528.5L737.5 528.5Q729.5 536.5 717.5 536.5L46.5 536.5Q34.5 536.5 26.5 528.5L26.5 528.5Q18.5 520.5 18.5 508.5L18.5 84.5Q18.5 72.5 27.0 64.0z"/>
+</svg>

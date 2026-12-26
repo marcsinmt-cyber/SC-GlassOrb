@@ -24,8 +24,15 @@ for (const [path, url] of Object.entries(FILES)) {
   MODELS[id][kind as 'fill' | 'lines' | 'outline'] = url;
 }
 
+/** Variants whose names share no word with their base model: Origin sells the same hull under other numbers. */
+const SAME_HULL: Record<string, string> = { '315p': '300i', '325a': '300i', '350r': '300i', '125a': '100i', '135c': '100i' };
+
 function words(name: string): string[] {
-  return name.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return name
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .map((word) => SAME_HULL[word] ?? word);
 }
 
 /**

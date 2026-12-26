@@ -4,10 +4,11 @@ import { matchModel, MODELS, modelFor } from './shipModels';
 const IDS = ['RSI_Constellation_Mk5_Centaurus', 'RSI_Constellation_Andromeda', 'RSI_Aurora_CL', 'RSI_Zeus_CL', 'RSI_Polaris'];
 
 describe('ship models', () => {
-  it('has the 15 RSI ships, the Anvil and the Drake ships, each with three masks', () => {
+  it('has the RSI, Anvil, Drake and Origin ships, each with three masks', () => {
     expect(Object.keys(MODELS).filter((id) => id.startsWith('RSI_'))).toHaveLength(15);
     expect(Object.keys(MODELS).filter((id) => id.startsWith('ANVL_'))).toHaveLength(17);
     expect(Object.keys(MODELS).filter((id) => id.startsWith('DRAK_'))).toHaveLength(15);
+    expect(Object.keys(MODELS).filter((id) => id.startsWith('ORIG_'))).toHaveLength(10);
     for (const model of Object.values(MODELS)) {
       expect(model.fill).not.toBe('');
       expect(model.lines).not.toBe('');
@@ -54,6 +55,24 @@ describe('ship models', () => {
     expect(modelFor('DRAK_Kraken_Privateer')?.id).toBe('DRAK_Kraken');
     expect(modelFor('DRAK_Mule')?.id).toBe('DRAK_Mule');
     expect(modelFor('DRAK_Unknown')).toBeNull();
+  });
+
+  it('finds an Origin ship in the way the game writes its class name', () => {
+    expect(modelFor('ORIG_m80')?.id).toBe('ORIG_M80');
+    expect(modelFor('ORIG_890Jump')?.id).toBe('ORIG_890Jump');
+    expect(modelFor('ORIG_600i_Touring')?.id).toBe('ORIG_600i');
+    expect(modelFor('ORIG_X1_Velocity')?.id).toBe('ORIG_X1');
+    expect(modelFor('ORIG_M50')?.id).toBe('ORIG_M50');
+  });
+
+  it('gives the variants of the Origin 300 and 100 series their common hull', () => {
+    for (const name of ['ORIG_300i', 'ORIG_315p', 'ORIG_325a', 'ORIG_350r']) expect(modelFor(name)?.id).toBe('ORIG_300i');
+    for (const name of ['ORIG_100i', 'ORIG_125a', 'ORIG_135c']) expect(modelFor(name)?.id).toBe('ORIG_100i');
+  });
+
+  it("has both Grey's Market ships", () => {
+    expect(modelFor('GLSN_Shiv')?.id).toBe('GLSN_Shiv');
+    expect(modelFor('GLSN_Basher')?.id).toBe('GLSN_Basher');
   });
 
   it('takes the model with the most matching words', () => {

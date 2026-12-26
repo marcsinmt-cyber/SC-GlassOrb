@@ -1,0 +1,18 @@
+/* SC GlassOrb theme "Grey's Market": the Drake theme with loose cables (Martin, 2026-12-26: "the same design as
+   Drake, at most with loose cables hanging around"). The style sheet of the Drake theme carries it
+   (data-theme="drake"); data-variant="greys" adds only what is here and the cables between the modules
+   (lib/cables.ts, panel/Cables.svelte). Own drawings; no game artwork is used. */
+
+/* The switch plates are screwed over an open chassis: its wiring shows in the joints between them and
+   where a plate is missing. */
+:root[data-variant='greys'] .zone-left > section:has(.tile) {
+  background:
+    url('./assets/greys/wiring.svg') 5px 38px / calc(100% - 10px) calc(100% - 43px) no-repeat,
+    url('./assets/drake/wear.svg'),
+    linear-gradient(160deg, #45463d, #383931 40%, #2b2c26);
+}
+
+/* The fan hangs in front of the cables. */
+:root[data-variant='greys'] .fan {
+  z-index: 4;
+}

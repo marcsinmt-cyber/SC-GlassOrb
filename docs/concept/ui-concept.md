@@ -170,6 +170,48 @@ While the quantum drive aligns and jumps, the whole panel becomes a window into 
 
 Code: `ui/src/lib/tunnel.ts` (the drawing), `ui/src/lib/jumpSpeed.ts` (the pace), `ui/src/panel/Hyperspace.svelte`, `ui/src/lib/hyperspace.css`. Own artwork, everything is computed. Previews in project files `previews/hyperspace/`.
 
+## 7e. Reference screenshots and Origin theme (2026-12-26)
+
+Martin supplied four in-game screenshots of an Origin cockpit at night (3440×1440, zone name `ORIG_m80`; MFD pages Shields, Power management, Scanning, Diagnostics) with the words "Origin Design Samples". Project files `In Game Captures/Origin M80/`. Reference only, not used as artwork. Read as: a theme for the panel, as with Anvil and Drake.
+
+What the cockpit looks like (Claude's reading):
+
+- **Colours:** deep red lacquer around smoked, burgundy glass; ice blue for outlines, lit keys and small words, white for values; blue bars with white page titles; pale yellow for warnings and waypoints; orange-red light along the edges of dash and displays.
+- **Shapes:** long hexagons with rounded corners; armrests of silver metal with a crimson band and fine perforation; a flat-topped red hood around the radar in the middle.
+- **Controls:** black keys with a small strip of light above the wide printed name; crimson keys and guards for ejection and self-destruct.
+- **Gauges:** rows of chevrons between two brackets.
+- **Lamps:** fine = rounded outline in ice blue; warning = filled yellow box inside a second frame; off = only the word.
+- **Typeface:** narrow, bold capitals on the displays, wide technical letters on the keys.
+
+The theme (key `origin`, file `ui/src/lib/theme-origin.css`, own drawings in `ui/src/lib/assets/origin/`):
+
+- The centre display of every page sits in a lacquered red hood with lit edges. The other displays are smoked glass with light along the lower edge.
+- Panels with keys are brushed aluminium with a crimson band. Keys are black; on = light strip and key lit in blue. Hold-to-confirm keys are crimson.
+- ENGAGE is the start button of a sports car: a polished ring around dark glass that lights up when the drive is ready.
+- Bars are chevron gauges. The ship stands over a red hexagon in the shield ring.
+- During a jump the glass turns clear, metal and lacquer stay solid; the tunnel is crimson.
+- The On foot figure is the blue one of the RSI theme, because it has the ice blue of the Origin displays.
+- Typefaces: Barlow Condensed on the displays and Saira on the keys (both SIL Open Font License, not the game's typefaces).
+
+Layout, controls and texts stay as in the RSI theme. Previews in project files `previews/origin-theme/`. The first previews show the generic ship shape; the ten Origin ship models followed the same day (`design/ships/README.md`).
+
+**Martin's review (2026-12-26): "aww so nice"**, built into the app: on automatic an Origin ship gets the theme (manufacturer text contains "Origin" or the class name starts with `ORIG_`), and the picker offers it. The demo flight has an Origin M80 as its fourth ship. The prefix comes from the zone name in his screenshots; the manufacturer text "Origin Jumpworks" is not confirmed in the game yet.
+
+## 7f. Grey's Market theme (2026-12-26)
+
+Martin: Grey's Market "should get the same design as Drake, at most with loose cables hanging around". So it is the Drake theme (section 7c) unchanged, with cables:
+
+- **Between the modules** loose cables hang from behind the top bar: a bundle with one tie left of the centre screen, two loops above it, single wires right of it, one end lying on the rim above the lamp row. Some end in bare copper, some in an open plug.
+- **Behind the switch plates** of the left module the chassis is open: its wiring shows in the joints, and on the On foot page where a plate is missing.
+- The cables take no taps and cover no value, name or control. They get their room from the modules of the page (`ui/src/lib/cables.ts`), so they fit every page and the tablet layout. Checked by comparing the cable pixels with all texts, controls, bars and lamps on eight pages, on the PC panel and on a tablet (1024 x 698).
+- They stand still.
+
+Key `greys`; `base: 'drake'` in the list of themes lets the Drake style sheet carry it. Files `ui/src/lib/theme-greys.css`, `ui/src/lib/cables.ts`, `ui/src/panel/Cables.svelte`, `ui/src/lib/assets/greys/` (own drawings). On automatic: manufacturer text "Grey's Market" or a class name that starts with `GLSN_` or `GREY_`. According to the wiki database (api.star-citizen.wiki) the ships are `GLSN_Shiv` and `GLSN_Basher` and their parts `GREY_...`; not confirmed in the game yet.
+
+Previews in project files `previews/greys-market/`.
+
+**Martin's review (2026-12-26): "so cool!"**, built into the app: automatic, picker, and a Grey's Market Shiv as the fifth ship of the demo flight.
+
 ## 8. Setup pages (draft, 2026-12-19)
 
 Martin gave the go for this part and accepted the design of the flight pages ("das Design können wir für diesen Part lassen"). Setup uses the same frame: top bar with SETUP active, a rail of four sections on the left, the lamp row at the bottom, so alerts stay visible while in setup. Every control is at least 64 px high. Values are set with steppers and pickers, so no keyboard is needed except for the rule name and the passphrase. All texts and values are sample data; feedback from Martin is pending.

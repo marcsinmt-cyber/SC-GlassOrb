@@ -487,8 +487,10 @@ fn the_demo_changes_ships_with_a_walk_in_between() {
     let rsi = Some("RSI_Constellation_Andromeda");
     let anvil = Some("ANVL_Hornet_F7C_Mk2");
     let drake = Some("DRAK_Cutlass_Black");
+    let origin = Some("ORIG_m80");
+    let greys = Some("GLSN_Shiv");
     let neutral = Some("SIM_DemoShip");
-    assert_eq!(seen, [rsi, None, anvil, None, drake, None, neutral, None, rsi]);
+    assert_eq!(seen, [rsi, None, anvil, None, drake, None, origin, None, greys, None, neutral, None, rsi]);
 
     let sequence: Vec<u64> = demo::tour().iter().map(|f| f.header.as_ref().unwrap().sequence).collect();
     assert!(sequence.windows(2).all(|pair| pair[1] == pair[0] + 1));

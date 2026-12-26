@@ -19,10 +19,11 @@
   import { modelFor } from '../lib/shipModels';
   import { feedbackFor, FLASH_MS, WORD_MS, type Feedback } from '../lib/taps';
   import { shardText, topNumbers } from '../lib/topBar';
-  import { applyTheme, DEFAULT_THEME, themeFor } from '../lib/theme';
+  import { applyTheme, baseTheme, DEFAULT_THEME, themeFor } from '../lib/theme';
   import type { ControlId, LinkState, Settings, ThemeName, TopValue } from '../lib/types';
   import ConnChip from './ConnChip.svelte';
   import QuitButton from './QuitButton.svelte';
+  import Cables from './Cables.svelte';
   import ControlTile from './ControlTile.svelte';
   import { PAGES, type ControlItem, type Deck } from './deck';
   import FlightPage from './FlightPage.svelte';
@@ -236,7 +237,7 @@
         <span class="small">{shipTop}</span>
         <span class="shipname">{shipName}</span>
       </div>
-      {#if theme === 'drake'}<Fan on={panel.controls.power?.on ?? false} />{/if}
+      {#if baseTheme(theme) === 'drake'}<Fan on={panel.controls.power?.on ?? false} />{/if}
       <button type="button" class={['tab cut auto', auto]} role="switch" aria-checked={auto !== 'off'} onclick={tapAuto}>
         <span>AUTO</span><span class="autoword">{auto.toUpperCase()}</span>
       </button>
@@ -324,6 +325,7 @@
       {/each}
     </footer>
   {/if}
+  {#if theme === 'greys'}<Cables {scale} page={setup ? 'setup' : page} />{/if}
 </Stage>
 
 <style>
