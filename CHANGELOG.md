@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- **Ship models in the shield overview:** the RSI Galaxy is rebuilt with far more detail (136 parts instead of 18, measured along the hull), in the standard of the Polaris and the later ships.
+- **Ship models in the shield overview:** 14 RSI ships are rebuilt with far more detail and truer outlines, in the standard of the Polaris and the later ships: Galaxy, Perseus, Constellation Mk V Centaurus, Hermes, Apollo Medivac, Constellation Andromeda, Zeus Mk II CL, Meteor, Mantis, Scorpius, Aurora Mk I CL, Salvation, Ursa Rover and Skylark.
 
 ## [0.1.0] - 2026-12-27
 
