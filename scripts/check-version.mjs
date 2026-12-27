@@ -2,7 +2,7 @@
 //
 //   node scripts/check-version.mjs            every build: the files agree with Cargo.toml
 //   node scripts/check-version.mjs --release  the release workflow: also a release date in
-//                                             CHANGELOG.md, WHATS_NEW.md final, tag still free
+//                                             CHANGELOG.md, tag still free
 //
 // The version lives in Cargo.toml ([workspace.package] version). Prints it, and writes
 // `version=<x.y.z>` to $GITHUB_OUTPUT when that is set.
@@ -46,10 +46,6 @@ if (!heading) problems.push(`CHANGELOG.md: no section "## [${version}]"`);
 else if (release && !/^ - \d{4}-\d{2}-\d{2}$/.test(heading[1])) {
   problems.push(`CHANGELOG.md: the section must read "## [${version}] - YYYY-MM-DD" for a release`);
 }
-
-const news = read('WHATS_NEW.md');
-if (!news.includes(`Version ${version}`)) problems.push(`WHATS_NEW.md: does not name "Version ${version}"`);
-if (release && /not released yet/i.test(news)) problems.push('WHATS_NEW.md: still says "not released yet"');
 
 if (release) {
   try {

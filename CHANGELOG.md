@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.1.0] - not released yet
 
-The first version: live telemetry from the game on a touch panel, and cockpit controls that send their action with one tap. A private build for Windows (win64), built against the Star Citizen SDK `sc-5.0.4` (game version 5.0).
+The first version: live telemetry from the game on a touch panel, and cockpit controls that send their action with one tap. For Windows (win64), built against the Star Citizen SDK `sc-5.0.4` (game version 5.0).
 
 ### Added
 
@@ -35,9 +35,9 @@ The first version: live telemetry from the game on a touch panel, and cockpit co
 - **Panel on an iPad or Android tablet**, in the home network: SETUP › TABLETS or the settings window shows a QR code; scan it with the tablet's camera, open the link, tap START. Without a camera, type the address and six digits. A code is valid for two minutes and one tablet; after that the tablet connects by itself. It shows the same pages, themes and controls in a layout for its screen (landscape), with the controls on the left. Every tablet has its own page, AUTO key and hyperspace effect. The PC lists the paired tablets, sets each to CONTROLS or DISPLAY ONLY, and REMOVE ends one at once (2-second hold in the panel). When the PC does not answer, the tablet shows PC NOT FOUND, clears its values, takes no taps and connects again by itself. One tap on a tablet sends one action, through the same action gateway. Off by default; the passphrase stays on the PC, and the game stays on "Local Only".
 - **Show the panel on this PC**, a setting for players without a touchscreen: off, the panel stays hidden, also after the next start, and the tablets work alone. Hide panel in the tray menu does the same.
 - **Performance values in the top bar:** server FPS, FPS, ping, video memory in use and the shard, each switched on by itself under TOP BAR VALUES on the SETUP page or in the settings window; all are off by default. The numbers stand in their own frame beside SETUP, the shard with its whole name below the connection state. The game sends them only with its option "Game Telemetry Debug Info" on; without it the bar shows dashes, and the SETUP page says so.
-- **Settings window** for mouse and keyboard, opened from the tray menu or the SETUP page: the same settings, a field to type the passphrase, and About with version, build date, SDK version and "What's new". Both always show the same settings.
+- **Settings window** for mouse and keyboard, opened from the tray menu or the SETUP page: the same settings, a field to type the passphrase, and About with version, build date, SDK version, the contact for support and privacy, the privacy notice and the licences of everything inside the app. Both always show the same settings.
 - **App logo:** an orb with a spaceship in orbit, whose engine trail is the orbit (own artwork). It is the icon of the app, the installer and the tray, with own drawings for small sizes, and the mark in the top bar, on the SETUP page and in the settings window, where it follows the colours of the theme.
-- **Windows installer** (NSIS, unsigned): installs for the current Windows user without administrator rights and adds a Start menu entry. A portable EXE is available too.
+- **Windows installer** (NSIS, unsigned): says first what the app does, its limits, what it does with your data and whom to ask, then installs for the current Windows user without administrator rights and adds a Start menu entry. A portable EXE is available too.
 - **Documentation:** technical concept, UI concept, research notes on the telemetry API, scope of 0.1.0, idea list and bug list.
 
 ### Known issues

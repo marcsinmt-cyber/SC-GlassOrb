@@ -22,6 +22,7 @@
     "shortDescription": "Touch cockpit panel for Star Citizen",
     "longDescription": "SC GlassOrb shows live Star Citizen telemetry on a touch panel and sends cockpit actions with one tap. Unofficial fan-made tool, not endorsed by or affiliated with Cloud Imperium or Roberts Space Industries.",
     "icon": ["icons/icon.ico"],
+    "licenseFile": "INSTALLER.txt",
     "windows": {
       "nsis": {
         "installMode": "currentUser",

@@ -11,7 +11,7 @@ exclude = ["spikes"]
 [workspace.package]
 # The version being prepared or last released. The installer and `tauri.conf.json` take it from
 # here. Only the release workflow builds a version; every other build shows "dev build" (scope R4).
-# `scripts/check-version.mjs` keeps ui/package.json, CHANGELOG.md and WHATS_NEW.md in step with it.
+# `scripts/check-version.mjs` keeps ui/package.json and CHANGELOG.md in step with it.
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.88"

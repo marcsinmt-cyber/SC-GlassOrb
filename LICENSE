@@ -2,10 +2,19 @@ SC GlassOrb
 
 Copyright (c) 2026 the SC GlassOrb author. All rights reserved.
 
-This is a placeholder. No licence has been chosen for this project yet.
-Until a licence is chosen, no permission is granted to use, copy, modify
-or distribute the contents of this repository.
+The source code, documentation and artwork in this repository are published
+for viewing only. You may read them here. You may not copy, change, publish or
+sell them, or use them in other work, without written permission. The rights
+that GitHub's Terms of Service give to every GitHub user stay as they are.
 
-The Star Citizen SDK that the app will use is licensed separately by
-Cloud Imperium Games. Its licence text and notices must ship with every
-copy of the app.
+You may download the released versions of the app and use them free of charge
+to play Star Citizen, and you may give the unchanged files to others free of
+charge. The app comes without any warranty, as far as the law allows this.
+
+This licence does not cover the parts made by others. The app contains the
+Star Citizen SDK, licensed by Roberts Space Industries under the Star Citizen
+Developer Terms and Licence, and open source software and fonts under their
+own licences. The app shows all of these texts under Settings > About >
+LICENCES.
+
+To ask for permission: marcsin.mt@gmail.com

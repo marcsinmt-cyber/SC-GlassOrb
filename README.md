@@ -2,64 +2,43 @@
 
 # SC GlassOrb
 
-A free, unofficial touch cockpit for Star Citizen. SC GlassOrb shows live ship and player data and offers cockpit controls on a touchscreen next to the gaming PC, and on iPads and Android tablets in the home network. It uses the Telemetry API that Cloud Imperium Games released with Star Citizen 5.0.
+A free, unofficial touch cockpit for Star Citizen. SC GlassOrb shows live data of your ship and character and offers cockpit controls on a touchscreen next to the gaming PC, and on iPads and Android tablets in your home network. It uses the Telemetry API that Cloud Imperium Games released with Star Citizen 5.0.
 
-> **Status:** version 0.1.0 is prepared and waits for the acceptance; the touch test passed on 2026-12-22. It has a panel window that never takes the focus, settings on the panel and in a window, a simulator mode and six pages (Flight, Quantum, Landing, Mining, Salvage, On foot) with live data and tap actions. No version has been released yet. How to install and run it: [apps/desktop/README.md](apps/desktop/README.md).
+![The Flight page: flight controls, instruments, shields, power and warning lamps](docs/images/flight.webp)
 
-## What it will do
+![The Quantum page during a jump](docs/images/quantum.webp)
 
-- Show flight instruments, ship states, shields, quantum travel, vitals and game events, read from the game about 20 times per second.
-- Offer touch controls (toggles and momentary buttons) for the discrete actions the game exposes.
-- Raise configurable alerts in critical situations and suggest an action that the player confirms with one tap.
-- Follow the look of the ship manufacturers with own artwork, starting with an RSI-evoking style.
+## What it does
 
-## How it is built
+- Six pages: Flight, Quantum, Landing, Mining, Salvage and On foot. The panel can open the page that fits what you are doing.
+- One tap on a control sends one action to the game. The app never sends an action by itself.
+- The keyboard, mouse and stick stay with the game when you tap the panel.
+- The look follows the maker of your ship: RSI, Anvil, Drake, Origin and Grey's Market.
+- Works without a touchscreen on the PC: pair a tablet with a QR code.
+- Has a demo flight, so you can try it without the game.
 
-| Part | Choice |
-|---|---|
-| Hub app on the gaming PC | Rust + Tauri 2, Windows (win64) |
-| Touch UI | Svelte 5 + TypeScript + Vite, served by the hub to every device |
-| Game link | Official Star Citizen SDK crates (gRPC, local only) |
-| Tablets | QR pairing with a device token; HTTPS as a later option |
-| Installer | NSIS, unsigned at first |
+**Limits.** It offers only the data and actions that the game releases for such tools. It replaces neither stick nor throttle, and it cannot fire weapons. A game update can change or stop functions. The connection to a tablet is not encrypted, so use it only in a network that you trust.
 
-First target display: a 12.3-inch 1920×720 touch monitor (24:9).
+## Install
 
-The full reasoning is in the [technical concept](docs/concept/technical-concept.md) and the [UI concept](docs/concept/ui-concept.md).
+You need 64-bit Windows 10 or 11, and Star Citizen 5.0 or later.
 
-## Repository layout
+1. Download the installer (`...-setup.exe`) from the [releases](https://github.com/marcsinmt-cyber/SC-GlassOrb/releases). The portable EXE runs without an installation.
+2. Start it. Windows warns, because the files are not digitally signed: choose **More info**, then **Run anyway**. If Smart App Control is on in Windows 11, it can block the app completely, and Windows has no exception for a single app. Each release lists the SHA-256 of its files, so you can check your download.
+3. In the game options, switch on **Game Telemetry** and **Game Telemetry Actions**, and copy the passphrase (Options › Comms, FOIP, VR & Head Tracking).
+4. In SC GlassOrb, choose **Star Citizen on this PC** and tap **PASTE**.
 
-```
-crates/hub-core/  telemetry link, simulator and panel state (Rust, tested without a window)
-crates/hub-server/ the panel for paired tablets in the home network (HTTP, QR pairing)
-apps/desktop/     the Windows app (Tauri 2): panel window, settings window, tray icon
-ui/               the web UI (Svelte 5 + TypeScript + Vite)
-spikes/           throw-away tools of the technical tests
-docs/tests/       plans and results of the technical tests
-docs/concept/      technical concept and UI concept
-docs/research/     research notes on the Telemetry API and StarDeck
-docs/backlog/      IDEAS.md (idea list) and BUGS.md (bug list)
-docs/releases/     scope of each version, how to release (RELEASING.md)
-scripts/          check-version.mjs: all files name the same version
-design/            mockup generator for the UI concept, app logo, ship models, player figure
-CHANGELOG.md       all changes per version
-WHATS_NEW.md       short overview of the latest version
-```
+Everything else, including tablets, themes and known issues, is in the [guide](apps/desktop/README.md).
 
-The app code follows the layout proposed in the technical concept. Every push that touches the app runs the workflow "App - build (win64)", which tests it and builds the installer and a portable EXE as a development build (marked "dev build", no version number).
+## Your data
 
-## Versions
+The app sends no data to its author or to anyone on the internet. Details: [PRIVACY.md](PRIVACY.md).
 
-Versions follow [Semantic Versioning](https://semver.org/) as `0.x.y` until the first public release. Every version gets an entry in [CHANGELOG.md](CHANGELOG.md) and a short overview in [WHATS_NEW.md](WHATS_NEW.md). A version is created only after the project owner has approved it, with the workflow "Release (win64)": see [docs/releases/RELEASING.md](docs/releases/RELEASING.md).
+## Help and contact
 
-## Rules this project follows
-
-SC GlassOrb is built under the Star Citizen Developer Terms and Licence. In short:
-
-- The app is free: no fees, no ads.
-- The player starts every action. The app never sends a game action because of telemetry, a timer or a loop.
-- No game artwork, logos or extracted assets. All artwork is our own, "in the style of".
-- No secrets and no capture files in this repository. Capture files contain player data.
+- Questions, support and privacy: marcsin.mt@gmail.com
+- Bugs: open an [issue](https://github.com/marcsinmt-cyber/SC-GlassOrb/issues). Please do not attach recordings (`.sctcap`) or your passphrase; they are private.
+- Security problems: by email, please, not as a public issue.
 
 ## Disclaimer
 
@@ -67,4 +46,46 @@ This is an unofficial fan project. It is not affiliated with, endorsed by or spo
 
 ## Licence
 
-Not decided yet. Until then all rights are reserved, see [LICENSE](LICENSE).
+The app is free to use. The source code is here for viewing only, all rights reserved: see [LICENSE](LICENSE). The Star Citizen SDK, the fonts and the open source software in the app keep their own licences; the app shows them under Settings › About › LICENCES.
+
+---
+
+## For developers
+
+| Part | Choice |
+|---|---|
+| Hub app on the gaming PC | Rust + Tauri 2, Windows (win64) |
+| Touch UI | Svelte 5 + TypeScript + Vite, served by the hub to every device |
+| Game link | Official Star Citizen SDK crates (gRPC, local only) |
+| Tablets | QR pairing with a device key, plain HTTP in the home network |
+| Installer | NSIS, unsigned |
+
+First target display: a 12.3-inch 1920×720 touch monitor (24:9). The full reasoning is in the [technical concept](docs/concept/technical-concept.md) and the [UI concept](docs/concept/ui-concept.md). How to build the app: [apps/desktop/README.md](apps/desktop/README.md#for-developers).
+
+```
+crates/hub-core/   telemetry link, simulator and panel state (Rust, tested without a window)
+crates/hub-server/ the panel for paired tablets in the home network (HTTP, QR pairing)
+apps/desktop/      the Windows app (Tauri 2): panel window, settings window, tray icon
+ui/                the web UI (Svelte 5 + TypeScript + Vite)
+spikes/            throw-away tools of the technical tests
+docs/tests/        plans and results of the technical tests
+docs/concept/      technical concept and UI concept
+docs/research/     research notes on the Telemetry API and StarDeck
+docs/backlog/      IDEAS.md (idea list) and BUGS.md (bug list)
+docs/releases/     scope of each version, how to release (RELEASING.md)
+docs/licenses/     licence texts that a package does not bring along
+scripts/           version check, licence texts, release text
+design/            mockup generator for the UI concept, app logo, ship models, player figure
+CHANGELOG.md       all changes per version
+```
+
+Every push that touches the app runs the workflow "App - build (win64)", which tests it and builds the installer and a portable EXE as a development build (marked "dev build", no version number). A version follows [Semantic Versioning](https://semver.org/) and is released only after the project owner has approved it: [docs/releases/RELEASING.md](docs/releases/RELEASING.md).
+
+### Rules this project follows
+
+SC GlassOrb is built under the Star Citizen Developer Terms and Licence. In short:
+
+- The app is free: no fees, no ads.
+- The player starts every action. The app never sends a game action because of telemetry, a timer or a loop.
+- No game artwork, logos or extracted assets. All artwork is our own, "in the style of".
+- No secrets and no capture files in this repository. Capture files contain player data.

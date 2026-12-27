@@ -2,7 +2,7 @@
   // The settings window: an ordinary window for mouse and keyboard, because the panel never takes
   // the keyboard. The SETUP page of the panel edits the same settings. Every change applies at once.
   import { onMount } from 'svelte';
-  import whatsNew from '../../../WHATS_NEW.md?raw';
+  import privacyFile from '../../../PRIVACY.md?raw';
   import { SITUATIONS } from '../lib/autoPage';
   import { IDLE } from '../lib/idle';
   import Mark from '../lib/Mark.svelte';
@@ -18,12 +18,17 @@
   import { shipTheme, themeLabel, THEMES } from '../lib/theme';
   import type { AppInfo, Conn, LinkState, Settings } from '../lib/types';
 
+  const CONTACT = 'marcsin.mt@gmail.com';
+  // Shown as plain text, so without the marks of the headings.
+  const privacy = privacyFile.replace(/^#+ /gm, '');
+
   let settings: Settings = $state({ ...DEFAULT_SETTINGS });
   let info: AppInfo | null = $state(null);
   let link: LinkState = $state(IDLE);
   let error = $state('');
   let typed = $state('');
-  let showNews = $state(false);
+  let shown: 'privacy' | 'licences' | null = $state(null);
+  let licences = $state('');
   const tablets = new TabletsModel();
   let { on, address, moreAddresses, error: blocked, offer, devices } = $derived(tablets.view ?? NO_TABLETS);
 
@@ -66,6 +71,16 @@
       error = String(e);
     }
     await refresh();
+  }
+
+  /** Opens or closes a text under About. The licences are a long file, so it is read on demand. */
+  async function show(what: 'privacy' | 'licences') {
+    shown = shown === what ? null : what;
+    if (shown !== 'licences' || licences) return;
+    // The build writes the file (scripts/licenses.mjs); the dev server may not have it.
+    const answer = await fetch('/licenses.txt');
+    const type = answer.headers.get('content-type') ?? '';
+    licences = answer.ok && !type.includes('html') ? await answer.text() : 'This build has no licence file.';
   }
 
   /** Saves and applies the settings as they are now. */
@@ -347,13 +362,15 @@
       </div>
       <p class="note">
         Unofficial fan-made tool. Not endorsed by or affiliated with Cloud Imperium or Roberts Space Industries.
+        Support and privacy: <span class="mono">{CONTACT}</span>
       </p>
       <div class="row">
-        <button type="button" onclick={() => (showNews = !showNews)}>{showNews ? 'HIDE' : "WHAT'S NEW"}</button>
+        <button type="button" onclick={() => show('privacy')}>{shown === 'privacy' ? 'HIDE' : 'PRIVACY'}</button>
+        <button type="button" onclick={() => run(() => show('licences'))}>{shown === 'licences' ? 'HIDE' : 'LICENCES'}</button>
         <span class="grow"></span>
         <button type="button" onclick={quitApp} title="Closes the panel and ends the app">QUIT SC GLASSORB</button>
       </div>
-      {#if showNews}<pre class="news">{whatsNew}</pre>{/if}
+      {#if shown}<pre class="text">{shown === 'privacy' ? privacy : licences}</pre>{/if}
     </section>
   </div>
 
@@ -546,7 +563,7 @@
     font-weight: 700;
     letter-spacing: 0.08em;
   }
-  .news {
+  .text {
     margin: 0;
     max-height: 180px;
     overflow: auto;
