@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-## [0.1.0] - not released yet
+## [0.1.0] - 2026-12-27
 
 The first version: live telemetry from the game on a touch panel, and cockpit controls that send their action with one tap. For Windows (win64), built against the Star Citizen SDK `sc-5.0.4` (game version 5.0).
 
