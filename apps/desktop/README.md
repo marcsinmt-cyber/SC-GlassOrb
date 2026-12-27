@@ -7,6 +7,9 @@ The controls on the panel **send their action to the game with one tap**. Nothin
 without a tap. Switch "Send actions to the game" off in the settings window to make the panel
 display only.
 
+Support and privacy: marcsin.mt@gmail.com. The app sends no data to its author or to anyone on
+the internet. The privacy notice and all licences are in the settings window under About.
+
 A development build shows "dev build" and its commit in the top bar and under About. Only a
 released version shows its version number.
 
@@ -17,7 +20,8 @@ released version shows its version number.
   administrator rights, into `%LOCALAPPDATA%\SC GlassOrb` and adds a Start menu entry. A newer
   installer replaces the installed version and keeps the settings.
 - **Portable:** start `SC-GlassOrb-...-portable.exe` from any folder. Nothing is installed.
-- Windows may warn because the files are not signed: choose "More info", then "Run anyway".
+- Windows warns because the files are not signed: choose "More info", then "Run anyway". Smart App
+  Control in Windows 11 can block the app completely; Windows has no exception for a single app.
 - The app needs the WebView2 runtime, which Windows 11 already has. The installer fetches it if
   it is missing.
 - **Uninstall:** Windows Settings › Apps › SC GlassOrb. Tick "Delete the application data" to
@@ -90,7 +94,9 @@ start. Remove the passphrase with FORGET in the settings window.
 ## For developers
 
 ```
-cd ui && npm ci && npm run build      # the web UI (must exist before the app is built)
+cd ui && npm ci && cd ..
+node scripts/licenses.mjs             # the licence texts shown under About
+cd ui && npm run build && cd ..       # the web UI (must exist before the app is built)
 cargo test -p glassorb-hub-core       # core tests against the SDK mock server (needs protoc)
 cargo build --release -p sc-glassorb  # the app (Windows)
 node scripts/check-version.mjs        # all files name the version in Cargo.toml

@@ -56,7 +56,7 @@ Martin decides. Each item has a recommendation. D1–D4 are decided as recommend
 | P3 | Installer | NSIS per-user installer built by Tauri, WebView2 bootstrapper included | MSI |
 | P4 | Code signing | Start unsigned (Windows SmartScreen warns on first start); revisit before a public release | Buy a signing certificate (yearly cost, allowed by the licence as long as the app stays free) |
 | P5 | Updates | Manual download for the first versions; in-app updater from GitHub Releases later | Updater from the start |
-| P6 | Version scheme | SemVer `0.x.y` until the first public release, `CHANGELOG.md` in "Keep a Changelog" form, `WHATS_NEW.md` per version, release only after Martin's approval | – |
+| P6 | Version scheme | SemVer `0.x.y` until the first public release, `CHANGELOG.md` in "Keep a Changelog" form, a "What's new" overview only with the updates after the first release (Martin, 2026-12-22), release only after Martin's approval | – |
 | P7 | One tap = one action | No sequences or macros in the first versions (see 6.2) | None. Sequences are not pursued further (Martin, 2026-12-21; idea I-002 rejected) |
 
 ---
@@ -186,7 +186,7 @@ apps/desktop         Tauri shell: windows, tray, settings
 ui/                  Svelte app, shared by PC windows and tablets
 themes/              manufacturer-style theme packages (own artwork)
 tests/captures/      replay files (private – they contain player data)
-docs/                concept, CHANGELOG.md, WHATS_NEW.md, IDEAS.md, BUGS.md
+docs/                concept, CHANGELOG.md, IDEAS.md, BUGS.md
 ```
 
 ---
@@ -344,7 +344,7 @@ Build of pull request 9 (Quantum and Landing pages, page tabs), on Martin's gami
 
 ## 9. Versions, releases and patch days
 
-- Version number in the app, the installer and the UI footer; `CHANGELOG.md` and a short `WHATS_NEW.md` for every version.
+- Version number in the app, the installer and the UI footer; `CHANGELOG.md` for every version, and a short "What's new" with the updates after the first release.
 - **No version is built without Martin's approval.**
 - Each release states the game version and SDK tag it was tested with. If the hub cannot verify the game version, it shows a clear compatibility notice rather than wrong data.
 - **Patch-day routine:** new SDK tag appears → update the pin → compare the schemas → run replay and integration tests → fix the adapter layer → Martin checks against the live game → release.
@@ -361,7 +361,7 @@ Build of pull request 9 (Quantum and Landing pages, page tabs), on Martin's gami
 | §5 reading for tablets is stricter than assumed | Tablet path questioned | LAN-only and opt-in by design; clarification from CIG |
 | Browser limits on iPadOS (wake lock, vibration) | Comfort loss | Auto-lock setting, optional HTTPS, native shell later |
 | No test access before a patch goes live | Late fixes | Simulator, capture library, quick routine |
-| Unsigned installer | SmartScreen warning | Documented; signing decision before public release |
+| Unsigned installer | SmartScreen warning | Documented in the README, the release text and the installer; decided for 0.1.0 (Martin, 2026-12-27) |
 
 ---
 

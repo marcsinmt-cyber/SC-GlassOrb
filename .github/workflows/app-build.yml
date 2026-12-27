@@ -14,7 +14,9 @@ on:
       - "scripts/**"
       - "Cargo.toml"
       - "Cargo.lock"
-      - "WHATS_NEW.md"
+      - "PRIVACY.md"
+      - "LICENSE"
+      - "docs/licenses/**"
       - ".github/workflows/app-build.yml"
   workflow_dispatch:
   workflow_call:
@@ -77,6 +79,10 @@ jobs:
 
       - name: Core and tablet server tests against the SDK mock server
         run: cargo test --locked -p glassorb-hub-core -p glassorb-hub-server
+
+      # The app shows them under About; the Developer Terms and the open source licences ask for it.
+      - name: Licences of everything inside the app
+        run: node scripts/licenses.mjs
 
       # Tauri builds the web UI (beforeBuildCommand), the app and the NSIS installer.
       - name: Build the app and the installer

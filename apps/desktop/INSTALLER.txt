@@ -1,0 +1,38 @@
+SC GLASSORB - PLEASE READ BEFORE YOU INSTALL
+
+An unofficial, free fan tool for Star Citizen. It is independent and neither
+endorsed nor supported by Roberts Space Industries (RSI) or Cloud Imperium
+Games.
+
+WHAT IT DOES
+It shows live data of your ship and character on a touch panel and offers
+cockpit controls. One tap sends one action to the game. The app never sends an
+action by itself. It also runs on iPads and Android tablets in your home
+network, if you switch that on.
+
+WHAT IT NEEDS
+64-bit Windows 10 or 11, and Star Citizen 5.0 or later with "Game Telemetry" and
+"Game Telemetry Actions" switched on in the game options. Without the game it
+shows a demo flight.
+
+LIMITS
+It offers only the data and actions that the game releases for such tools. It
+replaces neither stick nor throttle, and it cannot fire weapons. A game update
+can change or stop functions. The connection to a tablet is not encrypted: use it only in a
+network that you trust. The app is not digitally signed, so Windows may warn
+about it.
+
+YOUR DATA
+The app sends no data to its author or to anyone on the internet. Game data
+stays on this PC and on the tablets you pair. The passphrase of the telemetry
+is kept in the Windows Credential Manager. Settings are stored on this PC.
+
+LICENCE
+You may use the app free of charge to play Star Citizen and give the unchanged
+files to others free of charge. It comes without any warranty, as far as the
+law allows this. The Star Citizen SDK inside it is licensed to you by RSI
+under the Star Citizen Developer Terms and Licence. The full texts are in the
+app under Settings > About > LICENCES.
+
+SUPPORT AND PRIVACY
+marcsin.mt@gmail.com

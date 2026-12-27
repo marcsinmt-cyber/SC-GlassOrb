@@ -1,11 +1,12 @@
 name: Release (win64)
 
-# Creates a version of SC GlassOrb: builds the version in Cargo.toml and publishes it as a
-# GitHub release with the tag v<version>, the installer and the portable EXE.
+# Builds the version in Cargo.toml and puts the installer and the portable EXE into a DRAFT
+# release on GitHub. Only people with write access see a draft, and it has no tag yet. The files
+# in it are exactly the ones that get published, so they can be tested and scanned first.
 #
-# Started only by hand ("Run workflow" on main), and only after Martin has approved the
-# release. See docs/releases/RELEASING.md. Nothing is tagged or published when a check or the
-# build fails.
+# The version is out only when the draft is published by hand on GitHub ("Publish release").
+# Started only by hand ("Run workflow" on main), and only after Martin has approved the build of
+# the version. See docs/releases/RELEASING.md. When a check or the build fails, there is no draft.
 
 on:
   workflow_dispatch:
@@ -25,8 +26,8 @@ jobs:
     with:
       release: true
 
-  publish:
-    name: Publish the release
+  draft:
+    name: Draft release
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -42,12 +43,19 @@ jobs:
           name: sc-glassorb-release-win64
           path: out
 
-      - name: Create tag and release
+      - name: Create the draft
         run: |
           ls -l out
+          node scripts/release-notes.mjs out > notes.md
+          # A second run replaces the draft of the first one, never a published release.
+          if [ "$(gh release view "v$VERSION" --json isDraft --jq .isDraft 2>/dev/null)" = "true" ]; then
+            gh release delete "v$VERSION" --yes
+          fi
           gh release create "v$VERSION" \
+            --draft \
             --target "$GITHUB_SHA" \
             --title "SC GlassOrb $VERSION" \
-            --notes-file WHATS_NEW.md \
+            --notes-file notes.md \
             "out/SC-GlassOrb-$VERSION-setup.exe" \
             "out/SC-GlassOrb-$VERSION-portable.exe"
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
