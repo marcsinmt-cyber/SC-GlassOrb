@@ -21,7 +21,7 @@ Greybox quality on purpose: each model is a coarse blockout that shows the ship'
 | Ship | Telemetry name | Length | Name |
 |---|---|---|---|
 | RSI Polaris | `RSI_Polaris` | 155 m | to check in game |
-| RSI Galaxy | `RSI_Galaxy` | 120 m | to check in game |
+| RSI Galaxy | `RSI_Galaxy` | 120 m | confirmed (recordings 2026-12-22) |
 | RSI Perseus | `RSI_Perseus` | 100 m | to check in game |
 | RSI Constellation Mk V Centaurus | `RSI_Constellation_Mk5_Centaurus` | 82.5 m | confirmed (recording 2026-12-20) |
 | RSI Hermes | `RSI_Hermes` | 65 m | to check in game |
@@ -41,6 +41,10 @@ Martin approved all 15 shapes on 2026-12-21 (Mantis and Salvation after one rewo
 The Polaris was rebuilt on 2026-12-25 because Martin wanted more effort in it: 120 parts instead of 20, with its widths measured
 along the hull on the RSI chart like the later ships. He approved the new shape the same day. On the 1920 x 720 touchscreen the ship is only about 140 pixels long,
 less than one pixel per metre, so neighbouring parts share their edges: two lines less than about 2.5 m apart would run together there.
+
+Since 2026-12-27 the other RSI ships follow, because Martin finds that they no longer match the standard of the later ships, the big
+ones above all. The Galaxy is the example (136 parts instead of 18, silhouette overlap with the chart 96 % instead of 83 %), shape review
+by Martin open. The other old RSI models overlap by 69 to 87 %.
 
 Anvil ships (reference: Martin's Anvil chart, 2026-12-23). Martin approved the example, the F7C Hornet Mk II, and
 all other shapes on 2026-12-24 (F8C Lightning after one rework).
@@ -141,5 +145,5 @@ The app matches a model by the class name; a model also covers class names that 
    `SHIP_SHADED_TOP=0` skips the shaded top view, `SHIP_SAVE_BLEND=1` also saves `<id>.blend`.
 3. `python export.py <out_dir>` (needs Pillow) writes the three masks per ship that the app uses to
    `ui/src/lib/ships/` (`<id>.fill.png`, `<id>.lines.png`, `<id>.outline.png`, 320 x 320, greyscale).
-   For the Anvil and Origin ships, the Polaris and the symmetric Drake ships it drops edge lines that appear on one side only.
+   For the Anvil and Origin ships, the reworked RSI ships and the symmetric Drake ships it drops edge lines that appear on one side only.
    `ui/src/lib/ShieldDiagram.svelte` colours them with the theme: fill `--raised`, lines `--line`, outline `--dim`.

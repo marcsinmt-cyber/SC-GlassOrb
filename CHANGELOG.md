@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- **Ship models in the shield overview:** the RSI Galaxy is rebuilt with far more detail (136 parts instead of 18, measured along the hull), in the standard of the Polaris and the later ships.
+
 ## [0.1.0] - 2026-12-27
 
 The first version: live telemetry from the game on a touch panel, and cockpit controls that send their action with one tap. For Windows (win64), built against the Star Citizen SDK `sc-5.0.4` (game version 5.0).
