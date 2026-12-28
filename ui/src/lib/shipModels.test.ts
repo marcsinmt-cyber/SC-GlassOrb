@@ -4,11 +4,15 @@ import { matchModel, MODELS, modelFor } from './shipModels';
 const IDS = ['RSI_Constellation_Mk5_Centaurus', 'RSI_Constellation_Andromeda', 'RSI_Aurora_CL', 'RSI_Zeus_CL', 'RSI_Polaris'];
 
 describe('ship models', () => {
-  it('has the RSI, Anvil, Drake and Origin ships, each with three masks', () => {
+  it('has the ships of all manufacturers, each with three masks', () => {
     expect(Object.keys(MODELS).filter((id) => id.startsWith('RSI_'))).toHaveLength(15);
     expect(Object.keys(MODELS).filter((id) => id.startsWith('ANVL_'))).toHaveLength(17);
     expect(Object.keys(MODELS).filter((id) => id.startsWith('DRAK_'))).toHaveLength(15);
     expect(Object.keys(MODELS).filter((id) => id.startsWith('ORIG_'))).toHaveLength(10);
+    expect(Object.keys(MODELS).filter((id) => id.startsWith('AEGS_'))).toHaveLength(11);
+    expect(Object.keys(MODELS).filter((id) => id.startsWith('ARGO_'))).toHaveLength(6);
+    expect(Object.keys(MODELS).filter((id) => id.startsWith('CRUS_'))).toHaveLength(7);
+    expect(Object.keys(MODELS).filter((id) => id.startsWith('MISC_'))).toHaveLength(13);
     for (const model of Object.values(MODELS)) {
       expect(model.fill).not.toBe('');
       expect(model.lines).not.toBe('');
@@ -73,6 +77,35 @@ describe('ship models', () => {
   it("has both Grey's Market ships", () => {
     expect(modelFor('GLSN_Shiv')?.id).toBe('GLSN_Shiv');
     expect(modelFor('GLSN_Basher')?.id).toBe('GLSN_Basher');
+  });
+
+  it('gives the variants of the Aegis and ARGO ships their common hull', () => {
+    for (const name of ['AEGS_Avenger_Titan', 'AEGS_Avenger_Stalker']) expect(modelFor(name)?.id).toBe('AEGS_Avenger');
+    expect(modelFor('AEGS_Vanguard_Warden')?.id).toBe('AEGS_Vanguard');
+    expect(modelFor('AEGS_Idris_P')?.id).toBe('AEGS_Idris');
+    expect(modelFor('AEGS_Hammerhead')?.id).toBe('AEGS_Hammerhead');
+    expect(modelFor('ARGO_MPUV_Transport')?.id).toBe('ARGO_MPUV');
+    expect(modelFor('ARGO_MOLE')?.id).toBe('ARGO_MOLE');
+  });
+
+  it('knows the Crusader ships by the class names of the game', () => {
+    for (const name of ['CRUS_Starlifter_C2', 'CRUS_Starlifter_M2', 'CRUS_Starlifter_A2']) expect(modelFor(name)?.id).toBe('CRUS_Starlifter');
+    expect(modelFor('CRUS_Spirit_C1')?.id).toBe('CRUS_Spirit');
+    expect(modelFor('CRUS_Spirit_A1')?.id).toBe('CRUS_Spirit_A1');
+    expect(modelFor('CRUS_Starfighter_Ion')?.id).toBe('CRUS_Starfighter_Ion');
+    expect(modelFor('CRUS_Starfighter_Inferno')?.id).toBe('CRUS_Starfighter_Inferno');
+    expect(modelFor('CRUS_Star_Runner')?.id).toBe('CRUS_Star_Runner');
+  });
+
+  it('tells the MISC ships apart', () => {
+    expect(modelFor('MISC_Raptor')?.id).toBe('MISC_Raptor');
+    expect(modelFor('MISC_Raptor_Cargo')?.id).toBe('MISC_Raptor_Cargo');
+    for (const hull of ['MISC_Hull_A', 'MISC_Hull_B', 'MISC_Hull_C']) expect(modelFor(hull)?.id).toBe(hull);
+    expect(modelFor('MISC_Hull_D')).toBeNull();
+    expect(modelFor('MISC_Starfarer_Gemini')?.id).toBe('MISC_Starfarer');
+    expect(modelFor('MISC_Freelancer_MIS')?.id).toBe('MISC_Freelancer');
+    expect(modelFor('MISC_Reliant_Kore')?.id).toBe('MISC_Reliant');
+    expect(modelFor('MISC_Starlancer_TAC')?.id).toBe('MISC_Starlancer_TAC');
   });
 
   it('takes the model with the most matching words', () => {

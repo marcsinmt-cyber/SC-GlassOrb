@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Hits in three colours:** each hit is a short flash of the panel's edge and of what was hit in the ship drawing, and the HIT lamp has the same colour: blue when the shields took it, yellow when the shields are down, red when the hull was hit. The same in every theme.
 - **Rule editor:** your own alerts out of 58 values, with up to three conditions, a tone, a voice, a name and a suggested action, all by touch under SETUP › ALERTS. The limits and the output of the built-in rules are set there too (voice, tone, strip only or off), and every rule can be tried with TEST.
 - **Tones and voice:** own synthesis and a free speech model, no sounds from the game. SOUND and the volume are on the SETUP page. A tablet is heard only while the panel on the PC is hidden, unless it is set otherwise there.
+- **37 more ship models in the shield overview**, for the ships of four more manufacturers. Aegis: Gladius, Avenger, Eclipse, Sabre, Vanguard, Redeemer, Retaliator, Hammerhead, Tiburon, Reclaimer and Idris. ARGO: ATLS, MPUV, SRV, RAFT, MOLE and MOTH. Crusader: Intrepid, Ares Ion, Ares Inferno, Spirit C1, Spirit A1, Mercury Star Runner and Hercules (C2, M2 and A2). MISC: Raptor, Pelican, Reliant, Hull A, Hull B, Hull C, Prospector, Fortune, Starlite, Freelancer, Starlancer MAX, Starlancer TAC and Starfarer. Own greybox models, no game artwork. These ships keep the RSI theme in the automatic choice.
 
 ### Changed
 

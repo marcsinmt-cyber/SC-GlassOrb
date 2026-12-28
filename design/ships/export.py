@@ -21,8 +21,8 @@ from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 SIZE = 320       # pixels of each exported mask
 ERODE = 7        # outline width on the 512 px render (MinFilter size)
-# Drake, Grey's Market and Crusader build lopsided ships too, so their symmetric ones are named (all RSI, Anvil, Origin, Aegis, ARGO and MISC ships are
-# symmetric, except the ARGO ATLS with its long right arm).
+# Drake, Grey's Market and Crusader build lopsided ships too, so their symmetric ones are named. All RSI, Anvil, Origin,
+# Aegis, ARGO and MISC ships are symmetric, except the ARGO ATLS with its long right arm.
 SYMMETRIC = {'DRAK_Cutlass', 'DRAK_Herald', 'DRAK_Pitbull', 'DRAK_Golem', 'DRAK_Buccaneer', 'DRAK_Marauder', 'DRAK_Vulture',
              'DRAK_Cutter', 'DRAK_Mule', 'DRAK_Dragonfly', 'GLSN_Shiv', 'CRUS_Starlifter', 'CRUS_Spirit', 'CRUS_Spirit_A1'}
 SRC = sys.argv[1]

@@ -4396,8 +4396,8 @@ def misc_prospector(M):
 
 
 def misc_fortune(M):
-    """MISC Fortune, 24 m on the chart, light salvager. Prospector shape without ore pods, broader nose frame with two
-    small scanner bars and a scraper pod on each side of the cab."""
+    """MISC Fortune, light salvager (labelled 26 m, but drawn 24 m long on the chart). Prospector shape without ore pods,
+    broader nose frame with two small scanner bars and a scraper pod on each side of the cab."""
     _prospector_family(M, fortune=True)
     prism('noseframe', mirror_x([(0, 11.7), (1.0, 11.5), (1.75, 11.0), (2.1, 9.5), (2.4, 7.5), (2.75, 5.6), (0, 5.6)]), 1.0, 2.4, M['dark'], bevel=0.0)
 

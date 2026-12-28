@@ -131,13 +131,56 @@ his cockpit screenshots (zone name `ORIG_m80`). The names of the X1, 85X, 100i, 
 | Origin 600i Explorer (same model for the Touring) | `ORIG_600i` | 92 m |
 | Origin 890 Jump | `ORIG_890Jump` | 205 m |
 
-Aegis and ARGO ships (reference: Martin's two charts, 2026-12-28, with names and lengths). The example is the Hammerhead (150 parts, its silhouette covers
-99 % of the chart's); his review is open. The other ships on the charts follow after it: Vanguard, Sabre, Gladius, Eclipse, Avenger, Tiburon, Retaliator,
-Redeemer, Idris and Reclaimer from Aegis; RAFT, MOTH, MOLE, SRV, MPUV and ATLS from ARGO. The Mule on the ARGO chart is Drake's, which has its model already.
+Aegis, ARGO, Crusader and MISC ships (reference: Martin's four charts, 2026-12-28, with names and lengths). He approved the example, the
+Hammerhead, the same day; the other shapes were shown to him that evening. The finished silhouettes cover 94 to 99 % of the chart's. The
+RAFT (90 %) has many thin pipes that are drawn as blocks. The ATLS (84 %) is only about 60 pixels long on the chart, and the Raptor and the
+Pelican about 100, so their inner parts are our own simplification. The Mule on the ARGO chart is Drake's, which has its model already.
 
-| Ship | Telemetry name | Length |
-|---|---|---|
-| Aegis Hammerhead | `AEGS_Hammerhead` | 115 m on the chart (120 m in the ship matrix) |
+"Wiki" means that the class name was looked up in the wiki database (api.star-citizen.wiki); the others follow the same pattern. All of
+them are still to check in the game:
+
+| Ship | Telemetry name | Length | Name |
+|---|---|---|---|
+| Aegis Gladius (same model for the Valiant) | `AEGS_Gladius` | 20 m | pattern |
+| Aegis Avenger (same model for Titan, Stalker, Warlock) | `AEGS_Avenger` | 20 m | wiki |
+| Aegis Eclipse | `AEGS_Eclipse` | 20 m | pattern |
+| Aegis Sabre (same model for all variants) | `AEGS_Sabre` | 24 m | pattern |
+| Aegis Vanguard (same model for Warden, Sentinel, Harbinger, Hoplite) | `AEGS_Vanguard` | 38.5 m | pattern |
+| Aegis Redeemer | `AEGS_Redeemer` | 51 m | pattern |
+| Aegis Retaliator | `AEGS_Retaliator` | 70 m | pattern |
+| Aegis Hammerhead | `AEGS_Hammerhead` | 115 m (120 m in the ship matrix) | pattern |
+| Aegis Tiburon | `AEGS_Tiburon` | 121 m | wiki |
+| Aegis Reclaimer | `AEGS_Reclaimer` | 155 m | pattern |
+| Aegis Idris-P (same model for the Idris-M) | `AEGS_Idris` | 242 m | pattern |
+| ARGO ATLS (same model for the GEO) | `ARGO_ATLS` | 2 m | pattern |
+| ARGO MPUV Personnel (same model for all variants) | `ARGO_MPUV` | 9.3 m | wiki |
+| ARGO SRV | `ARGO_SRV` | 31.4 m | pattern |
+| ARGO RAFT | `ARGO_RAFT` | 39.5 m | pattern |
+| ARGO MOLE | `ARGO_MOLE` | 45 m | wiki |
+| ARGO MOTH | `ARGO_MOTH` | 45 m | wiki |
+| Crusader Intrepid | `CRUS_Intrepid` | 23 m | wiki |
+| Crusader Ares Ion | `CRUS_Starfighter_Ion` | 27 m | wiki |
+| Crusader Ares Inferno | `CRUS_Starfighter_Inferno` | 27 m | pattern |
+| Crusader Spirit C1 (same model for the E1) | `CRUS_Spirit` | 47.5 m | pattern |
+| Crusader Spirit A1 | `CRUS_Spirit_A1` | 47.5 m | wiki |
+| Crusader Mercury Star Runner | `CRUS_Star_Runner` | 56 m | wiki |
+| Crusader Hercules C2, M2 and A2 (they look the same from above) | `CRUS_Starlifter` | 94 m | wiki |
+| MISC Raptor | `MISC_Raptor` | 4.3 m | wiki |
+| MISC Pelican | `MISC_Raptor_Cargo` | 4.3 m | wiki |
+| MISC Reliant Kore (same model for all variants) | `MISC_Reliant` | 14.5 m | wiki |
+| MISC Hull A | `MISC_Hull_A` | 17 m | pattern |
+| MISC Prospector | `MISC_Prospector` | 24 m | pattern |
+| MISC Fortune | `MISC_Fortune` | 26 m (drawn 24 m long on the chart) | wiki |
+| MISC Starlite | `MISC_Starlite` | 32 m | wiki |
+| MISC Freelancer (same model for all variants) | `MISC_Freelancer` | 38 m | pattern |
+| MISC Hull B | `MISC_Hull_B` | 46 m | wiki |
+| MISC Starlancer MAX | `MISC_Starlancer_MAX` | 83 m | pattern |
+| MISC Starlancer TAC | `MISC_Starlancer_TAC` | 83 m | pattern |
+| MISC Hull C | `MISC_Hull_C` | 91 m | pattern |
+| MISC Starfarer (same model for the Gemini) | `MISC_Starfarer` | 101 m | pattern |
+
+The Hull A, B and C are drawn folded, as on the chart, without cargo. The Mercury Star Runner, the Intrepid and both Ares are lopsided, so they are not in the
+SYMMETRIC list of `export.py`. MOLE and MOTH share one hull, as do both Starlancers, both Spirits, both Ares, and the Prospector and the Fortune.
 
 The app matches a model by the class name; a model also covers class names that contain all words of its id
 (`RSI_Aurora_CL` covers `RSI_Aurora_Mk1_CL`). At the same number of words the id whose words come first wins
@@ -153,5 +196,5 @@ The app matches a model by the class name; a model also covers class names that 
    `SHIP_SHADED_TOP=0` skips the shaded top view, `SHIP_SAVE_BLEND=1` also saves `<id>.blend`.
 3. `python export.py <out_dir>` (needs Pillow) writes the three masks per ship that the app uses to
    `ui/src/lib/ships/` (`<id>.fill.png`, `<id>.lines.png`, `<id>.outline.png`, 320 x 320, greyscale).
-   For the RSI, Anvil, Origin and Aegis ships and the symmetric Drake ships it drops edge lines that appear on one side only.
+   For every symmetric ship (whole makers by prefix, the others in the SYMMETRIC list) it drops edge lines that appear on one side only.
    `ui/src/lib/ShieldDiagram.svelte` colours them with the theme: fill `--raised`, lines `--line`, outline `--dim`.
