@@ -564,6 +564,9 @@
 :root[data-theme='drake'] .lamp:last-child {
   border-radius: 0 8px 8px 0;
 }
+:root[data-theme='drake'] footer .alert {
+  margin: 0 8px;
+}
 :root[data-theme='drake'] .lamp.off,
 :root[data-theme='drake'] .lamp.none {
   outline: none;

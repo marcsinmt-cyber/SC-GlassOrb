@@ -29,6 +29,9 @@ impl Host for TabletHost {
             "hyperspace": settings.hyperspace,
             "autoPage": settings.auto_page,
             "autoPageOff": settings.auto_page_off,
+            // One device speaks at a time: a tablet that has no own choice only does without the panel here.
+            "alertSound": settings.alert_sound && !settings.show_panel,
+            "alertVolume": settings.alert_volume,
             "version": release_version(),
             "commit": option_env!("GLASSORB_BUILD").unwrap_or("local"),
         })

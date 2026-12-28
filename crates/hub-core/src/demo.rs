@@ -123,6 +123,18 @@ fn ramp(t: f32, from: f32, to: f32) -> f32 {
     ((t - from) / (to - from)).clamp(0.0, 1.0)
 }
 
+/// Height above the ground and vertical speed on the way down, from 62 s to 88 s: braking gently
+/// enough that no alert speaks up.
+fn descent(t: f32) -> (f32, f32) {
+    let left = 84.0 - t;
+    if t < 71.0 {
+        return (1.75 * left * left, -3.5 * left);
+    }
+    // From 296 m on always 6.2 s above the ground, the last 36 m at a steady 9 m/s.
+    let height = 296.0 * (-(t - 71.0) / 6.2).exp();
+    if t < 84.0 { (height, -height / 6.2) } else { (9.1 * (88.0 - t).max(0.0), -9.1) }
+}
+
 fn setting(active: bool) -> Option<Availability> {
     Some(Availability { enabled: true, active })
 }
@@ -131,13 +143,19 @@ fn frame(ship: &DemoShip, index: u64) -> TelemetryStreamResponse {
     let t = index as f32 * INTERVAL.as_secs_f32();
 
     // Phases, in seconds: 0 on the pad, doors open · 3 doors closed and locked · 4 take-off ·
-    // 8 out of the armistice zone · 24 NAV · 30 calibrated · 34 jump · 54 arrival and cooldown ·
-    // 60 SCM · 62 descent · 80 armistice zone · 84 gear down · 88 landed · 89 doors unlocked.
+    // 8 out of the armistice zone · 24 NAV · 30 calibrated · 32 aligning · 34 jump · 54 arrival and cooldown ·
+    // 60 SCM · 62 descent · 70 hits: on the rear shield, 73 with the shields down, 74 on the hull ·
+    // 76 shields load again · 80 armistice zone · 84 gear down · 88 landed · 89 doors unlocked.
     let nav = (24.0..60.0).contains(&t);
     let in_space = (30.0..62.0).contains(&t);
     let jumping = (34.0..54.0).contains(&t);
     let climb = ramp(t, 4.0, 30.0) - ramp(t, 62.0, 88.0);
     let landed = !(4.0..88.0).contains(&t);
+    let (height, vertical_speed) = match t {
+        t if (62.0..88.0).contains(&t) => descent(t),
+        t if (4.0..30.0).contains(&t) => (9000.0 * climb, 115.0),
+        _ => (0.0, 0.0),
+    };
 
     let gear = match t {
         t if t < 6.0 => VehicleComponentDeploymentState::Deployed,
@@ -148,13 +166,22 @@ fn frame(ship: &DemoShip, index: u64) -> TelemetryStreamResponse {
     };
     let boosting = (10.0..18.0).contains(&t);
     let boost_reserves = 1.0 - 0.9 * ramp(t, 10.0, 18.0) + 0.9 * ramp(t, 18.0, 40.0);
-    let shield_level = if nav { 0.0 } else { ramp(t, 60.0, 66.0).max(if t < 24.0 { 1.0 } else { 0.0 }) };
-    let rear_hit = (70.0..76.0).contains(&t);
+    let shield_level = match t {
+        t if t < 24.0 => 1.0,
+        t if t < 60.0 => 0.0,
+        t if t < 72.0 => ramp(t, 60.0, 66.0),
+        t if t < 76.0 => 1.0 - ramp(t, 72.0, 72.6),
+        _ => ramp(t, 76.0, 82.0),
+    };
+    // Three hits each time, 0.7 s apart.
+    let hits = |from: f32| if t < from { 0.0 } else { (((t - from) / 0.7).floor() + 1.0).min(3.0) };
+    let rear_shield = shield_level * (1.0 - 0.2 * hits(70.0) * if t < 76.0 { 1.0 } else { 0.0 });
+    let fight = (70.0..76.0).contains(&t);
 
     let way = ramp(t, 34.0, 54.0);
     let quantum = VehicleQuantumTravel {
         state: match t {
-            t if (30.0..34.0).contains(&t) => QuantumTravelState::Aligning,
+            t if (32.0..34.0).contains(&t) => QuantumTravelState::Aligning,
             _ if jumping => QuantumTravelState::Traveling,
             t if (54.0..60.0).contains(&t) => QuantumTravelState::Cooldown,
             _ => QuantumTravelState::Idle,
@@ -185,13 +212,9 @@ fn frame(ship: &DemoShip, index: u64) -> TelemetryStreamResponse {
             reserves: boost_reserves,
             critical: boost_reserves < 0.15,
         }),
-        altitude: (!in_space).then_some(140.0 + 9000.0 * climb),
-        radar_altitude: if in_space { f32::MAX } else { 8.0 + 9000.0 * climb },
-        vertical_speed_indicator: match t {
-            t if (4.0..30.0).contains(&t) => 115.0,
-            t if (62.0..88.0).contains(&t) => -115.0,
-            _ => 0.0,
-        },
+        altitude: (!in_space).then_some(140.0 + height),
+        radar_altitude: if in_space { f32::MAX } else { 8.0 + height },
+        vertical_speed_indicator: vertical_speed,
         atmospheric_density: if in_space { 0.0 } else { 1.3 - 0.9 * climb },
         heading: if in_space { 0.0 } else { (40.0 + t * 2.5) % 360.0 },
     };
@@ -214,7 +237,8 @@ fn frame(ship: &DemoShip, index: u64) -> TelemetryStreamResponse {
         thr: if jumping { AnnunciatorState::MajorOn } else { AnnunciatorState::Nominal }.into(),
         shld: match () {
             () if nav => AnnunciatorState::Off,
-            () if rear_hit => AnnunciatorState::MinorOn,
+            () if (72.6..76.5).contains(&t) => AnnunciatorState::MajorOn,
+            () if fight => AnnunciatorState::MinorOn,
             () => AnnunciatorState::Nominal,
         }
         .into(),
@@ -222,7 +246,7 @@ fn frame(ship: &DemoShip, index: u64) -> TelemetryStreamResponse {
         qdrv: if nav { AnnunciatorState::Nominal } else { AnnunciatorState::Off }.into(),
         radr: AnnunciatorState::Nominal.into(),
         prox: if (80.0..88.0).contains(&t) { AnnunciatorState::MinorOn } else { AnnunciatorState::Nominal }.into(),
-        hit: if (70.0..72.0).contains(&t) { AnnunciatorState::MajorFlashing } else { AnnunciatorState::Nominal }.into(),
+        hit: if fight && !(72.0..73.0).contains(&t) { AnnunciatorState::MajorFlashing } else { AnnunciatorState::Nominal }.into(),
         misl: AnnunciatorState::Nominal.into(),
     };
 
@@ -255,16 +279,11 @@ fn frame(ship: &DemoShip, index: u64) -> TelemetryStreamResponse {
             shield_emitters: !nav,
         }),
         shields: Some(VehicleShields {
-            level: if rear_hit { shield_level * 0.85 } else { shield_level },
-            faces: vec![
-                shield_level,
-                if rear_hit { shield_level * 0.4 } else { shield_level },
-                shield_level,
-                shield_level,
-            ],
+            level: (3.0 * shield_level + rear_shield) / 4.0,
+            faces: vec![shield_level, rear_shield, shield_level, shield_level],
         }),
-        // The rear hit at 70 s costs 3 % of the hull, as in Martin's Galaxy recording of 2026-12-22.
-        health: Some(if t < 70.0 { 1.0 } else if t < 76.0 { 1.0 - 0.03 * (t - 70.0) / 6.0 } else { 0.97 }),
+        // The fight costs 3 % of the hull, as in Martin's Galaxy recording of 2026-12-22.
+        health: Some(1.0 - 0.01 * hits(74.0)),
         master_mode: Some(VehicleMasterModeState {
             mode: if nav { VehicleMasterMode::Navigation } else { VehicleMasterMode::Scm }.into(),
             spooled: !(24.0..25.0).contains(&t) && !(60.0..61.0).contains(&t),

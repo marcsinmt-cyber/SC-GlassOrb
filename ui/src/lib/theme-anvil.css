@@ -226,7 +226,7 @@
   color: var(--warn-txt);
 }
 :root[data-theme='anvil'] .lamp.major {
-  --bc: #b8372a;
+  --bc: color-mix(in srgb, var(--crit) 75%, #000);
   --bg-fill: var(--crit);
   color: var(--crit-txt);
 }

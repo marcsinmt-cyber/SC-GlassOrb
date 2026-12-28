@@ -20,9 +20,10 @@ use serde::Serialize;
 use tokio::task::JoinHandle;
 
 use crate::actions::{self, ActionsView, InFlight};
+use crate::alerts::{Alert, AlertConfig, AlertWatch, Hit, Sound};
 use crate::demo;
 use crate::panel::{JumpMemory, PanelState};
-use crate::situation::{Situation, SituationWatch};
+use crate::situation::{self, Situation, SituationWatch};
 
 /// The port the game listens on by default.
 pub const DEFAULT_PORT: u16 = 2942;
@@ -87,6 +88,11 @@ pub struct LinkState {
     /// What the player is doing, the most important first (automatic page change). Empty while it
     /// is not known; the panel then stays on its page.
     pub situations: Vec<Situation>,
+    /// The open alerts, the most important first. Only while live: without fresh data nothing is known.
+    pub alerts: Vec<Alert>,
+    /// The sound to play and the hit to show, each for a moment after it is due.
+    pub sound: Option<Sound>,
+    pub hit: Option<Hit>,
 }
 
 /// What a recording contains, for the settings window.
@@ -125,6 +131,8 @@ struct Shared {
     jump: JumpMemory,
     /// What the player is doing. Kept across a lost connection, so the panel stays on its page.
     situation: SituationWatch,
+    /// Warnings and feedback. It reads what the panel shows and has no way to send anything.
+    alerts: AlertWatch,
 }
 
 /// The connection to the game or the simulator.
@@ -234,10 +242,8 @@ impl Link {
         let after_rejection = {
             let mut shared = lock(&self.shared);
             let after_rejection = std::mem::take(&mut shared.rejected);
-            *shared = Shared {
-                status: Some(ConnectionStatus::Connecting),
-                ..Shared::default()
-            };
+            shared.restart();
+            shared.status = Some(ConnectionStatus::Connecting);
             after_rejection
         };
 
@@ -274,12 +280,18 @@ impl Link {
         if let Some(simulator) = session.simulator {
             simulator.shutdown().await;
         }
-        let mut shared = lock(&self.shared);
-        let rejected = shared.rejected;
-        *shared = Shared {
-            rejected,
-            ..Shared::default()
-        };
+        lock(&self.shared).restart();
+    }
+
+    /// The player's choices for the alerts. Call it at the start and whenever the settings change.
+    pub fn set_alerts(&self, config: AlertConfig) {
+        lock(&self.shared).alerts.configure(config);
+    }
+
+    /// DISMISS on the panel or a tablet: closes an alert until its cause is gone once. This changes
+    /// only what is shown.
+    pub fn dismiss_alert(&self, id: &str) {
+        lock(&self.shared).alerts.dismiss(id);
     }
 
     /// The state for the windows, as of `now`.
@@ -310,6 +322,9 @@ impl Link {
                 panel: PanelState::empty(),
                 actions: actions::view(sending, false, None, &PanelState::empty()),
                 situations: Vec::new(),
+                alerts: Vec::new(),
+                sound: None,
+                hit: None,
             };
         };
         let is_simulator = source != "game";
@@ -370,6 +385,9 @@ impl Link {
                 }),
             actions,
             situations: shared.situation.current(),
+            alerts: if state == "live" { shared.alerts.open().to_vec() } else { Vec::new() },
+            sound: shared.alerts.sound(now).filter(|_| state == "live").cloned(),
+            hit: shared.alerts.hit(now).filter(|_| state == "live"),
         }
     }
 
@@ -413,6 +431,8 @@ async fn pump(mut receivers: stream::Receivers, shared: Arc<Mutex<Shared>>) {
                     shared.jump.observe(&frame);
                     let now = Instant::now();
                     shared.situation.observe(&frame, now);
+                    let panel = PanelState::from_frame_with(&frame, shared.contract.as_ref());
+                    shared.alerts.observe(&panel, situation::flies(&frame), now);
                     shared.arrivals.push_back(now);
                     shared.trim(now);
                     shared.last_arrival = Some(now);
@@ -432,6 +452,7 @@ async fn pump(mut receivers: stream::Receivers, shared: Arc<Mutex<Shared>>) {
                     ConnectionStatus::Disconnected { .. } => {
                         shared.contract = None;
                         shared.jump = JumpMemory::default();
+                        shared.alerts.reset();
                         shared.connected_since = None;
                         shared.last_arrival = None;
                         shared.arrivals.clear();
@@ -445,6 +466,13 @@ async fn pump(mut receivers: stream::Receivers, shared: Arc<Mutex<Shared>>) {
 }
 
 impl Shared {
+    /// Another source starts, or none: everything known is forgotten, except what the app was told.
+    fn restart(&mut self) {
+        let mut alerts = std::mem::take(&mut self.alerts);
+        alerts.reset();
+        *self = Self { rejected: self.rejected, alerts, ..Self::default() };
+    }
+
     fn trim(&mut self, now: Instant) {
         while self
             .arrivals

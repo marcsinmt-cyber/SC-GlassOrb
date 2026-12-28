@@ -18,6 +18,11 @@
   --warn-txt: #1c1200;
   --crit: #ff5c47;
   --crit-txt: #1f0606;
+  /* Hits, the same in every theme: shields hit, shields down, hull hit. */
+  --hit-shield: #3fa9ff;
+  --hit-down: #ffd21f;
+  --hit-hull: #ff3b30;
+  --hit-txt: #0b0d12;
   --figure: url('./assets/figure/rsi.webp');
   --figure-dot: #2f7fc0;
   --font: 'Oxanium Variable', 'Oxanium', system-ui, sans-serif;

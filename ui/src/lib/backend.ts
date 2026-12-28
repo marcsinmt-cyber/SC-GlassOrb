@@ -5,6 +5,7 @@
 // `?tablet=start` and `?tablet=pair` the pages before it.
 
 import * as hub from './hub';
+import type { Alert, AlertSound } from './alerts';
 import { IDLE } from './idle';
 import type { AppInfo, ControlId, LinkState, Outcome, Settings, Tablets, TapResult } from './types';
 
@@ -70,6 +71,12 @@ export async function tapControl(control: ControlId, confirmed = false): Promise
   return { control, outcome: taps[control] ?? 'sent', requested: false, message: 'browser preview, nothing sent' };
 }
 
+/** Closes an alert on every panel until its cause was gone once. */
+export async function dismissAlert(id: string): Promise<void> {
+  if (inTauri) await invoke('dismiss_alert', { id });
+  if (viaHub) await hub.dismiss(id);
+}
+
 export const DEFAULT_SETTINGS: Settings = {
   source: 'demo',
   port: 2942,
@@ -84,6 +91,8 @@ export const DEFAULT_SETTINGS: Settings = {
   hyperspace: true,
   autoPage: true,
   autoPageOff: [],
+  alertSound: true,
+  alertVolume: 80,
 };
 
 const BROWSER_INFO: AppInfo = {
@@ -166,6 +175,17 @@ export async function setPanelVisible(visible: boolean): Promise<void> {
 /** Opens the settings window (SETUP page of the panel). */
 export async function openSettings(): Promise<void> {
   if (inTauri) await invoke('open_settings');
+}
+
+/** A rule as it would show and sound, for the TEST key. */
+export interface AlertTest {
+  alert: Alert | null;
+  sound: AlertSound | null;
+}
+
+/** Shows and plays a rule once (SETUP page). Nothing is sent: the panel keeps the test to itself. */
+export function testAlert(test: AlertTest): void {
+  window.dispatchEvent(new CustomEvent<AlertTest>('alert-test', { detail: test }));
 }
 
 /** Ends the app (panel, settings window and tray icon). */

@@ -2,6 +2,7 @@
 //!
 //! The passphrase is never in that file: the app keeps it in the Windows Credential Manager.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -37,7 +38,7 @@ pub enum Theme {
 
 /// What the panel's SETUP page and the settings window edit. Unknown or missing fields fall back to the defaults, so an
 /// older or newer settings file still loads.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub source: SourceKind,
@@ -63,6 +64,18 @@ pub struct Settings {
     /// The situations that do not change the page, by the id the UI gives them (`autoPage.ts`).
     /// Plain text for the same reason as `top_bar`.
     pub auto_page_off: Vec<String>,
+    /// Tones and speech of the alerts on this PC. A tablet decides for itself.
+    pub alert_sound: bool,
+    /// 10 to 100 %.
+    pub alert_volume: u8,
+    /// What differs from the rules as delivered: rule and output (`alertRules.json`). Plain text
+    /// for the same reason as `top_bar`.
+    pub alert_outputs: BTreeMap<String, String>,
+    /// The limits the player changed, by their id.
+    pub alert_limits: BTreeMap<String, f64>,
+    /// The player's own rules (`ownRules.ts`). Kept as they are written: a rule of a newer version
+    /// must not make the file unreadable, and is not lost.
+    pub own_alerts: Vec<serde_json::Value>,
 }
 
 impl Default for Settings {
@@ -82,6 +95,11 @@ impl Default for Settings {
             hyperspace: true,
             auto_page: true,
             auto_page_off: Vec::new(),
+            alert_sound: true,
+            alert_volume: 80,
+            alert_outputs: BTreeMap::new(),
+            alert_limits: BTreeMap::new(),
+            own_alerts: Vec::new(),
         }
     }
 }
@@ -148,6 +166,10 @@ mod tests {
             top_bar: vec!["serverFps".to_owned(), "valueOfANewerVersion".to_owned()],
             auto_page: false,
             auto_page_off: vec!["quantum".to_owned()],
+            alert_volume: 60,
+            alert_outputs: BTreeMap::from([("fuel".to_owned(), "voice".to_owned())]),
+            alert_limits: BTreeMap::from([("collision".to_owned(), 3.5)]),
+            own_alerts: vec![serde_json::json!({ "id": "own1", "keyOfANewerVersion": [1, 2] })],
             ..Settings::default()
         };
         settings.save(&path).unwrap();
