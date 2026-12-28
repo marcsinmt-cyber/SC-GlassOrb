@@ -12,12 +12,13 @@ A free, unofficial touch cockpit for Star Citizen. SC GlassOrb shows live data o
 
 - Six pages: Flight, Quantum, Landing, Mining, Salvage and On foot. The panel can open the page that fits what you are doing.
 - One tap on a control sends one action to the game. The app never sends an action by itself.
+- Warns you with a strip, a tone and a voice: collision, missile, shields, hull and more. You can build your own alerts. An alert only offers an action, you tap it.
 - The keyboard, mouse and stick stay with the game when you tap the panel.
-- The look follows the maker of your ship: RSI, Anvil, Drake, Origin and Grey's Market.
+- The look follows the maker of your ship: RSI, Anvil, Drake, Origin and Grey's Market. The shield overview shows the outline of your ship, for 96 ships and vehicles of nine makers.
 - Works without a touchscreen on the PC: pair a tablet with a QR code.
 - Has a demo flight, so you can try it without the game.
 
-**Limits.** It offers only the data and actions that the game releases for such tools. It replaces neither stick nor throttle, and it cannot fire weapons. A game update can change or stop functions. The connection to a tablet is not encrypted, so use it only in a network that you trust.
+**Limits.** It offers only the data and actions that the game releases for such tools. It replaces neither stick nor throttle, and it cannot fire weapons. Do not rely on the alerts alone: they can be late or miss something. A game update can change or stop functions. The connection to a tablet is not encrypted, so use it only in a network that you trust.
 
 ## Install
 
@@ -77,6 +78,7 @@ docs/licenses/     licence texts that a package does not bring along
 scripts/           version check, licence texts, release text
 design/            mockup generator for the UI concept, app logo, ship models, player figure
 CHANGELOG.md       all changes per version
+WHATS_NEW.md       the short overview per version, for players
 ```
 
 Every push that touches the app runs the workflow "App - build (win64)", which tests it and builds the installer and a portable EXE as a development build (marked "dev build", no version number). A version follows [Semantic Versioning](https://semver.org/) and is released only after the project owner has approved it: [docs/releases/RELEASING.md](docs/releases/RELEASING.md).

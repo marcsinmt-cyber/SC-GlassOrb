@@ -12,7 +12,7 @@ The app sends an action to the game only when you tap a control.
 
 ## What the app stores on your PC
 
-- Settings: %APPDATA%\org.scglassorb.app\settings.json
+- Settings, including your own alerts: %APPDATA%\org.scglassorb.app\settings.json
 - Paired tablets, with name, permission and a hash of the tablet's key: %APPDATA%\org.scglassorb.app\tablets.json
 - The telemetry passphrase: Windows Credential Manager, entry "SC GlassOrb"
 - The cache of the app's windows: %LOCALAPPDATA%\org.scglassorb.app

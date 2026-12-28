@@ -47,6 +47,8 @@ else if (release && !/^ - \d{4}-\d{2}-\d{2}$/.test(heading[1])) {
   problems.push(`CHANGELOG.md: the section must read "## [${version}] - YYYY-MM-DD" for a release`);
 }
 
+if (!new RegExp(`^## ${escaped}$`, 'm').test(read('WHATS_NEW.md'))) problems.push(`WHATS_NEW.md: no section "## ${version}"`);
+
 if (release) {
   try {
     execFileSync('git', ['ls-remote', '--exit-code', '--tags', 'origin', `refs/tags/v${version}`], { cwd: root, stdio: 'ignore' });

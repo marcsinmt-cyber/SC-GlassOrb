@@ -80,6 +80,15 @@ ENGAGE on the Quantum page reads "Waiting for calibration" until the drive is ca
 fills. The game names the destination only once the jump starts (aligning), so DESTINATION
 shows a dash while the drive calibrates.
 
+## Alerts
+
+- The panel warns with a strip between the lamps, a tone and a voice, and confirms some things by
+  sound (gear down, quantum drive ready). SETUP › ALERTS lists every rule: tap its name
+  for the limits, its output to change it (VOICE, TONE, SHOW, OFF), and the play key to hear it.
+  The list OWN has your own alerts.
+- SETUP › SOUND switches all sounds off. A tablet is silent while the panel on the PC shows.
+- An alert never sends anything. Its suggested action goes out only when you tap it.
+
 ## Known issues
 
 - The game does not report every state the panel can switch (live test 2026-12-22, bugs B-001,
