@@ -132,7 +132,7 @@ his cockpit screenshots (zone name `ORIG_m80`). The names of the X1, 85X, 100i, 
 | Origin 890 Jump | `ORIG_890Jump` | 205 m |
 
 Aegis, ARGO, Crusader and MISC ships (reference: Martin's four charts, 2026-12-28, with names and lengths). He approved the example, the
-Hammerhead, the same day; the other shapes were shown to him that evening. The finished silhouettes cover 94 to 99 % of the chart's. The
+Hammerhead, the same day, and merged all of them that evening after the joint test build ("Top", pull request 36). The finished silhouettes cover 94 to 99 % of the chart's. The
 RAFT (90 %) has many thin pipes that are drawn as blocks. The ATLS (84 %) is only about 60 pixels long on the chart, and the Raptor and the
 Pelican about 100, so their inner parts are our own simplification. The Mule on the ARGO chart is Drake's, which has its model already.
 
