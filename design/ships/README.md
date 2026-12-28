@@ -131,6 +131,14 @@ his cockpit screenshots (zone name `ORIG_m80`). The names of the X1, 85X, 100i, 
 | Origin 600i Explorer (same model for the Touring) | `ORIG_600i` | 92 m |
 | Origin 890 Jump | `ORIG_890Jump` | 205 m |
 
+Aegis and ARGO ships (reference: Martin's two charts, 2026-12-28, with names and lengths). The example is the Hammerhead (150 parts, its silhouette covers
+99 % of the chart's); his review is open. The other ships on the charts follow after it: Vanguard, Sabre, Gladius, Eclipse, Avenger, Tiburon, Retaliator,
+Redeemer, Idris and Reclaimer from Aegis; RAFT, MOTH, MOLE, SRV, MPUV and ATLS from ARGO. The Mule on the ARGO chart is Drake's, which has its model already.
+
+| Ship | Telemetry name | Length |
+|---|---|---|
+| Aegis Hammerhead | `AEGS_Hammerhead` | 115 m on the chart (120 m in the ship matrix) |
+
 The app matches a model by the class name; a model also covers class names that contain all words of its id
 (`RSI_Aurora_CL` covers `RSI_Aurora_Mk1_CL`). At the same number of words the id whose words come first wins
 (`ANVL_Valkyrie_Liberator` is a Valkyrie). SETUP › CONNECTION › SHIP DATA shows the class name of the current ship.
@@ -145,5 +153,5 @@ The app matches a model by the class name; a model also covers class names that 
    `SHIP_SHADED_TOP=0` skips the shaded top view, `SHIP_SAVE_BLEND=1` also saves `<id>.blend`.
 3. `python export.py <out_dir>` (needs Pillow) writes the three masks per ship that the app uses to
    `ui/src/lib/ships/` (`<id>.fill.png`, `<id>.lines.png`, `<id>.outline.png`, 320 x 320, greyscale).
-   For the RSI, Anvil and Origin ships and the symmetric Drake ships it drops edge lines that appear on one side only.
+   For the RSI, Anvil, Origin and Aegis ships and the symmetric Drake ships it drops edge lines that appear on one side only.
    `ui/src/lib/ShieldDiagram.svelte` colours them with the theme: fill `--raised`, lines `--line`, outline `--dim`.
