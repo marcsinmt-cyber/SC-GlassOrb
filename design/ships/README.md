@@ -21,7 +21,7 @@ Greybox quality on purpose: each model is a coarse blockout that shows the ship'
 | Ship | Telemetry name | Length | Name |
 |---|---|---|---|
 | RSI Polaris | `RSI_Polaris` | 155 m | to check in game |
-| RSI Galaxy | `RSI_Galaxy` | 120 m | to check in game |
+| RSI Galaxy | `RSI_Galaxy` | 120 m | confirmed (recordings 2026-12-22) |
 | RSI Perseus | `RSI_Perseus` | 100 m | to check in game |
 | RSI Constellation Mk V Centaurus | `RSI_Constellation_Mk5_Centaurus` | 82.5 m | confirmed (recording 2026-12-20) |
 | RSI Hermes | `RSI_Hermes` | 65 m | to check in game |
@@ -36,11 +36,15 @@ Greybox quality on purpose: each model is a coarse blockout that shows the ship'
 | RSI Ursa Rover (ground vehicle) | `RSI_Ursa_Rover` | 7.6 m | to check in game |
 | RSI Skylark | `RSI_Skylark` | 7 m | to check in game |
 
-Martin approved all 15 shapes on 2026-12-21 (Mantis and Salvation after one rework).
+Martin approved the first, simple shapes on 2026-12-21. All 15 were rebuilt since then in the standard of the later ships, with
+widths measured along the hull on the RSI chart: the Polaris on 2026-12-25 (120 parts instead of 20, approved the same day), the
+others on 2026-12-27 because Martin found that they no longer matched the standard, the big ones above all. He approved the example, the Galaxy
+(136 parts instead of 18), the same day; his review of the other 13 is open. The silhouettes now cover the chart's by 94 to 98 %
+(big ships and fighters, before: 69 to 87 %) and by about 90 % (Salvation, Ursa Rover, Skylark). The Skylark, the Ursa Rover and the Salvation are only
+27, 31 and 59 pixels long on the chart, so their inner parts are our own simplification. Apollo and Hermes share one hull.
 
-The Polaris was rebuilt on 2026-12-25 because Martin wanted more effort in it: 120 parts instead of 20, with its widths measured
-along the hull on the RSI chart like the later ships. He approved the new shape the same day. On the 1920 x 720 touchscreen the ship is only about 140 pixels long,
-less than one pixel per metre, so neighbouring parts share their edges: two lines less than about 2.5 m apart would run together there.
+The big ships are drawn very small for their size: on the 1920 x 720 touchscreen a ship is only about 140 pixels long, for the Polaris less than one
+pixel per metre. Neighbouring parts therefore share their edges: two lines less than two pixels apart would run together.
 
 Anvil ships (reference: Martin's Anvil chart, 2026-12-23). Martin approved the example, the F7C Hornet Mk II, and
 all other shapes on 2026-12-24 (F8C Lightning after one rework).
@@ -141,5 +145,5 @@ The app matches a model by the class name; a model also covers class names that 
    `SHIP_SHADED_TOP=0` skips the shaded top view, `SHIP_SAVE_BLEND=1` also saves `<id>.blend`.
 3. `python export.py <out_dir>` (needs Pillow) writes the three masks per ship that the app uses to
    `ui/src/lib/ships/` (`<id>.fill.png`, `<id>.lines.png`, `<id>.outline.png`, 320 x 320, greyscale).
-   For the Anvil and Origin ships, the Polaris and the symmetric Drake ships it drops edge lines that appear on one side only.
+   For the RSI, Anvil and Origin ships and the symmetric Drake ships it drops edge lines that appear on one side only.
    `ui/src/lib/ShieldDiagram.svelte` colours them with the theme: fill `--raised`, lines `--line`, outline `--dim`.

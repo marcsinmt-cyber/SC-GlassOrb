@@ -39,8 +39,8 @@ function words(name: string): string[] {
  * The model id for a class name, or null. An exact match wins. Otherwise a model matches when every
  * word of its id appears in the class name, so `RSI_Aurora_CL` also covers `RSI_Aurora_Mk1_CL`;
  * of several matches the one with the most words wins, and at the same number of words the one whose
- * words come first (`ANVL_Valkyrie_Liberator` is a Valkyrie, not a Liberator). Only the Centaurus name
- * is confirmed from a recording so far; the other ids follow the same pattern.
+ * words come first (`ANVL_Valkyrie_Liberator` is a Valkyrie, not a Liberator). Which names are
+ * confirmed in the game is listed in design/ships/README.md; the other ids follow the same pattern.
  */
 export function matchModel(className: string | null | undefined, ids: string[]): string | null {
   if (!className) return null;

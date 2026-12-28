@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- **Ship models in the shield overview:** 14 RSI ships are rebuilt with far more detail and truer outlines, in the standard of the Polaris and the later ships: Galaxy, Perseus, Constellation Mk V Centaurus, Hermes, Apollo Medivac, Constellation Andromeda, Zeus Mk II CL, Meteor, Mantis, Scorpius, Aurora Mk I CL, Salvation, Ursa Rover and Skylark.
+
 ## [0.1.0] - 2026-12-27
 
 The first version: live telemetry from the game on a touch panel, and cockpit controls that send their action with one tap. For Windows (win64), built against the Star Citizen SDK `sc-5.0.4` (game version 5.0).

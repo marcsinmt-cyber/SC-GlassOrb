@@ -21,9 +21,8 @@ from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 SIZE = 320       # pixels of each exported mask
 ERODE = 7        # outline width on the 512 px render (MinFilter size)
-# Drake builds lopsided ships too, so the symmetric ones are named (all Anvil and Origin ships are symmetric; of the RSI ships
-# only the Polaris has enough parts to need the clean-up).
-SYMMETRIC = {'RSI_Polaris', 'DRAK_Cutlass', 'DRAK_Herald', 'DRAK_Pitbull', 'DRAK_Golem', 'DRAK_Buccaneer', 'DRAK_Marauder', 'DRAK_Vulture',
+# Drake and Grey's Market build lopsided ships too, so their symmetric ones are named (all RSI, Anvil and Origin ships are symmetric).
+SYMMETRIC = {'DRAK_Cutlass', 'DRAK_Herald', 'DRAK_Pitbull', 'DRAK_Golem', 'DRAK_Buccaneer', 'DRAK_Marauder', 'DRAK_Vulture',
              'DRAK_Cutter', 'DRAK_Mule', 'DRAK_Dragonfly', 'GLSN_Shiv'}
 SRC = sys.argv[1]
 OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), '..', '..', 'ui', 'src', 'lib', 'ships')
@@ -42,7 +41,7 @@ for sid in sorted(f[:-len('-fill.png')] for f in os.listdir(SRC) if f.endswith('
     lines = Image.open(os.path.join(SRC, f'{sid}-lines.png')).getchannel('A')
     outline = ImageChops.subtract(fill, fill.filter(ImageFilter.MinFilter(ERODE)))
     inner = ImageChops.multiply(lines, fill)
-    if sid.startswith(('ANVL_', 'ORIG_')) or sid in SYMMETRIC:
+    if sid.startswith(('RSI_', 'ANVL_', 'ORIG_')) or sid in SYMMETRIC:
         # These ships are symmetric; a folded top face can be split differently left and right, which leaves
         # stray lines on one side. Keep only lines that have a counterpart in the mirror image.
         inner = ImageChops.darker(inner, ImageOps.mirror(inner).filter(ImageFilter.MaxFilter(5)))
