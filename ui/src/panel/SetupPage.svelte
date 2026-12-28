@@ -3,7 +3,7 @@
   // never takes the focus from the game. The settings window stays for typing (passphrase) and
   // for the time the panel is hidden; both edit the same settings. Every change applies at once.
   import { onDestroy, onMount } from 'svelte';
-  import { nextOutput, RULES, type AlertLevel, type AlertOutput } from '../lib/alerts';
+  import { nextOutput, RULES, type AlertLevel, type AlertOutput, type AlertRule } from '../lib/alerts';
   import { SITUATIONS } from '../lib/autoPage';
   import {
     DEFAULT_SETTINGS, applySettings, clearPassphrase, getInfo, openSettings, pastePassphrase, pickRecording,
@@ -14,6 +14,7 @@
   import { Hold } from '../lib/hold.svelte';
   import Icon from '../lib/Icon.svelte';
   import Mark from '../lib/Mark.svelte';
+  import { alertOf, conditionText, MAX_RULES, newCondition, newRule, ruleName, speech, TEMPLATES, fieldOf, type OwnRule } from '../lib/ownRules';
   import Section from '../lib/Section.svelte';
   import { modelFor } from '../lib/shipModels';
   import { toggled, TOP_ITEMS, topValue } from '../lib/topBar';
@@ -21,6 +22,7 @@
   import { shipTheme, themeLabel, THEMES } from '../lib/theme';
   import type { AppInfo, LinkState, Settings, ThemeName } from '../lib/types';
   import { HOLD_TO_CONFIRM_MS, PAGES, type PageId } from './deck';
+  import RuleEditor, { type FixedDraft } from './RuleEditor.svelte';
   import TabletsPanel from './TabletsPanel.svelte';
 
   let {
@@ -55,17 +57,62 @@
   );
   let autoKeys = $derived(SITUATIONS.map((item) => ({ item, on: !settings.autoPageOff.includes(item.id) })));
   let autoCount = $derived(autoKeys.filter(({ on }) => on).length);
-  // Alerts: one list per level, six rules each, so nothing scrolls.
-  const LEVELS: { id: AlertLevel; label: string }[] = [
+  // Alerts: one list per level, six rules each, so nothing scrolls, and one for the player's own.
+  const LISTS: { id: AlertLevel | 'own'; label: string }[] = [
     { id: 'critical', label: 'CRITICAL' },
     { id: 'caution', label: 'CAUTION' },
     { id: 'feedback', label: 'FEEDBACK' },
+    { id: 'own', label: 'OWN' },
   ];
-  let level = $state<AlertLevel>('critical');
+  let list = $state<AlertLevel | 'own'>('critical');
+  let own = $derived(settings.ownAlerts ?? []);
   let rules = $derived(RULES.map((rule) => ({ rule, output: settings.alertOutputs?.[rule.id] ?? rule.output })));
-  let ruleCount = $derived(rules.filter(({ output }) => output !== 'off').length);
+  let ruleCount = $derived([...rules, ...own].filter(({ output }) => output !== 'off').length);
+  /** The templates cover the list of the player's rules. */
+  let templates = $state(false);
+  /** The rule in the editor, which takes the whole page. */
+  let editing = $state.raw<{ own: OwnRule; isNew: boolean } | { fixed: FixedDraft } | null>(null);
+  const setOwn = (rule: OwnRule) =>
+    change({ ownAlerts: own.some(({ id }) => id === rule.id) ? own.map((other) => (other.id === rule.id ? rule : other)) : [...own, rule] });
+  const limitsOf = (rule: AlertRule) =>
+    Object.fromEntries((rule.limits ?? []).flatMap(({ id }) => (settings.alertLimits?.[id] === undefined ? [] : [[id, settings.alertLimits[id]]])));
+
+  function saveOwn(rule: OwnRule) {
+    editing = null;
+    templates = false;
+    void setOwn(rule);
+  }
+  function saveFixed({ rule, output, limits }: FixedDraft) {
+    editing = null;
+    // Only what differs is stored, so a better default of a later version reaches the player.
+    const others = { ...settings.alertLimits };
+    for (const { id, start } of rule.limits ?? []) {
+      delete others[id];
+      if (limits[id] !== undefined && limits[id] !== start) others[id] = limits[id];
+    }
+    void change({ alertOutputs: { ...settings.alertOutputs, [rule.id]: output }, alertLimits: others });
+  }
+  /** The TEST keys: shows and plays a rule once. Nothing is sent. */
+  function test(draft: { own: OwnRule } | { fixed: FixedDraft }) {
+    const { level, output } = 'own' in draft ? draft.own : { level: draft.fixed.rule.level, output: draft.fixed.output };
+    const heard = output === 'voice' || output === 'tone';
+    const urgent = level === 'critical';
+    if ('own' in draft) {
+      const clip = output === 'voice' ? speech(draft.own)?.clip : undefined;
+      testAlert({
+        alert: alertOf(draft.own, link.panel),
+        sound: heard ? { tone: draft.own.tone, clips: clip === undefined ? [] : urgent ? [clip, clip] : [clip], urgent } : null,
+      });
+    } else {
+      const { rule } = draft.fixed;
+      testAlert({
+        alert: level === 'feedback' ? null : { id: rule.id, level, title: rule.name, detail: rule.what, action: null },
+        sound: heard ? { tone: urgent ? rule.id : level, clips: output === 'voice' ? rule.says[0] : [], urgent } : null,
+      });
+    }
+  }
   let sound = $derived(settings.alertSound ?? true);
-  let volume = $derived(settings.alertVolume ?? 70);
+  let volume = $derived(settings.alertVolume ?? 80);
   const setOutput = (id: string, output: AlertOutput) => change({ alertOutputs: { ...settings.alertOutputs, [id]: output } });
   const setVolume = (percent: number) => change({ alertVolume: Math.max(10, Math.min(100, percent)) });
   let topCount = $derived(topKeys.filter(({ on }) => on).length);
@@ -171,6 +218,30 @@
   </button>
 {/snippet}
 
+{#snippet row(name: string, what: string, level: AlertLevel, output: AlertOutput, edit: () => void, set: (next: AlertOutput) => void, play: () => void)}
+  <div class="rule">
+    <button type="button" class="key cut wide" onclick={edit} aria-label="{name}: edit">
+      <span class="word name">{name}</span><span class="sub what">{what}</span><span class="onoff" aria-hidden="true">›</span>
+    </button>
+    <button type="button" class="key cut wide" onclick={() => set(nextOutput(level, output))} aria-label="{name}: {output}, change">
+      <span class={['onoff', { on: output !== 'off' }]}>{output.toUpperCase()}</span>
+      <span class={['led', { on: output !== 'off' }]} aria-hidden="true"></span>
+    </button>
+    <button type="button" class="key cut mid play" disabled={output === 'off'} onclick={play} aria-label="Test {name}"><Icon name="play" size={26} /></button>
+  </div>
+{/snippet}
+
+{#if editing}
+  <RuleEditor
+    {...editing}
+    panel={link.panel}
+    onsaveown={saveOwn}
+    onsavefixed={saveFixed}
+    ondelete={(id) => { editing = null; void change({ ownAlerts: own.filter((rule) => rule.id !== id) }); }}
+    ontest={test}
+    onclose={() => (editing = null)}
+  />
+{:else}
 <div class="setup">
   {#if picking === 'theme'}
   <div class="picker">
@@ -220,23 +291,38 @@
   </div>
   {:else if picking === 'alerts'}
   <div class="picker">
-    <Section title="ALERTS">
-      {#snippet right()}<Chip text={sound ? `${ruleCount} OF ${RULES.length} ON` : 'SOUND OFF'} tone={sound ? undefined : 'warn'} />{/snippet}
-      <div class="values rules">
-        {#each rules.filter(({ rule }) => rule.level === level) as { rule, output } (rule.id)}
-          <div class="rule">
-            <button type="button" class="key cut wide" onclick={() => setOutput(rule.id, nextOutput(rule, output))} aria-label="{rule.name}: {output}, change">
-              <span class="word name">{rule.name}</span>
-              <span class="sub what">{rule.what}</span>
-              <span class={['onoff', { on: output !== 'off' }]}>{output.toUpperCase()}</span>
-              <span class={['led', { on: output !== 'off' }]} aria-hidden="true"></span>
+    <Section title={list === 'own' && templates ? 'START FROM A TEMPLATE' : 'ALERTS'}>
+      {#snippet right()}<Chip text={sound ? `${ruleCount} OF ${RULES.length + own.length} ON` : 'SOUND OFF'} tone={sound ? undefined : 'warn'} />{/snippet}
+      {#if list === 'own' && (templates || own.length === 0)}
+        <div class="values rules">
+          {#each TEMPLATES as template (template.part.name)}
+            <button type="button" class="key cut wide" onclick={() => (editing = { own: newRule(template.when, own, template.part), isNew: true })}>
+              <span class="word name">{template.part.name}</span><span class="sub what">{template.what}</span><span class="onoff on">+</span>
             </button>
-            <button type="button" class="key cut mid play" disabled={output === 'off' || output === 'show'} onclick={() => testAlert(rule.id, output)} aria-label="Play {rule.name}"><Icon name="play" size={26} /></button>
-          </div>
-        {/each}
-      </div>
+          {/each}
+        </div>
+      {:else}
+        <div class="values rules scroll">
+          {#if list === 'own'}
+            {#each own as rule (rule.id)}
+              {@render row(ruleName(rule), rule.when.map(conditionText).join(' · '), rule.level, rule.output, () => (editing = { own: rule, isNew: false }),
+                (output) => setOwn({ ...rule, output }), () => test({ own: rule }))}
+            {/each}
+          {:else}
+            {#each rules.filter(({ rule }) => rule.level === list) as { rule, output } (rule.id)}
+              {@render row(rule.name, rule.what, rule.level, output, () => (editing = { fixed: { rule, output, limits: limitsOf(rule) } }), (next) => setOutput(rule.id, next), () => test({ fixed: { rule, output, limits: {} } }))}
+            {/each}
+          {/if}
+        </div>
+      {/if}
+      {#if list === 'own'}
+        <div class="cols two">
+          <button type="button" class="key cut mid" disabled={own.length >= MAX_RULES} onclick={() => (editing = { own: newRule([newCondition(fieldOf('hydrogen')!)], own), isNew: true })}><span class="word">+ NEW RULE</span></button>
+          <button type="button" class={['key cut mid', { active: templates && own.length > 0 }]} disabled={own.length === 0 || own.length >= MAX_RULES} onclick={() => (templates = !templates)}><span class="word">TEMPLATES</span></button>
+        </div>
+      {/if}
       <div class="rulefoot">
-        {#each LEVELS as item (item.id)}{@render choice(item.label, level === item.id, () => (level = item.id))}{/each}
+        {#each LISTS as item (item.id)}{@render choice(item.label, list === item.id, () => { list = item.id; templates = false; })}{/each}
         <div class="volume">
           <button type="button" class="key cut mid" onclick={() => setVolume(volume - 10)} aria-label="Quieter"><span class="word">–</span></button>
           <span class="now num">{volume}<span class="sub">&nbsp;%</span></span>
@@ -417,7 +503,7 @@
       <span class="label">ALERTS</span>
       <div class="cols two">
         <button type="button" class={['key cut', { open: picking === 'alerts' }]} aria-expanded={picking === 'alerts'} onclick={() => (picking = picking === 'alerts' ? null : 'alerts')}>
-          <span class="word">ALERTS</span><span class="sub">{ruleCount} OF {RULES.length} ON</span>
+          <span class="word">ALERTS</span><span class="sub">{ruleCount} OF {RULES.length + own.length} ON</span>
         </button>
         <button type="button" class="key cut led-right" role="switch" aria-checked={sound} aria-label="Sound of the alerts" onclick={() => change({ alertSound: !sound })}>
           <span class="word">SOUND</span><span class="sub">{sound ? `ON · ${volume} %` : 'OFF'}</span>
@@ -460,6 +546,7 @@
     </Section>
   </div>
 </div>
+{/if}
 
 <style>
   .setup {
@@ -520,8 +607,13 @@
   }
   .rule {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 72px;
+    grid-template-columns: minmax(0, 1fr) 124px 72px;
     gap: 8px;
+  }
+  .scroll {
+    overflow-y: auto;
+    touch-action: pan-y;
+    scrollbar-width: none;
   }
   .rules .key {
     height: 62px;
@@ -530,15 +622,23 @@
     flex: 0 0 225px;
   }
   .rules .onoff {
-    width: 76px;
+    width: auto;
   }
   .play {
     padding: 0;
   }
   .rulefoot {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) 220px 120px;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 208px 104px;
     gap: 8px;
+  }
+  .rulefoot > .key {
+    padding: 0 8px;
+    align-items: center;
+  }
+  .rulefoot > .key .word {
+    font-size: 18px;
+    letter-spacing: 0.03em;
   }
   .volume {
     display: grid;

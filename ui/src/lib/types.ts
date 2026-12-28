@@ -1,6 +1,7 @@
 // The state the Rust core sends (crates/hub-core: link.rs and panel.rs). Keep in step with it.
 
 import type { Alert, AlertOutput } from './alerts';
+import type { OwnRule } from './ownRules';
 
 /** `lost`: only on a tablet, the PC does not answer. */
 export type ConnState = 'idle' | 'connecting' | 'live' | 'stale' | 'offline' | 'rejected' | 'lost';
@@ -223,6 +224,10 @@ export interface Settings {
   alertVolume?: number;
   /** How a rule makes itself known, where the player changed it. */
   alertOutputs?: Record<string, AlertOutput>;
+  /** The limits of the built-in rules, where the player changed them. */
+  alertLimits?: Record<string, number>;
+  /** The rules the player made. */
+  ownAlerts?: OwnRule[];
 }
 
 export type TopValue = 'serverFps' | 'fps' | 'ping' | 'vram' | 'shard';

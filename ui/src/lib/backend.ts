@@ -5,7 +5,7 @@
 // `?tablet=start` and `?tablet=pair` the pages before it.
 
 import * as hub from './hub';
-import type { AlertOutput } from './alerts';
+import type { Alert, AlertSound } from './alerts';
 import { IDLE } from './idle';
 import type { AppInfo, ControlId, LinkState, Outcome, Settings, Tablets, TapResult } from './types';
 
@@ -169,9 +169,15 @@ export async function openSettings(): Promise<void> {
   if (inTauri) await invoke('open_settings');
 }
 
-/** Plays the sound of a rule once (SETUP page). */
-export async function testAlert(rule: string, output: AlertOutput): Promise<void> {
-  window.dispatchEvent(new CustomEvent('test-alert', { detail: { rule, output } }));
+/** A rule as it would show and sound, for the TEST key. */
+export interface AlertTest {
+  alert: Alert | null;
+  sound: AlertSound | null;
+}
+
+/** Shows and plays a rule once (SETUP page). Nothing is sent: the panel keeps the test to itself. */
+export function testAlert(test: AlertTest): void {
+  window.dispatchEvent(new CustomEvent<AlertTest>('alert-test', { detail: test }));
 }
 
 /** Ends the app (panel, settings window and tray icon). */

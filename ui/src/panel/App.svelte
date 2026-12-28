@@ -11,9 +11,9 @@
   import Bar from '../lib/Bar.svelte';
   import ShieldDiagram from '../lib/ShieldDiagram.svelte';
   import Stat from '../lib/Stat.svelte';
-  import { shownAlert } from '../lib/alerts';
+  import { shownAlert, type Alert } from '../lib/alerts';
   import { asked, chosen, followed, SETTLE_MS, Touch, wantedPage, type PageState } from '../lib/autoPage';
-  import { applySettings, getInfo, tapControl, watchSettings, watchState } from '../lib/backend';
+  import { applySettings, getInfo, tapControl, watchSettings, watchState, type AlertTest } from '../lib/backend';
   import { DASH, fuelTone, percent, versionLabel } from '../lib/format';
   import { IDLE } from '../lib/idle';
   import type { Me } from '../lib/hub';
@@ -175,6 +175,8 @@
     { key: 'shields', label: 'SHIELDS', icon: 'shields' },
     { key: 'weapons', label: 'WEAPONS', icon: 'weapons' },
   ];
+  /** How long the TEST key shows an alert. */
+  const TEST_MS = 6000;
   const FACES = ['FRONT', 'REAR', 'LEFT', 'RIGHT'];
 
   let onFoot = $derived(page === 'onfoot' && !setup);
@@ -188,7 +190,20 @@
       if ([...dismissed].some((id) => !now.has(id))) dismissed = new Set([...dismissed].filter((id) => now.has(id)));
     });
   });
-  let shown = $derived(shownAlert(alerts, dismissed));
+  // TEST on the SETUP page: the alert shows for a moment, and its action is not sent.
+  let tested = $state.raw<Alert | null>(null);
+  let shown = $derived(tested ? { alert: tested, more: 0 } : shownAlert(alerts, dismissed));
+  let shownDeck = $derived<Deck>(tested ? { ...deck, tap: () => (tested = null) } : deck);
+  let testing: ReturnType<typeof setTimeout>;
+  function showTest(event: Event) {
+    clearTimeout(testing);
+    tested = (event as CustomEvent<AlertTest>).detail.alert;
+    testing = setTimeout(() => (tested = null), TEST_MS);
+  }
+  const dismiss = (id: string) => {
+    if (tested) tested = null;
+    else dismissed = new Set([...dismissed, id]);
+  };
   let shipTop = $derived(
     panel.ship
       ? [panel.ship.manufacturer.toUpperCase(), panel.crew.role].filter(Boolean).join(' · ')
@@ -215,6 +230,10 @@
     }),
   );
 
+  onMount(() => {
+    window.addEventListener('alert-test', showTest);
+    return () => window.removeEventListener('alert-test', showTest);
+  });
   onMount(() => {
     let stop = () => {};
     let stopSettings = () => {};
@@ -334,7 +353,7 @@
   {#if !onFoot || shown}
     <footer aria-label="Annunciators" class={{ stale, split: shown }}>
       {#each panel.lamps as lamp, i (lamp.code)}
-        {#if i === 5 && shown}<AlertStrip {...shown} {deck} ondismiss={() => (dismissed = new Set([...dismissed, shown!.alert.id]))} />{/if}
+        {#if i === 5 && shown}<AlertStrip {...shown} deck={shownDeck} test={tested !== null} ondismiss={() => dismiss(shown!.alert.id)} />{/if}
         {#if !onFoot}<Lamp {lamp} />{/if}
       {/each}
     </footer>

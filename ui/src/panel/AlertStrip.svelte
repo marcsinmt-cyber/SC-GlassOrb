@@ -7,7 +7,13 @@
   import Icon from '../lib/Icon.svelte';
   import { HOLD_TO_CONFIRM_MS, type Deck } from './deck';
 
-  let { alert, more, deck, ondismiss }: { alert: Alert; more: number; deck: Deck; ondismiss: () => void } = $props();
+  let {
+    alert,
+    more,
+    deck,
+    test = false,
+    ondismiss,
+  }: { alert: Alert; more: number; deck: Deck; /** Shown by the TEST key: the action sends nothing. */ test?: boolean; ondismiss: () => void } = $props();
 
   let action = $derived(alert.action);
   let feedback = $derived(action ? deck.feedback[action.control] : undefined);
@@ -21,7 +27,7 @@
     <path d="M12 3.5l9.5 17h-19zM12 10v5M12 17.6v.2" />
   </svg>
   <div class="what">
-    <span class="title">{alert.title}{#if more > 0}<span class="more num">+{more}</span>{/if}</span>
+    <span class="title">{alert.title}{#if more > 0}<span class="more num">+{more}</span>{/if}{#if test}<span class="more">TEST</span>{/if}</span>
     <span class="detail num">{alert.detail}</span>
   </div>
   </div>
@@ -29,7 +35,7 @@
     <button
       type="button"
       class={['act cut', { hold: action.hold, sent: feedback?.word === null }]}
-      disabled={!deck.tappable.has(action.control)}
+      disabled={!test && !deck.tappable.has(action.control)}
       title={feedback?.message}
       onclick={action.hold ? undefined : () => deck.tap(action.control)}
       onpointerdown={action.hold ? hold.start : undefined}
