@@ -190,6 +190,7 @@ async fn without_a_key_there_is_no_data_and_no_action() {
         assert!(setup.ask("GET", "/api/me", cookie, "").await.starts_with("HTTP/1.1 401"), "{cookie}");
         assert!(setup.ask("GET", "/api/stream", cookie, "").await.starts_with("HTTP/1.1 401"), "{cookie}");
         assert!(setup.ask("POST", "/api/tap", cookie, r#"{"control":"gear"}"#).await.starts_with("HTTP/1.1 401"), "{cookie}");
+        assert!(setup.ask("POST", "/api/dismiss", cookie, r#"{"id":"hull"}"#).await.starts_with("HTTP/1.1 401"), "{cookie}");
     }
     assert!(setup.ask("POST", "/api/pair", "", r#"{"code":"000000"}"#).await.contains("expired"), "no pairing is open");
     assert!(setup.sent().await.is_empty());
@@ -233,6 +234,8 @@ async fn a_tablet_for_display_only_cannot_tap() {
     assert!(text.contains(r#""controls":false"#), "{text}");
     let answer = setup.ask("POST", "/api/tap", &cookie, r#"{"control":"gear"}"#).await;
     assert!(answer.contains(r#""outcome":"off""#), "{answer}");
+    let answer = setup.ask("POST", "/api/dismiss", &cookie, r#"{"id":"hull"}"#).await;
+    assert!(answer.starts_with("HTTP/1.1 204"), "closing an alert is no action: {answer}");
     assert!(setup.sent().await.is_empty());
     setup.end().await;
 }

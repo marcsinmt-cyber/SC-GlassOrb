@@ -1,6 +1,6 @@
 {
   "urgent": {
-    "pullUp": "Pull up!",
+    "collision": "Collision warning!",
     "missile": "Missile!",
     "countermeasures": "Countermeasures!",
     "shieldsDown": "Shields down!",

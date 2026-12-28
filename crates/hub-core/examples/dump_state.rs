@@ -48,6 +48,9 @@ fn main() {
                 actions: actions::preview(&PanelState::from_frame(&frames[index])),
                 panel: PanelState::from_frame(&frames[index]).with_jump(&jump),
                 situations: situation.current(),
+                alerts: Vec::new(),
+                sound: None,
+                hit: None,
             }
         })
         .collect();

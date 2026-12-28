@@ -85,6 +85,13 @@ fn nav(frame: &TelemetryStreamResponse) -> bool {
         .is_some_and(|m| m.mode() == VehicleMasterMode::Navigation)
 }
 
+/// The vehicle the player sits in can fly.
+pub(crate) fn flies(frame: &TelemetryStreamResponse) -> bool {
+    frame.vehicle.as_ref().and_then(|v| v.state.as_ref()).is_some_and(|vehicle| {
+        !matches!(vehicle.r#type(), VehicleType::Ground | VehicleType::Gravlev | VehicleType::Boat)
+    })
+}
+
 /// The landing gear is down or on its way down. A ship without gear data counts when it stands on
 /// a surface. Vehicles that never fly do not land.
 fn landing(vehicle: &VehicleState) -> bool {

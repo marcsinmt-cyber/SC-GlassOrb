@@ -9,7 +9,7 @@
 //!   reported on the tile and never repeated.
 //! - Nothing is sent while "send actions to the game" is off, without a connection, for an action
 //!   the game does not list, or for a control the game reports no state for.
-//! - An action that cannot be taken back (jettisoning the cargo) is only sent after the player
+//! - An action that cannot be taken back (jettisoning the cargo, ejecting) is only sent after the player
 //!   held its tile for the confirm time ([`PlayerInput::ConfirmedHold`]); a plain tap sends
 //!   nothing.
 //!
@@ -130,6 +130,11 @@ pub enum ControlId {
     EmoteWait,
     EmoteWave,
     EmoteWhistle,
+    // Only suggested by an alert: they set a state, so a tap that comes late switches nothing wrong.
+    GearDown,
+    GearUp,
+    ShieldsOn,
+    Eject,
 }
 
 /// Where the player must be for a control's action to be sent.
@@ -147,8 +152,8 @@ enum Seat {
 
 impl ControlId {
     /// Every control: the Flight page, then what the Quantum, Landing, Mining, Salvage and On foot
-    /// pages add.
-    pub const ALL: [ControlId; 88] = [
+    /// pages add, and what only an alert suggests.
+    pub const ALL: [ControlId; 92] = [
         ControlId::Gear,
         ControlId::Vtol,
         ControlId::Lights,
@@ -237,6 +242,10 @@ impl ControlId {
         ControlId::EmoteWait,
         ControlId::EmoteWave,
         ControlId::EmoteWhistle,
+        ControlId::GearDown,
+        ControlId::GearUp,
+        ControlId::ShieldsOn,
+        ControlId::Eject,
     ];
 
     /// The game action a tap sends, with its category in the game's action list.
@@ -341,13 +350,17 @@ impl ControlId {
             ControlId::EmoteWait => ("emote_wait", "player_emotes"),
             ControlId::EmoteWave => ("emote_wave", "player_emotes"),
             ControlId::EmoteWhistle => ("emote_whistle", "player_emotes"),
+            ControlId::GearDown => ("v_deploy_landing_system", "spaceship_movement"),
+            ControlId::GearUp => ("v_retract_landing_system", "spaceship_movement"),
+            ControlId::ShieldsOn => ("v_power_set_shields_on", "spaceship_power"),
+            ControlId::Eject => ("v_eject", "seat_general"),
         }
     }
 
     /// The action cannot be taken back, so it is sent only after the player held the tile for the
     /// confirm time (the official StarDeck plugin does the same for jettisoning cargo).
     pub fn needs_confirm(self) -> bool {
-        matches!(self, ControlId::Jettison)
+        matches!(self, ControlId::Jettison | ControlId::Eject)
     }
 
     fn seat(self) -> Seat {
@@ -414,7 +427,7 @@ impl ControlId {
     fn has_state(self, panel: &PanelState) -> bool {
         let c = &panel.controls;
         match self {
-            ControlId::Gear => c.gear.is_some(),
+            ControlId::Gear | ControlId::GearDown | ControlId::GearUp => c.gear.is_some(),
             ControlId::Vtol => c.vtol.is_some(),
             ControlId::Lights => c.lights.is_some(),
             ControlId::Coupled => c.coupled.is_some(),
@@ -425,7 +438,7 @@ impl ControlId {
             ControlId::ProxOn | ControlId::ProxOff => c.prox_assist.is_some(),
             ControlId::Power => c.power.is_some(),
             ControlId::Engines => c.engines.is_some(),
-            ControlId::Shields => c.shields.is_some(),
+            ControlId::Shields | ControlId::ShieldsOn => c.shields.is_some(),
             ControlId::Weapons => c.weapons.is_some(),
             ControlId::Gimbals => c.gimbals.is_some(),
             ControlId::Pip => c.pip.is_some(),
