@@ -45,7 +45,7 @@ A condition must hold for the given time before its alert starts. "Again" is the
 
 | Rule | Starts when | Speech | Suggested action |
 |---|---|---|---|
-| COLLISION ALERT, over ground | In flight, not in a quantum jump: the braking needed to stop above the ground is over 8 m/s², or the ground is less than 2.5 s away at more than 10 m/s down; 0.3 s | "Collision alert! Collision alert!" | – |
+| COLLISION ALERT, over ground | In flight, faster than 25 m/s, not in a quantum jump: the braking needed to stop above the ground is over 8 m/s², or the ground is less than 2.5 s away at more than 10 m/s down; 0.3 s. With the gear down only the braking counts, from 16 m/s² | "Collision alert! Collision alert!" | – |
 | COLLISION ALERT, in space | No radar altitude, faster than 50 m/s, gear not down, and the PROX lamp turned red within the last 8 s while the RADR lamp is not red | the same | PROX ASSIST ON |
 | MISSILE | MISL lamp is MAJOR; 0.1 s | "Missile! Missile! Countermeasures!" | – (not in the API) |
 | SHIELDS | Hits while the shields are switched off; 0.2 s. Down, or below 25 %, in SCM, once they had been full. Shields that load again after they were down are no alert | "Shields down! Shields down!" / "Shield low! Shield low!" | NAV mode: SCM MODE. Switched off: SHIELDS ON. Else none |
@@ -57,7 +57,7 @@ A condition must hold for the given time before its alert starts. "Again" is the
 
 | Rule | Starts when | Suggested action |
 |---|---|---|
-| COLLISION WARNING, over ground | Early stage of COLLISION ALERT: braking over 4 m/s², or the ground less than 6 s away at more than 15 m/s down, gear not down; again after 10 s | – |
+| COLLISION WARNING, over ground | Early stage of COLLISION ALERT: faster than 25 m/s, braking over 4 m/s², or the ground less than 6 s away at more than 15 m/s down, gear not down; again after 10 s | – |
 | COLLISION WARNING, in space | Early stage of COLLISION ALERT: PROX lamp MINOR over 50 m/s, gear not down, RADR lamp not red, 60 s after the last hit; 0.2 s; again after 10 s | PROX ASSIST ON |
 | PROXIMITY, near a planet only | PROX lamp MAJOR over 50 m/s, gear not down, 60 s after the last hit; 0.5 s; again after 30 s | PROX ASSIST ON |
 | UNDER FIRE | HIT lamp MAJOR with shields on, once per fight (again after 60 s without a hit); hull damage. OFF also switches the flashes of the hits off | – |
@@ -88,11 +88,12 @@ The engine of the app, run over Martin's recordings (`GLASSORB_CAPTURE=<file> ca
 
 | Recording | Alerts | Urgent calls | Remarks |
 |---|---|---|---|
-| Constellation, 18 min, low flight, landings, one fight | 12 (2 critical, 10 caution) | 3 | COLLISION ALERT at 3:58: 24 m above the ground, 1.7 s left. MISSILE at 11:39, called twice: the first decoy left 7.4 s after the lamp. 12 hits, all on the shields |
+| Constellation, 18 min, low flight, landings, one fight | 11 (2 critical, 9 caution) | 3 | COLLISION ALERT at 3:58: 24 m above the ground, 1.7 s left. MISSILE at 11:39, called twice: the first decoy left 7.4 s after the lamp. 12 hits, all on the shields |
 | Galaxy, 98 s, under fire | 2 (1 critical, 1 caution) | 1 | SHIELDS OFFLINE: the shields had been switched off while taking hits. 7 hits, 6 of them on the hull |
 | Galaxy, two recordings on the ground | 0 | 0 | |
 | Galaxy, 146 s in space, five fast passes at a large object (2026-12-28, made for this) | 8 (3 critical, 5 caution) | 4 | COLLISION WARNING in all five passes, COLLISION ALERT in the three in which the lamp turned red. Nothing in between, also not in hard turns. The lamp turns yellow 2.0 to 2.4 s before it turns red, at 90 to 108 m/s; Martin turned away between 1 s after yellow and 0.6 s after red |
 | Galaxy, 41 s, two quantum jumps ended by hand (2026-12-28, made for this) | 0 | 0 | Both ended by a change to SCM mode, 0.04 s and 0.19 s before the quantum state changed, with 133 s and 147 s left. Engines off for 5.6 s during the second jump did not end it. In the 18 minute flight every jump that arrived kept its mode in that moment |
+| Galaxy, 23 s in a hangar in Levski, four hops down to the pad with the gear down (2026-12-28) | 0 | 0 | Reported by Martin as a false alarm: the first test build called COLLISION ALERT in all four. He came down from 23 m at up to 20 m/s, braked with 15 m/s² and touched the pad at up to 11 m/s without damage. The alert over ground therefore needs 25 m/s now. The one in the Constellation flight came at 100 m/s and stays |
 
 What the raw lamps would have done, and why the filters are there:
 

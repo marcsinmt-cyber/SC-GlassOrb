@@ -529,8 +529,11 @@ impl AlertWatch {
         let left = ground.filter(|_| sink > 1.0).map_or(f32::MAX, |height| height / sink);
         let (last, early) = (limit("collision"), limit("collisionWarning"));
         // The braking limits belong to the times the rules start with and move with them.
-        let falling = braking > 8.0 * 2.5 / last || (left < last && sink > 10.0);
-        let sinking = !falling && gear != Some("DOWN") && (braking > 4.0 * 6.0 / early || (left < early && sink > 15.0));
+        let fast = speed > limit("collisionGroundSpeed");
+        // Slower than that is hovering down to a pad (recorded in a hangar: up to 20 m/s, set down
+        // unharmed). Gear down means landing: then only braking counts that a ship hardly manages.
+        let falling = fast && if gear == Some("DOWN") { braking > 16.0 * 2.5 / last } else { braking > 8.0 * 2.5 / last || (left < last && sink > 10.0) };
+        let sinking = fast && !falling && gear != Some("DOWN") && (braking > 4.0 * 6.0 / early || (left < early && sink > 15.0));
         let to_ground = format!("{left:.1} s to the ground · {:.0} m", ground.unwrap_or(0.0));
         cases.add("collision", "ground", 0, falling, [ms(300), ms(2000), ms(0), ms(0)], Repeat::Every(ms(3500)), "COLLISION ALERT", to_ground.clone(), None);
 

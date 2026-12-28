@@ -135,6 +135,46 @@ fn a_dive_warns_early_then_urgently_and_again_while_it_lasts() {
 }
 
 #[test]
+fn hopping_in_a_hangar_is_no_collision() {
+    // As recorded on 2026-12-28 in Levski: from 23 m down at up to 20 m/s, braked hard at the end.
+    for gear in [control("DOWN", true), control("UP", false)] {
+        let mut run = Run::normal();
+        run.panel.controls.gear = gear;
+        run.panel.flight.altitude = None;
+        run.panel.flight.speed = Some(0.0);
+        run.panel.flight.vertical_speed = Some(0.0);
+        run.fly(5.0);
+        run.heard.clear();
+        let (mut height, mut sink) = (23.0_f32, 0.0_f32);
+        while height > 0.5 {
+            sink = (sink + if height > 12.0 { 1.0 } else { -0.8 }).max(5.0);
+            height -= sink * 0.05;
+            run.panel.flight.radar_altitude = Some(height);
+            run.panel.flight.vertical_speed = Some(-sink);
+            run.panel.flight.speed = Some(sink);
+            run.fly(0.05);
+            assert!(run.open().is_empty(), "{:?} at {height:.0} m, {sink:.0} m/s", run.open());
+        }
+    }
+}
+
+#[test]
+fn with_the_gear_down_only_a_real_dive_is_a_collision() {
+    let mut run = Run::normal();
+    run.panel.controls.gear = control("DOWN", true);
+    run.fly(5.0);
+    run.panel.flight.speed = Some(45.0);
+    run.panel.flight.vertical_speed = Some(-30.0);
+    run.panel.flight.radar_altitude = Some(60.0);
+    run.fly(1.0);
+    assert!(run.open().is_empty(), "a brisk approach: {:?}", run.open());
+    run.panel.flight.vertical_speed = Some(-60.0);
+    run.panel.flight.radar_altitude = Some(100.0);
+    run.fly(0.5);
+    assert_eq!(run.open(), ["collision.ground"]);
+}
+
+#[test]
 fn a_gentle_landing_is_no_collision() {
     let mut run = Run::normal();
     run.panel.controls.gear = control("DOWN", true);
