@@ -3295,6 +3295,401 @@ def aegs_idris(M):
     return {'length': 242.0, 'span': 126.4}
 
 
+def argo_mpuv(M):
+    """ARGO MPUV Personnel, 9.3 m, small transport tug. Kite-shaped cabin with a round top hatch and dark rear corners,
+    narrow nose with a tank on each side, flat bed underneath, one engine pod on each side on a short pylon."""
+    prism('bed', mirror_x([(0, 1.75), (2.0, 1.75), (2.0, 1.5), (2.12, 1.5), (2.12, -0.75), (2.0, -0.8), (2.0, -4.2), (0, -4.2)]), 0.0, 0.4, M['hull'], bevel=0.0)
+    prism('cabin', mirror_x([(0, 4.4), (0.55, 4.4), (0.78, 2.6), (0.86, 1.2), (2.0, -1.0), (1.65, -2.0), (1.7, -3.2), (1.2, -3.9), (0, -3.9)]), 0.4, 2.0, M['hull'], bevel=0.05)
+    prism('nose', mirror_x([(0, 4.3), (0.42, 4.3), (0.42, 3.6), (0, 3.6)]), 2.0, 2.2, M['nozzle'], bevel=0.0)
+    prism('hatch_fore', mirror_x([(0, 3.45), (0.35, 3.45), (0.35, 2.2), (0, 2.1)]), 2.0, 2.2, M['dark'], bevel=0.0)
+    prism('hatch_mid', mirror_x([(0, 1.9), (0.33, 1.9), (0.3, 0.55), (0, 0.45)]), 2.0, 2.3, M['dark'], bevel=0.0)
+    cyl('manhole', (0, -0.1, 2.05), 0.62, 0.2, M['nozzle'], axis='Z', verts=28, bevel=0.0)
+    cyl('manhole_in', (0, -0.1, 2.2), 0.36, 0.15, M['dark'], axis='Z', verts=20, bevel=0.0)
+    box('keel', (0, -3.0, 2.05), (0.2, 1.9, 0.2), M['nozzle'], bevel=0.0)
+    box('frontrail', (0, 4.6, 1.0), (1.55, 0.09, 0.1), M['dark'], bevel=0.0)
+    box('tailbar', (0, -4.36, 0.6), (2.5, 0.42, 0.4), M['nozzle'], bevel=0.0)
+
+    def side(s, n):
+        def part(name, outline, z0, z1, m, bevel=0.0):
+            plate(f'{name}_{n}', [(s * x, y) for x, y in outline], z0, z1, M[m], bevel=bevel)
+        # nose rail, side tank, cabin edge strip, step
+        part('rail', [(0.72, 4.64), (0.8, 4.64), (0.86, 4.0), (0.74, 4.0)], 0.9, 1.1, 'dark')
+        part('tank', [(0.6, 4.0), (1.1, 4.0), (1.22, 3.8), (1.28, 3.2), (1.1, 2.9), (0.7, 2.9)], 0.3, 1.3, 'dark')
+        part('nosestrip', [(0.5, 4.35), (0.6, 4.35), (0.95, 2.5), (0.82, 2.2), (0.75, 2.6)], 1.2, 2.1, 'dark')
+        part('step', [(0.7, 3.0), (0.95, 2.9), (1.0, 2.25), (1.15, 2.2), (1.15, 1.2), (1.45, 0.4), (1.4, 0.05), (0.86, 1.2)], 0.4, 1.2, 'dark')
+        part('fender', [(1.7, 1.45), (2.0, 1.45), (2.0, 0.25), (1.7, 0.25)], 0.4, 0.7, 'dark')
+        # roof: grab rail, port, slot, rear vent, dark corner
+        box(f'grab_{n}', (s * 0.9, 0.05, 2.1), (0.1, 1.25, 0.2), M['dark'], bevel=0.0)
+        cyl(f'port_{n}', (s * 1.05, -1.55, 2.05), 0.24, 0.2, M['dark'], axis='Z', verts=16, bevel=0.0)
+        box(f'slot_{n}', (s * 0.4, -1.85, 2.1), (0.15, 1.4, 0.2), M['dark'], bevel=0.0)
+        part('corner', [(1.95, -1.1), (2.3, -1.85), (2.3, -2.9), (1.7, -3.2), (1.62, -2.0)], 0.4, 2.2, 'dark')
+        part('vent', [(0.3, -3.75), (1.1, -3.75), (1.6, -3.3), (1.75, -3.5), (1.3, -4.05), (0.3, -4.05)], 0.6, 2.2, 'nozzle')
+        # cargo clamps on the bed
+        for i, y in enumerate((1.38, -1.2, -3.85)):
+            box(f'clamp{i}_{n}', (s * 2.1, y, 0.5), (0.26, 0.36, 0.5), M['nozzle'], bevel=0.0)
+        # pylon and engine pod
+        part('pylon', [(2.2, -1.75), (2.6, -1.9), (2.6, -2.45), (2.25, -2.6)], 0.6, 1.4, 'nozzle')
+        part('pod', [(2.76, 0.0), (3.55, 0.0), (3.6, -0.9), (3.75, -1.0), (3.75, -2.75), (3.5, -3.3), (3.45, -3.62), (2.9, -3.62), (2.85, -3.3), (2.55, -2.75), (2.55, -1.0), (2.7, -0.9)], 0.2, 1.8, 'dark', 0.03)
+        part('podtop', [(2.8, -0.15), (3.5, -0.15), (3.5, -2.7), (3.4, -3.5), (2.95, -3.5), (2.8, -2.7)], 1.8, 2.1, 'hull')
+        box(f'podcap_{n}', (s * 3.15, -0.03, 1.0), (0.8, 0.2, 1.7), M['nozzle'], bevel=0.0)
+        box(f'podport_{n}', (s * 3.18, -1.05, 2.15), (0.28, 0.4, 0.15), M['dark'], bevel=0.0)
+        box(f'podslot_{n}', (s * 3.15, -2.25, 2.15), (0.32, 0.6, 0.15), M['nozzle'], bevel=0.0)
+    sides(side)
+    return {'length': 9.3, 'span': 7.5}
+
+
+def argo_atls(M):
+    """ARGO ATLS, 2 m, power suit. Open cage around the pilot with a pack behind, a thick arm on each side:
+    a short tool on the left hand, the long tractor tool on the right hand (the only lopsided shape here)."""
+    prism('frame', mirror_x([(0, 0.27), (0.2, 0.3), (0.36, 0.26), (0.44, 0.0), (0.42, -0.72), (0.29, -0.8), (0.27, -0.98), (0, -0.98)]), 0.0, 1.6, M['dark'], bevel=0.0)
+    prism('seat', mirror_x([(0, 0.2), (0.14, 0.2), (0.16, -0.32), (0, -0.32)]), 1.6, 1.7, M['nozzle'], bevel=0.0)
+    box('cagebar', (0, -0.06, 1.8), (0.42, 0.045, 0.1), M['hull'], bevel=0.0)
+    prism('headrest', mirror_x([(0, -0.32), (0.16, -0.32), (0.13, -0.47), (0, -0.47)]), 1.6, 1.9, M['hull'], bevel=0.0)
+    prism('pack', mirror_x([(0, -0.47), (0.17, -0.47), (0.2, -0.93), (0, -0.93)]), 1.6, 2.0, M['hull'], bevel=0.0)
+    box('packslot', (0, -0.62, 2.05), (0.18, 0.18, 0.1), M['nozzle'], bevel=0.0)
+
+    def side(s, n):
+        def part(name, outline, z0, z1, m, bevel=0.0):
+            plate(f'{name}_{n}', [(s * x, y) for x, y in outline], z0, z1, M[m], bevel=bevel)
+        part('visor', [(0.14, 0.27), (0.22, 0.3), (0.37, 0.26), (0.4, 0.14), (0.3, 0.14), (0.27, 0.2), (0.14, 0.2)], 1.6, 1.9, 'hull')
+        box(f'cagerail_{n}', (s * 0.21, -0.12, 1.8), (0.045, 0.62, 0.15), M['hull'], bevel=0.0)
+        # shoulder bar, upper arm, forearm, elbow
+        part('shoulder', [(0.34, 0.25), (0.72, 0.25), (0.72, 0.12), (0.34, 0.12)], 0.8, 1.8, 'dark')
+        part('upperarm', [(0.42, 0.12), (0.74, 0.12), (0.78, -0.3), (0.42, -0.3)], 0.6, 1.7, 'hull')
+        part('forearm', [(0.42, -0.3), (0.78, -0.3), (0.83, -0.62), (0.8, -0.7), (0.68, -0.8), (0.65, -0.86), (0.47, -0.86), (0.42, -0.68)], 0.5, 1.6, 'hull')
+        part('joint', [(0.4, -0.2), (0.6, -0.24), (0.62, -0.38), (0.4, -0.4)], 1.7, 1.8, 'nozzle')
+        part('elbow', [(0.48, -0.7), (0.62, -0.7), (0.62, -0.94), (0.5, -0.94)], 1.6, 1.8, 'dark')
+    sides(side)
+    # left hand: short tool
+    prism('tool_l', [(-0.66, 0.6), (-0.42, 0.6), (-0.42, 0.25), (-0.62, 0.25), (-0.66, 0.42)], 0.6, 1.4, M['dark'], bevel=0.0)
+    box('tooltip_l', (-0.54, 0.53, 1.45), (0.24, 0.07, 0.1), M['hull'], bevel=0.0)
+    # right hand: long tractor tool with claws
+    prism('tool_r', [(0.45, 0.72), (0.6, 0.72), (0.58, 0.44), (0.66, 0.4), (0.68, 0.25), (0.45, 0.25)], 0.6, 1.4, M['dark'], bevel=0.0)
+    prism('claw_a', [(0.33, 0.72), (0.4, 0.92), (0.49, 1.01), (0.5, 0.55), (0.42, 0.56)], 0.6, 1.5, M['hull'], bevel=0.0)
+    prism('claw_b', [(0.56, 1.01), (0.64, 0.92), (0.71, 0.72), (0.63, 0.56), (0.55, 0.55)], 0.6, 1.5, M['hull'], bevel=0.0)
+    box('toolbar', (0.525, 0.78, 1.5), (0.07, 0.46, 0.2), M['nozzle'], bevel=0.0)
+    return {'length': 2.0, 'span': 1.75}
+
+
+def argo_srv(M):
+    """ARGO SRV, 31.4 m, tug. Dark cab in front of a long wedge body with a round tractor turret, a big folded tractor
+    boom down the middle, two long engine booms at the rear and four thrusters on short arms."""
+    prism('cab', mirror_x([(0, 15.6), (1.35, 15.6), (1.6, 14.6), (1.95, 12.9), (0, 12.9)]), 0.6, 3.4, M['dark'], bevel=0.08)
+    box('cabhatch', (0.4, 14.5, 3.45), (0.5, 0.9, 0.15), M['nozzle'], bevel=0.0)
+    box('cabhatch_l', (-0.45, 14.6, 3.45), (0.6, 0.7, 0.15), M['nozzle'], bevel=0.0)
+    prism('body', mirror_x([(0, 12.9), (1.95, 12.9), (2.8, 9.0), (3.5, 5.6), (3.6, 3.9), (1.8, -0.35), (0, -0.35)]), 0.6, 4.0, M['hull'], bevel=0.12)
+    prism('neck', mirror_x([(0, 12.9), (0.5, 12.9), (0.55, 10.8), (0, 10.8)]), 4.0, 4.1, M['dark'], bevel=0.0)
+    prism('wedge', mirror_x([(0, 10.8), (0.65, 10.8), (1.4, 6.6), (1.4, 5.4), (0, 5.4)]), 4.0, 4.3, M['dark'], bevel=0.0)
+    box('wedgevent', (0, 7.2, 4.4), (0.95, 1.4, 0.2), M['nozzle'], bevel=0.0)
+    # tractor turret in its ring
+    cyl('ring', (0, 3.95, 4.2), 2.0, 0.6, M['dark'], axis='Z', verts=36, bevel=0.0)
+    cyl('ring_in', (0, 3.95, 4.6), 1.2, 0.3, M['hull'], axis='Z', verts=28, bevel=0.0)
+    box('turretbar', (0, 3.95, 5.1), (4.5, 1.0, 0.8), M['dark'], bevel=0.08)
+    prism('taillight', mirror_x([(0, 1.45), (0.65, 1.45), (0.35, 0.95), (0, 0.95)]), 4.0, 4.1, M['dark'], bevel=0.0)
+    box('tailhatch', (0, 0.4, 4.05), (1.7, 0.5, 0.15), M['nozzle'], bevel=0.0)
+    # folded tractor boom
+    prism('boom_bay', mirror_x([(0, 0.2), (1.2, 0.2), (1.2, -4.6), (0, -4.6)]), 0.4, 1.6, M['nozzle'], bevel=0.0)
+    box('boom_a', (0, -2.6, 2.4), (1.25, 2.6, 1.4), M['dark'], bevel=0.08)
+    box('boom_b', (0, -4.8, 2.2), (0.8, 2.2, 1.0), M['nozzle'], bevel=0.0)
+    box('boom_joint', (0, -5.7, 2.6), (2.5, 0.85, 1.0), M['dark'], bevel=0.08)
+    box('boom_c', (0, -8.0, 2.2), (0.95, 4.6, 1.0), M['hull'], bevel=0.05)
+    for x, n in ((0.62, 'R'), (-0.62, 'L')):
+        box(f'boomrod_{n}', (x, -7.6, 1.8), (0.4, 4.2, 0.5), M['nozzle'], bevel=0.0)
+    box('boom_d', (0, -10.8, 2.0), (0.62, 1.8, 0.8), M['dark'], bevel=0.0)
+    box('boom_e', (0, -12.45, 2.0), (1.5, 0.9, 1.0), M['dark'], bevel=0.05)
+    prism('boom_f', mirror_x([(0, -11.5), (0.45, -11.5), (0.35, -13.3), (0.95, -13.5), (0.6, -14.2), (0, -14.2)]), 1.2, 2.4, M['nozzle'], bevel=0.0)
+    prism('dish', mirror_x([(0, -14.1), (0.7, -14.2), (1.75, -14.7), (1.2, -15.1), (0.4, -15.3), (0.2, -15.7), (0, -15.7)]), 0.8, 2.8, M['hull'], bevel=0.0)
+
+    def side(s, n):
+        def part(name, outline, z0, z1, m, bevel=0.06):
+            plate(f'{name}_{n}', [(s * x, y) for x, y in outline], z0, z1, M[m], bevel=bevel)
+        # side box beside the cab, dark flank
+        part('sidebox', [(1.6, 14.4), (3.95, 14.4), (3.95, 11.0), (3.6, 5.2), (2.4, 9.8), (1.7, 12.9)], 0.3, 2.4, 'dark')
+        part('sidetank', [(2.35, 12.7), (3.5, 12.7), (3.5, 6.2), (3.3, 6.6), (2.7, 9.4), (2.15, 11.9)], 2.4, 3.4, 'hull')
+        part('flank', [(3.4, 11.4), (4.35, 11.4), (4.6, 8.8), (4.6, 4.5), (4.5, 1.5), (4.6, 0.8), (4.6, -1.8), (3.8, -2.2), (2.6, -1.0), (1.7, -0.6), (3.5, 3.9), (3.4, 5.6)], 0.3, 2.2, 'dark')
+        part('flankplate', [(3.3, 2.9), (3.9, 2.6), (3.9, 0.0), (2.2, 0.0)], 2.2, 3.0, 'nozzle', 0.0)
+        part('roofline', [(1.0, 12.9), (1.15, 12.9), (2.15, 6.2), (2.0, 6.2)], 4.0, 4.1, 'dark', 0.0)
+        part('window', [(2.4, 9.5), (2.65, 9.4), (2.75, 8.4), (2.5, 8.3), (2.3, 8.6)], 4.0, 4.1, 'glass', 0.0)
+        part('handrail', [(3.0, 3.75), (3.2, 3.7), (2.8, 1.8), (1.65, 0.45), (1.55, 0.6), (2.6, 1.9)], 4.0, 4.2, 'dark', 0.0)
+        # rear plate with the hazard corner
+        part('rearplate', [(0.6, -0.3), (4.0, -0.3), (4.0, -3.7), (2.5, -5.0), (0.6, -5.0)], 0.6, 2.4, 'hull')
+        part('rearpanel', [(1.3, -0.7), (3.0, -0.7), (2.9, -2.4), (2.0, -3.6), (1.3, -2.4)], 2.4, 2.6, 'dark', 0.0)
+        part('rearstripe', [(1.1, -2.2), (1.8, -3.4), (1.8, -4.3), (1.1, -4.3)], 2.4, 2.5, 'nozzle', 0.0)
+        # engine boom: orange upper half, inner truss, end block and nozzle
+        part('truss', [(3.7, -1.4), (5.2, -1.4), (5.2, -13.2), (4.0, -13.2), (3.5, -12.4), (3.5, -4.2)], 0.4, 2.6, 'dark')
+        for i, y in enumerate((-6.6, -8.6, -10.6)):
+            part(f'trussbay{i}', [(3.7, y + 0.8), (4.45, y + 0.4), (4.45, y - 0.5), (3.7, y - 0.9)], 2.6, 2.8, 'nozzle', 0.0)
+        part('trussport', [(3.1, -5.0), (3.5, -5.0), (3.5, -10.9), (3.1, -10.9)], 0.6, 1.6, 'nozzle', 0.0)
+        part('intakelip', [(4.7, 1.5), (7.25, 1.5), (7.25, 0.8), (4.45, 0.8)], 0.8, 3.4, 'nozzle')
+        part('boomhull', [(4.45, 0.85), (7.7, 0.85), (7.75, -4.6), (7.5, -5.2), (7.5, -10.5), (6.9, -10.5), (6.2, -11.4), (5.55, -11.4), (4.65, -10.5), (4.65, -7.0), (5.0, -6.4), (5.0, -1.8), (4.45, -1.8)], 0.2, 4.2, 'hull', 0.12)
+        part('boomline', [(5.0, 0.85), (5.15, 0.85), (5.35, -5.0), (5.35, -9.0), (5.2, -9.0), (5.2, -5.0)], 4.2, 4.3, 'dark', 0.0)
+        part('boomedge', [(7.0, 0.4), (7.15, 0.4), (7.15, -9.0), (7.0, -9.0)], 4.2, 4.3, 'dark', 0.0)
+        box(f'boomhatch_{n}', (s * 6.3, -3.6, 4.25), (1.1, 0.8, 0.2), M['nozzle'], bevel=0.0)
+        part('boomtail', [(5.55, -9.15), (7.15, -9.15), (7.15, -9.8), (6.3, -11.2), (6.0, -11.2), (5.55, -10.1)], 4.2, 4.4, 'dark', 0.0)
+        part('sideguard', [(7.4, -4.6), (7.75, -4.6), (8.2, -5.6), (8.2, -7.2), (8.6, -7.6), (8.6, -10.2), (8.2, -10.45), (7.4, -10.45)], 0.6, 1.8, 'hull', 0.0)
+        part('elbow', [(4.0, -2.6), (4.9, -2.6), (4.9, -5.4), (5.5, -5.6), (5.5, -6.2), (4.6, -6.2), (4.6, -4.6), (4.0, -4.0)], 2.6, 4.4, 'dark')
+        part('endblock', [(4.3, -10.6), (7.25, -10.6), (7.25, -13.2), (4.4, -13.2), (4.0, -12.6), (4.3, -12.4)], 0.6, 3.2, 'dark')
+        part('endport', [(5.0, -11.3), (6.2, -11.3), (6.2, -13.0), (5.0, -13.0)], 3.2, 3.4, 'nozzle', 0.0)
+        part('endcollar', [(4.15, -13.2), (7.2, -13.2), (7.2, -13.9), (6.8, -14.3), (4.6, -14.3), (4.15, -13.9)], 0.8, 3.6, 'hull', 0.0)
+        part('nozzle', [(4.6, -14.3), (6.6, -14.3), (6.5, -15.65), (4.65, -15.65)], 0.6, 2.8, 'nozzle')
+        # disc on the inner side of the end block
+        part('discarm', [(3.0, -11.7), (3.6, -11.7), (3.6, -12.8), (3.0, -12.8)], 1.0, 2.0, 'nozzle', 0.0)
+        part('disc', [(2.3, -11.0), (2.8, -10.9), (3.1, -11.4), (3.1, -13.0), (2.8, -13.4), (2.4, -13.3), (2.2, -12.6), (2.2, -11.6)], 0.4, 2.4, 'dark')
+        # three thrusters on arms
+        def thruster(name, x0, x1, y0, y1, xa, w):
+            ym = (y0 + y1) / 2
+            box(f'{name}_arm_{n}', (s * (xa + x0) / 2, ym, 1.4), (x0 - xa + 0.3, w, 1.0), M['nozzle'], bevel=0.0)
+            box(f'{name}_{n}', (s * (x0 + x1) / 2, (y0 - 0.35 + y1) / 2, 1.6), (x1 - x0, y0 - y1 - 0.35, 2.0), M['hull'], bevel=0.06)
+            box(f'{name}_fins_{n}', (s * (x0 + x1) / 2, y0 - 0.17, 1.6), (x1 - x0 - 0.1, 0.36, 1.8), M['nozzle'], bevel=0.0)
+            box(f'{name}_port_{n}', (s * (x0 + x1) / 2, ym, 2.7), (0.3, (y0 - y1) * 0.36, 0.2), M['dark'], bevel=0.0)
+        thruster('fore', 5.0, 6.25, 8.4, 5.75, 3.9, 1.6)
+        thruster('mid', 9.2, 10.45, -1.9, -4.85, 7.6, 2.0)
+        thruster('aft', 8.3, 9.2, -11.3, -13.3, 7.2, 1.6)
+    sides(side)
+    return {'length': 31.4, 'span': 21.0}
+
+
+def argo_raft(M):
+    """ARGO RAFT, 39.5 m, container hauler. Broad flat front hull with a crane turret in a round well, two legs
+    around the cargo deck, open pipe and frame work behind it, two long container clamps, dark rear blocks and
+    four engine pods, each with a thruster outside."""
+    prism('hull', mirror_x([(0, 18.0), (1.7, 18.2), (2.9, 18.3), (3.1, 17.8), (3.9, 17.7), (4.3, 16.2), (5.2, 12.0), (6.0, 9.2), (6.1, 7.4), (5.1, 4.8), (5.1, -0.8), (3.4, -0.8), (3.4, 3.5), (2.1, 4.75), (0, 4.75)]), 0.8, 4.0, M['hull'], bevel=0.15)
+    # nose deck between the docking posts
+    prism('nosebar', mirror_x([(0, 18.6), (1.2, 18.6), (1.4, 17.6), (0, 17.6)]), 0.6, 3.0, M['nozzle'], bevel=0.0)
+    prism('nosedeck', mirror_x([(0, 17.6), (1.2, 17.6), (1.3, 12.8), (0, 12.8)]), 4.0, 4.3, M['dark'], bevel=0.0)
+    box('nosepanel', (0, 15.2, 4.4), (1.3, 2.4, 0.2), M['hull'], bevel=0.0)
+    box('channel', (0, 11.6, 4.1), (1.5, 2.4, 0.2), M['nozzle'], bevel=0.0)
+    # crane turret and its arm
+    cyl('well', (0, 8.2, 4.1), 1.95, 0.3, M['dark'], axis='Z', verts=36, bevel=0.0)
+    cyl('well_in', (0, 8.2, 4.4), 1.25, 0.3, M['nozzle'], axis='Z', verts=28, bevel=0.0)
+    box('cranehead', (0, 8.3, 4.9), (1.7, 1.1, 0.7), M['hull'], bevel=0.05)
+    box('cranearm', (0, 5.9, 4.7), (0.9, 3.6, 0.7), M['dark'], bevel=0.05)
+    box('cranejoint', (0, 4.1, 4.9), (1.1, 1.2, 0.8), M['hull'], bevel=0.05)
+    # cargo deck and tail hatch
+    prism('deck', mirror_x([(0, 5.4), (1.85, 5.4), (1.85, -1.6), (1.4, -1.8), (0, -1.8)]), 0.6, 3.0, M['hull'], bevel=0.08)
+    box('deckplate', (0, 0.3, 3.05), (2.3, 2.3, 0.15), M['nozzle'], bevel=0.0)
+    box('deckgear', (0, 2.8, 3.2), (2.8, 0.7, 0.5), M['dark'], bevel=0.0)
+    prism('tailhatch', mirror_x([(0, -1.8), (1.35, -1.8), (0.95, -4.0), (0.7, -4.3), (0, -4.3)]), 0.4, 2.2, M['dark'], bevel=0.05)
+    prism('tailhatch_in', mirror_x([(0, -2.8), (0.8, -2.8), (0.6, -3.9), (0, -3.9)]), 2.2, 2.4, M['nozzle'], bevel=0.0)
+    # cross plates and the cargo grab between the clamps
+    box('crossplate_a', (0, -4.4, 0.3), (6.0, 2.4, 0.6), M['nozzle'], bevel=0.0)
+    box('crossplate_b', (0, -9.0, 0.3), (6.0, 2.4, 0.6), M['nozzle'], bevel=0.0)
+    box('crossplate_c', (0, -13.2, 0.3), (5.6, 2.8, 0.6), M['nozzle'], bevel=0.0)
+    box('grabbar', (0, -12.5, 2.2), (3.7, 0.95, 1.0), M['dark'], bevel=0.05)
+    prism('grab', mirror_x([(0, -12.9), (1.8, -12.9), (1.8, -13.8), (0.8, -13.9), (0.6, -13.4), (0, -13.4)]), 0.8, 1.6, M['hull'], bevel=0.0)
+    box('grabtop', (0, -11.65, 1.8), (2.6, 0.7, 0.8), M['hull'], bevel=0.0)
+
+    def side(s, n):
+        def part(name, outline, z0, z1, m, bevel=0.08):
+            plate(f'{name}_{n}', [(s * x, y) for x, y in outline], z0, z1, M[m], bevel=bevel)
+        # docking post, window, hull lines, wing block with its grill
+        part('post', [(1.6, 19.7), (2.65, 19.7), (2.65, 19.3), (2.5, 19.2), (2.5, 18.0), (1.7, 18.0), (1.7, 19.2), (1.6, 19.3)], 1.0, 3.6, 'dark', 0.0)
+        part('window', [(2.8, 15.4), (3.7, 15.4), (4.05, 13.5), (3.1, 13.5)], 4.0, 4.1, 'dark', 0.0)
+        part('windowglass', [(3.05, 15.1), (3.45, 15.1), (3.65, 13.8), (3.25, 13.8)], 4.1, 4.2, 'glass', 0.0)
+        part('noseline', [(2.2, 17.8), (2.35, 17.8), (2.7, 13.0), (3.7, 11.2), (5.9, 9.0), (5.8, 8.8), (3.5, 11.0), (2.5, 12.9)], 4.0, 4.1, 'dark', 0.0)
+        cyl(f'light_{n}', (s * 2.55, 9.8, 4.05), 0.3, 0.2, M['dark'], axis='Z', verts=12, bevel=0.0)
+        part('wingbox', [(4.6, 14.0), (5.6, 14.0), (5.6, 12.0), (5.0, 12.0)], 0.4, 2.0, 'dark', 0.0)
+        part('wingintake', [(5.6, 12.8), (7.0, 12.8), (7.0, 12.0), (5.6, 12.0)], 0.6, 2.2, 'nozzle', 0.0)
+        part('wing', [(5.0, 12.1), (7.6, 12.1), (7.6, 10.4), (7.2, 10.2), (7.2, 7.6), (6.0, 7.4), (5.8, 9.0)], 0.6, 3.2, 'hull')
+        part('wingplate', [(5.7, 11.8), (7.4, 11.8), (7.4, 10.7), (5.9, 10.7)], 3.2, 3.3, 'dark', 0.0)
+        # dark side plate, deck panel, side frame with braces
+        part('sideplate', [(6.05, 7.4), (6.0, 0.7), (5.0, -0.8), (4.9, 4.7)], 0.5, 3.4, 'dark')
+        part('legpanel', [(4.3, 3.0), (5.0, 3.0), (5.0, -0.1), (4.3, -0.1)], 4.0, 4.1, 'dark', 0.0)
+        part('gearbox', [(5.0, 7.6), (7.2, 7.6), (7.7, 6.2), (7.7, 5.2), (6.8, 4.6), (5.0, 4.4)], 0.4, 2.2, 'nozzle', 0.0)
+        part('gearplate', [(6.2, 5.8), (7.2, 6.0), (7.2, 4.9), (6.2, 4.7)], 2.2, 2.5, 'hull', 0.0)
+        part('crossbar', [(5.8, 4.5), (8.3, 4.5), (8.3, 3.5), (5.8, 3.5)], 1.0, 2.6, 'dark')
+        part('strut', [(6.2, 3.5), (7.2, 3.5), (6.9, 2.0), (6.2, 1.2)], 0.8, 1.6, 'hull', 0.0)
+        part('brace', [(7.6, 3.6), (8.1, 3.6), (8.0, 2.2), (6.1, 0.2), (6.0, 0.9), (7.6, 2.4)], 0.8, 1.8, 'hull', 0.0)
+        # open frame: outer and inner rails with gas bottles, struts to the rear block
+        part('innerrail', [(1.6, 5.4), (2.6, 5.4), (3.6, 4.4), (3.6, -1.0), (3.2, -4.2), (2.1, -4.2), (2.0, -1.8), (1.8, -1.6)], 0.4, 1.8, 'nozzle', 0.0)
+        part('frame', [(3.0, -0.6), (5.2, -0.6), (6.1, 0.7), (6.3, -0.7), (6.5, -2.4), (6.4, -5.0), (5.2, -5.4), (5.0, -9.6), (3.0, -9.6)], 0.3, 1.4, 'nozzle', 0.0)
+        part('railouter', [(7.7, 3.6), (8.2, 3.6), (8.2, -2.4), (7.7, -2.4)], 0.8, 1.6, 'dark', 0.0)
+        part('railinner', [(6.2, 0.2), (6.7, 0.0), (6.7, -2.4), (6.2, -2.4)], 0.8, 1.6, 'dark', 0.0)
+        part('bottle_in', [(4.8, -2.3), (6.5, -2.3), (6.5, -4.8), (4.8, -4.8)], 1.0, 2.6, 'dark')
+        part('bottleport_in', [(5.2, -2.8), (6.1, -2.8), (6.1, -4.3), (5.2, -4.3)], 2.6, 2.8, 'nozzle', 0.0)
+        part('bottle_out', [(6.9, -2.1), (8.4, -2.1), (8.4, -4.4), (6.9, -4.4)], 1.0, 2.6, 'dark')
+        part('bottleport_out', [(7.2, -2.6), (8.0, -2.6), (8.0, -3.9), (7.2, -3.9)], 2.6, 2.8, 'nozzle', 0.0)
+        part('neck_in', [(5.2, -4.7), (6.3, -4.7), (6.1, -6.2), (5.5, -7.8), (5.5, -10.0), (4.7, -10.0), (4.7, -7.8), (5.2, -6.2)], 0.8, 1.8, 'dark', 0.0)
+        part('neck_out', [(7.4, -4.3), (8.4, -4.3), (8.4, -6.2), (7.6, -8.0), (7.6, -10.0), (6.8, -10.0), (6.8, -7.8), (7.4, -6.2)], 0.8, 1.8, 'dark', 0.0)
+        part('postrear', [(5.4, -7.0), (6.9, -7.0), (6.9, -10.0), (5.4, -10.0)], 0.6, 1.4, 'nozzle', 0.0)
+        # container clamp: dark beam, orange jaws, long pad at the rear
+        part('beam', [(2.6, -4.2), (4.2, -4.2), (4.2, -15.2), (2.6, -15.2)], 0.6, 3.0, 'dark')
+        for i, (y0, y1) in enumerate(((-6.2, -8.2), (-9.0, -10.6), (-11.4, -13.9))):
+            box(f'beambox{i}_{n}', (s * 3.4, (y0 + y1) / 2, 3.1), (1.0, y0 - y1, 0.3), M['nozzle'], bevel=0.0)
+        part('jaw', [(1.15, -4.9), (2.7, -4.9), (2.7, -10.4), (2.0, -9.9), (1.2, -9.3), (1.2, -8.6), (1.9, -8.2), (1.9, -7.2), (1.15, -6.6)], 0.8, 2.4, 'hull')
+        part('claw_a', [(1.5, -10.8), (2.7, -10.8), (2.7, -11.5), (1.5, -11.5)], 0.8, 2.2, 'dark', 0.0)
+        part('claw_b', [(1.5, -14.2), (2.7, -14.2), (2.7, -14.9), (1.5, -14.9)], 0.8, 2.2, 'dark', 0.0)
+        part('pad', [(2.8, -15.1), (4.45, -15.1), (4.45, -19.2), (2.85, -19.6), (2.8, -18.2)], 0.4, 3.2, 'hull', 0.1)
+        box(f'padslot_{n}', (s * 3.65, -17.0, 3.25), (0.4, 2.4, 0.2), M['dark'], bevel=0.0)
+        part('padfoot', [(1.95, -16.0), (2.85, -15.6), (2.85, -17.5), (1.95, -17.5)], 0.2, 1.2, 'dark', 0.0)
+        # rear block
+        part('rearblock', [(4.2, -9.4), (7.0, -9.0), (7.8, -9.2), (7.8, -16.0), (6.0, -16.8), (4.2, -15.2)], 0.4, 3.6, 'dark', 0.12)
+        part('rearstep', [(4.6, -10.6), (7.5, -10.6), (7.5, -12.4), (4.6, -12.4)], 3.6, 3.9, 'hull', 0.0)
+        part('rearwindow', [(5.9, -13.7), (6.9, -13.7), (6.9, -15.4), (5.9, -15.4)], 3.6, 3.8, 'glass', 0.0)
+        # engine pods with thruster, front and rear alike
+        for i, dy in (('f', 0.0), ('r', -20.0)):
+            def pod(name, outline, z0, z1, m, bevel=0.06):
+                part(f'{name}_{i}', [(x, y + dy) for x, y in outline], z0, z1, m, bevel)
+            pod('podlink', [(7.1, 10.2), (8.2, 10.2), (8.2, 8.0), (7.1, 8.0)], 0.6, 2.4, 'nozzle')
+            pod('podcap', [(8.15, 12.0), (9.25, 12.0), (9.25, 10.8), (8.9, 10.4), (8.3, 10.4), (8.05, 10.9)], 0.4, 3.2, 'dark')
+            pod('podfin', [(8.2, 12.3), (8.8, 12.3), (8.8, 12.0), (8.2, 12.0)], 0.6, 2.0, 'nozzle', 0.0)
+            pod('pod', [(7.95, 10.5), (9.3, 10.5), (9.35, 5.4), (9.75, 5.3), (9.75, 4.3), (7.85, 4.1), (7.75, 7.8)], 0.2, 3.0, 'hull', 0.1)
+            pod('podbay', [(8.3, 6.8), (8.9, 6.8), (8.9, 5.2), (8.3, 5.2)], 3.0, 3.2, 'dark', 0.0)
+            pod('podline', [(8.55, 10.4), (8.7, 10.4), (8.7, 7.4), (8.55, 7.4)], 3.0, 3.1, 'nozzle', 0.0)
+            pod('podfoot', [(7.9, 4.2), (9.2, 4.2), (9.0, 2.6), (9.3, 2.1), (8.0, 2.1), (8.3, 2.7), (8.1, 3.4)], 0.0, 1.6, 'nozzle')
+            pod('thrusterlink', [(9.2, 9.9), (9.8, 9.9), (9.8, 8.2), (9.2, 8.2)], 0.8, 2.0, 'nozzle', 0.0)
+            pod('grill', [(9.75, 11.3), (10.9, 10.9), (11.0, 10.3), (9.75, 10.3)], 0.6, 2.4, 'nozzle', 0.0)
+            pod('thruster', [(9.75, 10.4), (11.4, 10.2), (11.4, 8.4), (11.0, 8.1), (9.75, 8.1)], 0.4, 2.8, 'hull')
+            pod('thrusterport', [(10.2, 9.6), (10.5, 9.6), (10.5, 8.6), (10.2, 8.6)], 2.8, 3.0, 'dark', 0.0)
+            pod('thrustertail', [(9.75, 8.1), (11.0, 8.1), (10.9, 7.2), (10.75, 6.6), (10.2, 6.6), (10.0, 7.2)], 0.6, 2.4, 'dark')
+        part('landingfoot', [(4.4, -15.6), (7.9, -15.6), (7.9, -16.4), (7.5, -17.2), (7.5, -18.0), (5.8, -18.0), (5.8, -17.5), (6.3, -16.9)], 0.0, 0.6, 'nozzle', 0.0)
+    sides(side)
+    return {'length': 39.5, 'span': 22.9}
+
+
+def _argo_hauler(M, k=1.0, dy=0.0):
+    """Shared base of the ARGO MOLE and MOTH: angular cab, long hull that is widest behind the turret, dark spine,
+    pipes, side boxes, arm pods beside the hull, twin engine blocks and outer thrusters at the rear.
+    k and dy scale and shift the plan view (the MOTH sits a little further back and is a little smaller)."""
+    def top(name, outline, z0, z1, m, bevel=0.1):
+        prism(name, mirror_x([(x * k, y * k + dy) for x, y in outline]), z0, z1, M[m], bevel=bevel)
+
+    # cab roof with the window band, main hull
+    top('nosebar', [(0, 21.9), (2.4, 21.9), (2.6, 21.4), (0, 21.4)], 1.0, 4.4, 'dark', 0.0)
+    top('hull', [(0, 21.5), (2.6, 21.5), (3.85, 16.7), (4.9, 16.0), (5.3, 13.0), (5.6, 11.0), (6.1, 9.3), (7.3, 4.6), (7.3, 3.8), (6.0, 0.0), (5.4, -2.0), (5.4, -7.3),
+                 (4.6, -8.8), (4.6, -14.6), (4.2, -15.4), (0, -15.4)], 0.6, 4.6, 'hull', 0.15)
+    top('cabroof', [(0, 21.4), (1.8, 21.4), (2.4, 17.9), (0, 17.9)], 4.6, 5.0, 'hull', 0.0)
+    top('cabband', [(0, 18.75), (2.25, 18.75), (3.3, 18.5), (3.35, 18.25), (2.3, 18.45), (0, 18.45)], 5.0, 5.2, 'dark', 0.0)
+    top('cabbar', [(0, 17.9), (2.4, 17.9), (2.45, 17.45), (0, 17.45)], 4.6, 5.1, 'nozzle', 0.0)
+    # dark spine: wedge, triangle recess, vent, long back with louvres, bands and tail
+    top('wedge', [(0, 17.4), (0.45, 17.4), (1.65, 11.4), (1.7, 8.6), (2.6, 8.2), (2.9, 6.6), (2.3, 4.6), (1.9, 3.3), (2.7, 3.1), (2.4, 2.4), (0, 2.4)], 4.6, 5.2, 'dark')
+    top('wedgepanel', [(0, 15.0), (0.55, 15.0), (0.9, 13.1), (0, 13.1)], 5.2, 5.4, 'hull', 0.0)
+    top('recess', [(0, 12.8), (0.2, 12.8), (1.05, 9.7), (0, 9.7)], 5.2, 5.3, 'nozzle', 0.0)
+    top('turretvent', [(0, 5.6), (0.9, 5.6), (0.8, 3.4), (0, 3.4)], 5.2, 5.4, 'nozzle', 0.0)
+    top('spine', [(0, 2.4), (2.6, 2.4), (2.7, -0.9), (2.8, -14.0), (2.8, -17.8), (2.2, -18.8), (0, -18.8)], 1.0, 5.4, 'dark')
+    top('louvreframe', [(0, -1.4), (1.6, -1.4), (1.6, -7.9), (0, -7.9)], 5.4, 5.7, 'hull', 0.0)
+    top('louvre', [(0, -2.5), (0.95, -2.5), (0.95, -7.5), (0, -7.5)], 5.7, 5.9, 'nozzle', 0.0)
+    top('band_a', [(0, -10.9), (1.35, -10.9), (1.35, -12.8), (0, -12.8)], 5.4, 5.7, 'hull', 0.0)
+    top('band_b', [(0, -13.3), (1.35, -13.3), (1.35, -14.6), (0, -14.6)], 5.4, 5.6, 'nozzle', 0.0)
+    top('tailplate', [(0, -15.0), (1.2, -15.0), (1.2, -16.8), (0, -16.8)], 5.4, 5.7, 'hull', 0.0)
+    top('tailbay', [(0, -17.2), (1.0, -17.2), (0.8, -18.6), (0, -18.6)], 5.4, 5.5, 'nozzle', 0.0)
+    top('rampbar', [(0, -18.7), (2.8, -18.7), (2.7, -19.4), (1.7, -19.4), (1.5, -19.0), (0, -19.1)], 0.6, 2.0, 'nozzle', 0.0)
+
+    def side(s, n):
+        def part(name, outline, z0, z1, m, bevel=0.1):
+            plate(f'{name}_{n}', [(s * x * k, y * k + dy) for x, y in outline], z0, z1, M[m], bevel=bevel)
+
+        def pipe(name, pts, w, z0, z1, m):
+            """Pipe with bends: straight bars from point to point."""
+            for i, (p, q) in enumerate(zip(pts, pts[1:])):
+                bar(f'{name}{i}_{n}', (s * p[0] * k, p[1] * k + dy), (s * q[0] * k, q[1] * k + dy), w * k, z0, z1, M[m])
+        # cab: window pillar, roof lamp, cheek step, window
+        part('pillar', [(2.15, 21.4), (2.6, 21.4), (3.9, 16.6), (3.5, 16.7)], 4.6, 4.9, 'glass', 0.0)
+        part('lamp', [(1.35, 19.6), (2.4, 19.6), (2.4, 18.8), (2.1, 18.7), (2.1, 17.4), (1.6, 17.4), (1.6, 18.7), (1.35, 18.8)], 5.2, 5.6, 'dark', 0.0)
+        part('cheekstep', [(3.7, 17.2), (4.6, 17.2), (4.9, 16.0), (3.9, 16.6)], 0.8, 3.6, 'hull', 0.0)
+        part('window', [(3.55, 15.7), (4.6, 15.7), (4.8, 13.9), (3.9, 13.9), (3.6, 14.4)], 4.6, 4.8, 'dark', 0.0)
+        part('windowglass', [(4.0, 15.3), (4.35, 15.3), (4.5, 14.2), (4.15, 14.2)], 4.8, 4.9, 'glass', 0.0)
+        # raised roof panel along the spine
+        part('roofpanel', [(0.45, 17.4), (2.45, 17.4), (3.9, 11.4), (4.4, 9.4), (4.4, 4.5), (3.9, 3.3), (1.9, 3.3), (2.3, 4.6), (2.9, 6.6), (2.6, 8.2), (1.7, 8.6), (1.65, 11.4)], 4.6, 5.0, 'hull', 0.0)
+        part('roofvent', [(2.7, 14.1), (3.1, 14.1), (3.15, 13.0), (2.75, 13.0)], 5.0, 5.1, 'nozzle', 0.0)
+        # side box beside the cab
+        part('boxbase', [(5.0, 15.4), (6.3, 15.4), (6.8, 14.8), (6.8, 8.6), (6.3, 8.1), (5.4, 11.0)], 0.4, 2.2, 'nozzle')
+        part('boxfin', [(6.2, 16.3), (7.5, 15.7), (7.5, 14.8), (6.2, 14.8)], 0.6, 2.4, 'dark')
+        part('box_a', [(6.5, 14.9), (8.05, 14.9), (8.05, 12.9), (6.5, 12.9)], 0.6, 3.2, 'hull')
+        part('box_b', [(6.65, 12.9), (8.0, 12.9), (8.0, 8.65), (6.65, 8.65)], 0.6, 3.0, 'hull')
+        # spine: hatch, side rail; pipes along the back
+        part('hatch', [(0.8, 0.8), (1.9, 0.8), (1.9, -0.7), (0.8, -0.7)], 5.4, 5.6, 'hull', 0.0)
+        part('siderail', [(1.6, -8.2), (2.5, -8.2), (2.5, -17.0), (1.6, -17.0)], 5.4, 6.0, 'hull')
+        part('tailcorner', [(1.5, -17.2), (2.8, -17.0), (2.8, -17.9), (2.2, -18.8), (1.5, -18.8)], 5.4, 5.8, 'dark', 0.0)
+        pipe('pipe_a', [(3.6, 3.3), (3.6, 1.0), (4.35, -0.1), (4.35, -4.3), (3.25, -5.7), (3.25, -12.9)], 0.42, 4.6, 5.1, 'dark')
+        pipe('pipe_b', [(4.7, 1.0), (4.7, -5.6), (3.8, -6.6), (3.8, -11.9)], 0.24, 4.6, 5.0, 'nozzle')
+        part('rearwindow', [(3.2, -13.2), (4.1, -13.2), (4.1, -14.9), (3.2, -14.9)], 4.6, 4.8, 'glass', 0.0)
+        # pylon to the arm pod with braces and the dark box behind it
+        part('gillbox', [(5.4, 1.4), (6.6, 2.2), (6.6, -1.6), (5.4, -1.6)], 0.4, 2.4, 'nozzle', 0.0)
+        part('brace', [(5.3, -0.9), (6.5, -0.9), (8.2, -2.4), (8.2, -2.8), (5.3, -2.8)], 0.6, 2.6, 'dark')
+        part('pylon', [(5.3, -2.7), (9.4, -2.7), (9.4, -5.1), (5.3, -5.1)], 0.6, 3.6, 'dark')
+        part('pylonplate', [(5.6, -3.1), (6.9, -3.1), (6.9, -4.5), (5.6, -4.5)], 3.6, 3.8, 'nozzle', 0.0)
+        part('underbox', [(4.5, -5.0), (7.4, -5.0), (7.7, -7.5), (7.7, -9.6), (4.5, -9.6)], 0.2, 1.8, 'nozzle', 0.0)
+        part('ladder', [(5.4, -5.3), (6.7, -5.3), (6.7, -7.3), (5.4, -7.3)], 1.8, 2.4, 'dark', 0.0)
+        # arm pod: arm with its head, long shell outside
+        part('arm', [(8.1, 5.0), (9.3, 5.0), (9.3, -7.9), (8.2, -7.9), (8.2, -0.2), (7.8, -0.4), (7.8, 2.8), (8.1, 3.2)], 0.4, 2.6, 'dark')
+        part('armhead', [(8.35, 6.0), (9.05, 6.0), (9.1, 4.4), (8.3, 4.4)], 0.6, 2.8, 'nozzle', 0.0)
+        part('armplate', [(8.35, 2.0), (9.15, 2.0), (9.15, -0.1), (8.35, -0.1)], 2.6, 2.9, 'hull', 0.0)
+        cyl(f'armjoint_{n}', (s * 8.7 * k, -0.9 * k + dy, 2.8), 0.7 * k, 0.6, M['nozzle'], axis='Z', verts=20, bevel=0.0)
+        part('armhook', [(8.1, -7.6), (9.5, -7.4), (9.3, -8.8), (8.9, -9.15), (8.4, -9.15), (8.1, -8.8)], 0.4, 1.0, 'nozzle', 0.0)
+        part('shellin', [(9.2, 5.3), (10.9, 5.3), (10.6, 0.6), (9.2, 0.4)], 0.4, 2.0, 'nozzle', 0.0)
+        part('shell', [(10.6, 5.3), (11.25, 5.3), (11.25, -5.95), (9.3, -5.95), (9.3, 1.0), (10.05, 1.7)], 0.2, 4.0, 'hull', 0.12)
+        part('shelledge', [(10.6, 5.3), (10.85, 5.3), (10.35, 1.5), (9.3, 0.7), (9.3, 1.0), (10.05, 1.7)], 4.0, 4.2, 'dark', 0.0)
+        part('shellport', [(10.65, -2.75), (11.45, -2.75), (11.45, -4.85), (10.65, -4.85)], 0.6, 4.2, 'dark', 0.0)
+        part('shellgap', [(9.3, -5.9), (11.0, -5.9), (11.0, -6.8), (9.3, -6.8)], 0.6, 2.0, 'nozzle', 0.0)
+        part('shelltail', [(9.3, -6.7), (11.25, -6.7), (11.25, -8.65), (10.7, -8.65), (9.9, -7.7), (9.3, -7.5)], 0.2, 3.8, 'hull')
+        # engine block: two grey drums in front, two orange housings, skirt and nozzle
+        part('enginebay', [(2.7, -14.6), (4.4, -14.6), (4.4, -9.4), (5.2, -9.4), (5.2, -20.6), (4.1, -20.2), (4.1, -18.2), (2.7, -17.6)], 0.4, 1.8, 'nozzle', 0.0)
+        part('drum_in', [(4.8, -10.2), (7.4, -9.9), (7.4, -14.1), (4.8, -13.7)], 0.4, 3.8, 'dark')
+        part('drum_out', [(7.1, -9.8), (9.4, -9.8), (9.6, -10.3), (9.6, -12.8), (9.3, -13.6), (9.2, -14.8), (8.0, -14.8), (7.4, -13.0), (7.0, -11.4)], 0.4, 4.4, 'hull')
+        part('drumplate', [(8.1, -10.3), (9.1, -10.3), (9.1, -12.2), (8.1, -12.2)], 4.4, 4.6, 'dark', 0.0)
+        part('housing_in', [(5.0, -13.6), (7.3, -13.6), (8.0, -14.6), (8.0, -20.4), (5.0, -20.4)], 0.6, 4.0, 'hull')
+        part('housingfill', [(7.0, -12.6), (8.6, -13.6), (8.6, -16.0), (7.0, -16.0)], 0.2, 0.5, 'nozzle', 0.0)
+        part('housingpanel', [(5.4, -14.2), (7.0, -14.2), (7.0, -17.0), (5.4, -17.0)], 4.0, 4.2, 'dark', 0.0)
+        box(f'housingbar_{n}', (s * 6.2 * k, -17.9 * k + dy, 4.1), (2.2 * k, 0.9 * k, 0.3), M['nozzle'], bevel=0.0)
+        part('housing_out', [(7.7, -14.4), (8.1, -14.8), (9.2, -14.8), (9.35, -14.4), (9.8, -15.0), (9.8, -20.6), (9.6, -21.0), (7.9, -20.6), (7.6, -20.2)], 0.4, 4.6, 'hull', 0.12)
+        part('housinggrill', [(8.2, -15.2), (9.3, -15.2), (9.3, -16.9), (8.2, -16.9)], 4.6, 4.8, 'nozzle', 0.0)
+        part('skirt', [(5.0, -20.3), (7.7, -20.3), (8.0, -20.7), (9.3, -20.8), (9.3, -21.5), (4.8, -21.6), (4.8, -20.8)], 0.8, 3.6, 'dark')
+        part('nozzle', [(5.7, -21.5), (8.7, -21.5), (8.6, -22.1), (8.0, -22.4), (6.3, -22.4), (5.7, -22.1)], 0.4, 2.4, 'nozzle', 0.0)
+        # outer thruster on its joint
+        part('joint', [(9.4, -13.1), (9.9, -13.3), (10.2, -14.2), (10.7, -14.0), (10.7, -15.8), (10.1, -15.8), (9.9, -16.6), (9.4, -16.8)], 0.6, 2.2, 'nozzle')
+        part('thrusterbase', [(11.0, -12.4), (12.2, -12.4), (12.2, -19.0), (11.0, -18.9), (10.6, -17.6), (10.6, -13.6)], 0.4, 2.4, 'dark')
+        part('thrusterfin_f', [(11.4, -11.5), (12.0, -11.75), (12.0, -12.8), (11.5, -12.8)], 0.6, 2.2, 'nozzle', 0.0)
+        part('thruster_a', [(11.9, -11.7), (13.45, -11.7), (13.45, -17.2), (11.9, -17.2), (11.5, -16.4), (11.5, -12.8)], 0.4, 3.4, 'hull')
+        part('thrusterline', [(12.0, -12.2), (13.45, -12.2), (13.45, -12.0), (12.0, -12.0)], 3.4, 3.5, 'dark', 0.0)
+        part('thruster_b', [(11.6, -17.2), (13.4, -17.2), (13.4, -19.6), (12.9, -19.6), (11.6, -19.3)], 0.4, 3.0, 'dark')
+        part('thrusterfin_r', [(11.5, -19.2), (13.0, -19.6), (12.9, -20.0), (11.45, -21.0)], 0.4, 2.0, 'nozzle')
+    sides(side)
+
+
+def argo_mole(M):
+    """ARGO MOLE, 45 m, multi-crew miner. Common ARGO hauler hull with the long bar of the mining turret across its
+    round well, sensor heads on the nose and on both arm pods."""
+    _argo_hauler(M)
+    cyl('turretring', (0, 7.4, 5.3), 1.95, 0.3, M['hull'], axis='Z', verts=36, bevel=0.0)
+    prism('turretbar', mirror_x([(0, 7.85), (2.6, 7.85), (2.9, 7.5), (2.9, 6.8), (2.7, 6.45), (0, 6.45)]), 5.4, 6.2, M['dark'], bevel=0.08)
+    prism('turretbartop', mirror_x([(0, 7.55), (1.75, 7.55), (1.75, 6.7), (0, 6.7)]), 6.2, 6.4, M['hull'], bevel=0.0)
+    cyl('turrethub', (0, 7.15, 6.5), 0.5, 0.3, M['dark'], axis='Z', verts=20, bevel=0.0)
+    cyl('dome', (0, -9.5, 5.6), 0.7, 0.4, M['hull'], axis='Z', verts=24, bevel=0.0)
+    prism('nosesensor', mirror_x([(0, 22.2), (0.7, 22.5), (0.75, 22.2), (0.4, 21.8), (0, 21.8)]), 2.0, 3.0, M['nozzle'], bevel=0.0)
+
+    def side(s, n):
+        plate(f'headprongs_{n}', [(s * x, y) for x, y in [(8.0, 6.3), (8.35, 5.95), (9.05, 5.95), (9.4, 6.3), (9.3, 5.8), (9.0, 5.5), (8.4, 5.5), (8.1, 5.8)]], 1.0, 2.2, M['nozzle'], bevel=0.0)
+        plate(f'antenna_{n}', [(s * x, y) for x, y in [(4.8, 16.2), (5.1, 16.4), (5.1, 18.0), (5.3, 18.0), (5.4, 15.6), (4.9, 15.4)]], 1.0, 2.0, M['nozzle'], bevel=0.0)
+    sides(side)
+    return {'length': 45.0, 'span': 27.1}
+
+
+def argo_moth(M):
+    """ARGO MOTH, 45 m, salvage ship. Common ARGO hauler hull with two folded claw arms in front, a seat turret with
+    two housings and round scraper heads on the nose and on both arm pods."""
+    k, dy = 0.95, -1.2
+    _argo_hauler(M, k, dy)
+    cyl('turretring', (0, 5.7, 5.3), 1.75, 0.3, M['nozzle'], axis='Z', verts=36, bevel=0.0)
+    box('turretseat', (0, 5.9, 5.8), (0.75, 2.2, 0.8), M['dark'], bevel=0.0)
+    prism('nosehead', mirror_x([(0, 20.1), (0.65, 20.2), (0.4, 19.6), (0, 19.6)]), 2.0, 3.0, M['nozzle'], bevel=0.0)
+
+    def side(s, n):
+        def part(name, outline, z0, z1, m, bevel=0.08):
+            plate(f'{name}_{n}', [(s * x, y) for x, y in outline], z0, z1, M[m], bevel=bevel)
+        part('turrethousing', [(0.55, 7.0), (1.9, 7.0), (1.95, 5.0), (1.5, 4.4), (0.9, 4.6), (0.7, 5.4)], 5.4, 6.2, 'hull')
+        # claw arm: upper arm along the cheek, elbow, claw
+        part('upperarm', [(3.55, 18.7), (5.2, 18.7), (5.35, 18.0), (5.3, 14.0), (4.3, 14.0), (3.6, 15.2)], 0.4, 3.0, 'hull', 0.1)
+        part('upperarmline', [(4.0, 18.5), (4.15, 18.5), (4.15, 15.2), (4.0, 15.2)], 3.0, 3.1, 'dark', 0.0)
+        part('hoses', [(4.8, 14.1), (5.3, 14.1), (5.6, 11.0), (5.7, 8.8), (5.0, 9.0), (4.8, 12.0)], 0.4, 2.0, 'nozzle', 0.0)
+        part('claw', [(3.65, 18.8), (3.8, 20.6), (4.15, 22.3), (4.4, 22.55), (4.65, 21.9), (5.1, 19.9), (5.55, 19.6), (5.6, 19.1), (5.4, 18.7)], 0.6, 2.6, 'dark')
+        part('clawline', [(4.35, 22.2), (4.5, 21.9), (4.5, 19.0), (4.3, 19.0)], 2.6, 2.7, 'nozzle', 0.0)
+        cyl(f'clawjoint_{n}', (s * 5.05, 19.25, 2.7), 0.35, 0.3, M['hull'], axis='Z', verts=16, bevel=0.0)
+        part('scraperhead', [(7.5, 4.7), (8.8, 4.7), (8.5, 4.1), (8.5, 3.4), (7.8, 3.4), (7.8, 4.1)], 1.0, 2.9, 'nozzle', 0.0)
+    sides(side)
+    return {'length': 45.0, 'span': 25.7}
+
+
 SHIPS = {
     'RSI_Constellation_Mk5_Centaurus': rsi_constellation_mk5_centaurus,
     'RSI_Polaris': rsi_polaris,
@@ -3366,6 +3761,12 @@ SHIPS = {
     'AEGS_Tiburon': aegs_tiburon,
     'AEGS_Reclaimer': aegs_reclaimer,
     'AEGS_Idris': aegs_idris,
+    'ARGO_MPUV': argo_mpuv,
+    'ARGO_ATLS': argo_atls,
+    'ARGO_SRV': argo_srv,
+    'ARGO_RAFT': argo_raft,
+    'ARGO_MOLE': argo_mole,
+    'ARGO_MOTH': argo_moth,
 }
 
 
