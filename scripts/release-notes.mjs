@@ -1,5 +1,5 @@
-// Prints the text of a GitHub release: how to install, the SHA-256 of the files, and the section
-// of the version in CHANGELOG.md.
+// Prints the text of a GitHub release: the section of the version in WHATS_NEW.md, how to install,
+// the SHA-256 of the files, and the section of the version in CHANGELOG.md.
 //
 //   node scripts/release-notes.mjs <folder with the files of the release>
 
@@ -21,10 +21,19 @@ for (const name of [setup, portable]) if (!files.includes(name)) throw new Error
 const sha256 = (name) => createHash('sha256').update(readFileSync(join(folder, name))).digest('hex');
 
 const escaped = version.replace(/\./g, '\\.');
-const changes = read('CHANGELOG.md').match(new RegExp(`^## \\[${escaped}\\].*\\n([\\s\\S]*?)(?=^## \\[|(?![\\s\\S]))`, 'm'))?.[1].trim();
-if (!changes) throw new Error(`CHANGELOG.md has no section for ${version}`);
+const section = (path, heading) => {
+  const text = read(path).match(new RegExp(`^## ${heading}.*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm'))?.[1].trim();
+  if (!text) throw new Error(`${path} has no section for ${version}`);
+  return text;
+};
+const news = section('WHATS_NEW.md', `${escaped}$`);
+const changes = section('CHANGELOG.md', `\\[${escaped}\\]`);
 
 console.log(`An unofficial, free touch panel for Star Citizen. It is independent and neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games.
+
+## What's new
+
+${news}
 
 ## Download
 

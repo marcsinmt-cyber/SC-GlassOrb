@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
+The panel now warns you, with a tone and a voice, and shows many more ships. For Windows (win64), built against the Star Citizen SDK `sc-5.0.4` (game version 5.0). It installs over 0.1.0 and keeps your settings.
+
 ### Added
 
 - **Alerts:** the panel warns when the data says that something needs you, and confirms what worked. 17 built-in rules in three levels: critical (red strip, pulsing edge, a tone of its own and a voice), caution (amber strip and a chime) and feedback (heard only). Critical: COLLISION ALERT over ground and in space, MISSILE, SHIELDS, HULL, INTERDICTION (silent when you end the jump yourself) and VITALS. COLLISION WARNING announces a collision a few seconds earlier. The strip opens between the lamps, with the values behind it, DISMISS and, where the game offers one, a suggested action such as PROX ASSIST ON or SCM MODE. An alert never sends anything: the action goes out only when you tap it, and EJECT only after it was held for 2 seconds.
@@ -17,8 +21,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - **Shield overview:** a shield side at 0 % is yellow instead of red, so that red means the hull.
-
 - **Ship models in the shield overview:** 14 RSI ships are rebuilt with far more detail and truer outlines, in the standard of the Polaris and the later ships: Galaxy, Perseus, Constellation Mk V Centaurus, Hermes, Apollo Medivac, Constellation Andromeda, Zeus Mk II CL, Meteor, Mantis, Scorpius, Aurora Mk I CL, Salvation, Ursa Rover and Skylark.
+
+### Known issues
+
+- The alerts are a help, not a guarantee: they know only what the game sends, about 20 times per second. INTERDICTION and VITALS follow the description of the game's data and were not yet seen in a real case.
+- Some of the new ships may still show the generic shape, because the game's internal names of those ships are not all confirmed. Please report it with the ship class shown on the SETUP page.
+- The connection between tablet and PC is not encrypted, so use it only in your own network, not in a public or shared Wi-Fi. If the tablet switches its screen off, set Auto-Lock to Never (iPad) or the longest screen timeout (Android).
+- Windows asks once whether SC GlassOrb may use the network, and the question takes the focus from the game. If the tablet does not find the PC: Windows Security › Firewall › Allow an app.
+- The installer and the app are not signed. Windows SmartScreen warns on the first start: choose "More info", then "Run anyway".
 
 ## [0.1.0] - 2026-12-27
 
