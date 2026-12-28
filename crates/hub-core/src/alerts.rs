@@ -550,6 +550,9 @@ impl AlertWatch {
         let ahead = in_space && within(m.prox_red, PROX_NEWS_SECS) && speed > limit("collisionSpeed") && gear != Some("DOWN");
         let prox_on = panel.controls.prox_assist.is_some().then_some(ControlId::ProxOn);
         cases.add("collision", "space", 0, ahead, [ms(200), ms(2000), ms(0), ms(10_000)], Repeat::Every(ms(3500)), "COLLISION WARNING", format!("Something is close · {speed:.0} m/s"), prox_on);
+        // The lamp turns yellow about two seconds before it turns red (recorded passes, 100 m/s).
+        let nears = panel.lamps.iter().any(|lamp| lamp.code == "PROX" && lamp.level == "minor");
+        let nears = nears && in_space && speed > limit("proximity") && gear != Some("DOWN") && !lamp("RADR");
 
         // ---- the fight
         let hit = lamp("HIT");
@@ -613,6 +616,8 @@ impl AlertWatch {
         // ---- cautions
         cases.add("sinkRate", "", 0, sinking, [ms(300), ms(2000), ms(0), ms(10_000)], Repeat::Never, "SINK RATE", to_ground, None);
         let close = prox && !in_space && speed > limit("proximity") && gear != Some("DOWN") && !falling && !in_fight && !hit && !traveling;
+        let nears = nears && !in_fight && !hit;
+        cases.add("proximity", "space", 0, nears, [ms(200), ms(500), ms(0), ms(10_000)], Repeat::Never, "PROXIMITY", format!("Something is ahead · {speed:.0} m/s"), prox_on);
         cases.add("proximity", "", 0, close, [ms(500), ms(2000), ms(0), ms(30_000)], Repeat::Never, "PROXIMITY", format!("Something is close · {speed:.0} m/s"), prox_on);
 
         let hovers = ground.is_some_and(|height| height < limit("gearHeight")) && speed < 30.0 && sink > -3.0 && !within(m.last_ground, 30.0);

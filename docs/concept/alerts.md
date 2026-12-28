@@ -58,7 +58,8 @@ A condition must hold for the given time before its alert starts. "Again" is the
 | Rule | Starts when | Suggested action |
 |---|---|---|
 | SINK RATE | Early stage of the collision warning: braking over 4 m/s², or the ground less than 6 s away at more than 15 m/s down, gear not down; again after 10 s | – |
-| PROXIMITY | PROX lamp MAJOR over 50 m/s near a planet, gear not down, 60 s after the last hit; 0.5 s; again after 30 s | PROX ASSIST ON |
+| PROXIMITY, in space | Early stage of the collision warning: PROX lamp MINOR over 50 m/s, gear not down, RADR lamp not red, 60 s after the last hit; 0.2 s; again after 10 s | PROX ASSIST ON |
+| PROXIMITY, near a planet | PROX lamp MAJOR over 50 m/s, gear not down, 60 s after the last hit; 0.5 s; again after 30 s | PROX ASSIST ON |
 | LANDING GEAR | Up: below 60 m, slower than 30 m/s, not climbing, 30 s after take-off; 2 s. Down: faster than 120 m/s; 2 s | GEAR DOWN / GEAR UP |
 | UNDER FIRE | HIT lamp MAJOR with shields on, once per fight (again after 60 s without a hit); hull damage. OFF also switches the flashes of the hits off | – |
 | SYSTEM FAULT | PWR, THR, COOL or WPN lamp MAJOR for 2 s, power on, not in a jump | – |
@@ -91,6 +92,7 @@ The engine of the app, run over Martin's recordings (`GLASSORB_CAPTURE=<file> ca
 | Constellation, 18 min, low flight, landings, one fight | 12 (2 critical, 10 caution) | 3 | COLLISION WARNING at 3:58: 24 m above the ground, 1.7 s left. MISSILE at 11:39, called twice: the first decoy left 7.4 s after the lamp. 12 hits, all on the shields |
 | Galaxy, 98 s, under fire | 2 (1 critical, 1 caution) | 1 | SHIELDS OFFLINE: the shields had been switched off while taking hits. 7 hits, 6 of them on the hull |
 | Galaxy, two recordings on the ground | 0 | 0 | |
+| Galaxy, 146 s in space, five fast passes at a large object (2026-12-28, made for this) | 8 (3 critical, 5 caution) | 4 | PROXIMITY in all five passes, COLLISION WARNING in the three in which the lamp turned red. Nothing in between, also not in hard turns. The lamp turns yellow 2.0 to 2.4 s before it turns red, at 90 to 108 m/s; Martin turned away between 1 s after yellow and 0.6 s after red |
 
 What the raw lamps would have done, and why the filters are there:
 
@@ -100,7 +102,7 @@ What the raw lamps would have done, and why the filters are there:
 - **HIT** flashes for 1 to 5 s per hit. Each further loss of a shield face meanwhile counts as another hit. Shields that empty without the lamp were switched off (NAV mode). The hull loses steps of about 0.4 %, also without the lamp.
 - Fuel reads 0 with the engines off and for one frame after sitting down.
 
-**Not confirmed by data:** the collision warning in space, the health at which a ship is lost (lowest recorded value 97 %), an interrupted jump and low vitals. These rules follow the API documentation and need Martin's test in the game. A recording in space with close passes and a jump ended by hand is asked for.
+**Not confirmed by data:** the health at which a ship is lost (lowest recorded value 97 %), an interrupted jump and low vitals. These rules follow the API documentation and need Martin's test in the game. A recording of a jump ended by hand is asked for.
 
 ## 6. Settings
 

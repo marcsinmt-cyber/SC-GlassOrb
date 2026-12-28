@@ -177,6 +177,27 @@ fn in_space_the_prox_lamp_warns_only_when_it_turns_red_at_speed() {
     assert!(blind.open().is_empty());
 }
 
+/// As recorded on a fast pass at a large object: yellow, two seconds later red, then turned away.
+#[test]
+fn a_pass_in_space_is_announced_before_the_lamp_turns_red() {
+    let mut run = Run::normal();
+    space(&mut run.panel);
+    run.fly(1.0);
+    lamp(&mut run.panel, "PROX", "minor");
+    run.fly(0.5);
+    assert_eq!(run.open(), ["proximity.space"]);
+    run.fly(1.5);
+    lamp(&mut run.panel, "PROX", "major");
+    run.fly(1.0);
+    assert_eq!(run.open(), ["collision.space"]);
+    lamp(&mut run.panel, "PROX", "minor");
+    run.fly(0.3);
+    lamp(&mut run.panel, "PROX", "nominal");
+    run.fly(3.0);
+    assert!(run.open().is_empty());
+    assert_eq!(run.tones(), ["caution", "collision"], "each heard once");
+}
+
 #[test]
 fn hits_have_three_colours() {
     let mut run = Run::normal();
