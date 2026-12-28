@@ -47,7 +47,7 @@
   let pad = $state<string | null>(null);
 
   /** The theme picker takes the left half of the page (Martin, 2026-12-24); so do the other lists. */
-  let picking = $state<'theme' | 'topBar' | 'autoPage' | 'tablets' | 'alerts' | null>(null);
+  let picking = $state<'theme' | 'screen' | 'topBar' | 'autoPage' | 'tablets' | 'alerts' | null>(null);
 
   let conn = $derived(link.conn);
   /** What the game sends about the ship: the theme and the ship model depend on it. */
@@ -126,6 +126,8 @@
       return { name, title: title.toUpperCase(), size };
     }),
   );
+  /** The chosen screen; it can be unplugged. */
+  let screenTitle = $derived(screens.find(({ name }) => name === settings.screen)?.title ?? 'not connected');
   let padPort = $derived(pad === null ? null : Number(pad));
   let padValid = $derived(padPort !== null && padPort >= 1 && padPort <= 65535);
 
@@ -257,6 +259,21 @@
       </div>
       <div class="pickfoot">
         <p class="note">A tap applies the theme at once. AUTO follows the manufacturer of the ship you are in.</p>
+        <button type="button" class="key cut mid" onclick={() => (picking = null)}><span class="word">DONE</span></button>
+      </div>
+    </Section>
+  </div>
+  {:else if picking === 'screen'}
+  <div class="picker">
+    <Section title="SCREEN">
+      {#snippet right()}<Chip text={settings.screen === null ? 'AUTO' : `MANUAL · ${screenTitle}`} />{/snippet}
+      <div class="themes">
+        {#each screens as screen (screen.name)}
+          {@render choice(screen.title, settings.screen === screen.name, () => change({ screen: screen.name }), false, screen.size)}
+        {/each}
+      </div>
+      <div class="pickfoot">
+        <p class="note">A tap moves the panel to that screen at once. AUTO takes a screen with 1920 × 720, or else one that is not the main screen.</p>
         <button type="button" class="key cut mid" onclick={() => (picking = null)}><span class="word">DONE</span></button>
       </div>
     </Section>
@@ -473,11 +490,11 @@
     </div>
     <div class="group">
       <span class="label">SCREEN</span>
-      <div class="cols two screens">
-        {@render choice('AUTO', settings.screen === null, () => change({ screen: null }), false, '1920 × 720 first')}
-        {#each screens as screen (screen.name)}
-          {@render choice(screen.title, settings.screen === screen.name, () => change({ screen: screen.name }), false, screen.size)}
-        {/each}
+      <div class="cols two">
+        {@render choice('AUTO', settings.screen === null, () => { if (picking === 'screen') picking = null; change({ screen: null }); }, false, '1920 × 720 first')}
+        <button type="button" class={['key cut', { active: settings.screen !== null, open: picking === 'screen' }]} aria-expanded={picking === 'screen'} onclick={() => (picking = picking === 'screen' ? null : 'screen')}>
+          <span class="word">MANUAL</span><span class="sub">{settings.screen === null ? 'choose a screen' : screenTitle}</span>
+        </button>
       </div>
     </div>
     <div class="group">
@@ -662,13 +679,6 @@
     grid-template-columns: minmax(0, 1fr) 214px;
     align-items: center;
     gap: 14px;
-  }
-  /* More than three screens: the list scrolls with the finger. */
-  .screens {
-    max-height: 136px;
-    overflow-y: auto;
-    touch-action: pan-y;
-    scrollbar-width: none;
   }
   .file {
     letter-spacing: 0;
