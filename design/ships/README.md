@@ -39,7 +39,7 @@ Greybox quality on purpose: each model is a coarse blockout that shows the ship'
 Martin approved the first, simple shapes on 2026-12-21. All 15 were rebuilt since then in the standard of the later ships, with
 widths measured along the hull on the RSI chart: the Polaris on 2026-12-25 (120 parts instead of 20, approved the same day), the
 others on 2026-12-27 because Martin found that they no longer matched the standard, the big ones above all. He approved the example, the Galaxy
-(136 parts instead of 18), the same day; his review of the other 13 is open. The silhouettes now cover the chart's by 94 to 98 %
+(136 parts instead of 18), the same day, and merged all 14 on 2026-12-28 (PR 34). The silhouettes now cover the chart's by 94 to 98 %
 (big ships and fighters, before: 69 to 87 %) and by about 90 % (Salvation, Ursa Rover, Skylark). The Skylark, the Ursa Rover and the Salvation are only
 27, 31 and 59 pixels long on the chart, so their inner parts are our own simplification. Apollo and Hermes share one hull.
 
