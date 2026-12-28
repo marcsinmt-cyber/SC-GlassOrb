@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Ideas** | I-001 (alert with a suggested action), I-019 (a tone per event), I-020 (spoken warnings), I-021 (levels for sound), I-022 (what the data can tell), I-046 (rule editor) |
-| **Status** | **Built, test in the game open** (2026-12-28). Martin's decisions the same day: the proposed rules plus the rule editor; tones in the manner of a fighter jet; the voice Nova; COLLISION ALERT instead of PULL UP, with COLLISION WARNING as its early stage; INTERDICTION instead of JUMP INTERRUPTED; no warning about the landing gear; hits in three colours only |
+| **Status** | **Built and on main** (2026-12-28, pull requests 35 and 36, merged by Martin after his test). Open: a real interdiction. Martin's decisions the same day: the proposed rules plus the rule editor; tones in the manner of a fighter jet; the voice Nova; COLLISION ALERT instead of PULL UP, with COLLISION WARNING as its early stage; INTERDICTION instead of JUMP INTERRUPTED; no warning about the landing gear; hits in three colours only |
 | **Asked for by** | Martin, 2026-12-28: "Wir können beginnen an den automatischen Rückmeldungen und Warnungen zu arbeiten" |
 | **Basis** | Decision D3 (alert plus one tap), decision U4 (alert only when needed, between the lamp groups), SDK `sc-5.0.4`, the recorded flights of 2026-12-20 (Constellation, 18 min) and 2026-12-22 (Galaxy) |
 | **Previews** | Interactive page (private, linked in the project), stills in the project files `previews/alerts/` |
