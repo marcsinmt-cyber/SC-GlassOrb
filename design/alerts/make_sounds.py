@@ -7,7 +7,7 @@ any real speaker. The app ships only the finished files, so it needs none of the
 
     pip install kokoro-onnx soundfile numpy praat-parselmouth      # and ffmpeg on the PATH
     # kokoro-v1.0.onnx and voices-v1.0.bin: from the releases of github.com/thewh1teagle/kokoro-onnx
-    python make_sounds.py --out out --tones jet --voice af_bella --own
+    python make_sounds.py --out ../../ui/src/sounds
 
 Files: `tone-<name>`, `calm-<phrase>` and `urgent-<phrase>`. A phrase is one call; what is said twice
 is played twice.
@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from tones import DIRECTIONS, RATE
+from tones import RATE, tones
 
 UI = Path(__file__).parents[2] / "ui/src/lib"
 # What the built-in rules say: `urgent` for critical alerts, `calm` for the rest.
@@ -135,29 +135,26 @@ def save(path, x):
 
 def main():
     parser = argparse.ArgumentParser(description="Tones and spoken phrases of the alerts")
-    parser.add_argument("--tones", choices=DIRECTIONS, help="write the tones of this direction")
-    parser.add_argument("--voice", help="a Kokoro voice, for example af_bella")
+    parser.add_argument("--voice", default="af_nova", help="a Kokoro voice")
     parser.add_argument("--delivery", choices=DELIVERY, default="strong")
-    parser.add_argument("--own", action="store_true", help="also the phrases for the player's own rules")
     parser.add_argument("--model", default="kokoro-v1.0.onnx")
     parser.add_argument("--voices", default="voices-v1.0.bin")
     parser.add_argument("--out", type=Path, default=Path("out"))
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor() as pool:
-        jobs = []
-        if args.tones:
-            for name, x in DIRECTIONS[args.tones]().items():
-                jobs.append(pool.submit(save, args.out / f"tone-{name}.mp3", level(x, TONE_DB.get(name, CRITICAL_TONE_DB))))
-        if args.voice:
-            speaker = Speaker(args.model, args.voices, args.voice)
-            own = own_phrases() if args.own else {}
-            for name, text in (PHRASES["calm"] | own).items():
-                jobs.append(pool.submit(save, args.out / f"calm-{name}.mp3", calm(speaker.say(text, 0.98))))
-            # A rule of the player can be critical too.
-            for name, text in (PHRASES["urgent"] | own).items():
-                loud = text.rstrip(".!") + "!"
-                jobs.append(pool.submit(save, args.out / f"urgent-{name}.mp3", urgent(speaker.say(loud, 0.93), args.delivery)))
+        jobs = [
+            pool.submit(save, args.out / f"tone-{name}.mp3", level(x, TONE_DB.get(name, CRITICAL_TONE_DB)))
+            for name, x in tones().items()
+        ]
+        speaker = Speaker(args.model, args.voices, args.voice)
+        own = own_phrases()
+        for name, text in (PHRASES["calm"] | own).items():
+            jobs.append(pool.submit(save, args.out / f"calm-{name}.mp3", calm(speaker.say(text, 0.98))))
+        # A rule of the player can be critical too.
+        for name, text in (PHRASES["urgent"] | own).items():
+            loud = text.rstrip(".!") + "!"
+            jobs.append(pool.submit(save, args.out / f"urgent-{name}.mp3", urgent(speaker.say(loud, 0.93), args.delivery)))
         for job in jobs:
             job.result()
 

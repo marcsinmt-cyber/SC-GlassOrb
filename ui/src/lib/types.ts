@@ -1,6 +1,6 @@
 // The state the Rust core sends (crates/hub-core: link.rs and panel.rs). Keep in step with it.
 
-import type { Alert, AlertOutput } from './alerts';
+import type { Alert, AlertOutput, AlertSound, Hit } from './alerts';
 import type { OwnRule } from './ownRules';
 
 /** `lost`: only on a tablet, the PC does not answer. */
@@ -190,6 +190,10 @@ export interface LinkState {
   situations: Situation[];
   /** What needs the player right now, the worst first. */
   alerts?: Alert[];
+  /** What is heard now. A new `seq` is a new sound. */
+  sound?: (AlertSound & { seq: number }) | null;
+  /** The last hit, for a moment. */
+  hit?: Hit | null;
 }
 
 /** What the player is doing, named like the page that fits it (`situation.rs`). */

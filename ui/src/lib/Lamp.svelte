@@ -1,11 +1,12 @@
 <script lang="ts">
+  import type { HitKind } from './alerts';
   import type { Lamp } from './types';
 
-  let { lamp }: { lamp: Lamp } = $props();
+  let { lamp, hit = null }: { lamp: Lamp; /** The HIT lamp takes the colour of the hits. */ hit?: HitKind | null } = $props();
   const WORDS = { nominal: 'nominal', off: 'off', minor: 'minor warning', major: 'major warning', none: 'no data' };
 </script>
 
-<div class={["lamp cut", lamp.level, { flashing: lamp.flashing }]} role="status" aria-label="{lamp.code}: {WORDS[lamp.level]}">
+<div class={["lamp cut", lamp.level, { flashing: lamp.flashing }]} role="status" aria-label="{lamp.code}: {WORDS[lamp.level]}" style:--crit={hit ? `var(--hit-${hit})` : undefined} style:--crit-txt={hit ? 'var(--hit-txt)' : undefined}>
   {lamp.code}
 </div>
 

@@ -1,7 +1,6 @@
 // Alerts and call-outs (docs/concept/alerts.md): what the panel shows and plays when the data says
 // that something needs the player. The core decides (it only reads); the panel only shows, plays a
 // sound and offers at most one action, which is sent by the player's tap and never by an alert.
-import type { IconName } from './icons';
 import rules from './alertRules.json';
 import phrases from './phrases.json';
 import type { ControlId } from './types';
@@ -16,14 +15,25 @@ export interface Alert {
   title: string;
   /** The values behind it, one short line. */
   detail: string;
-  /** The suggested action, or null: the game offers none for it. */
-  action: { control: ControlId; label: string; icon: IconName; hold?: boolean } | null;
+  /** The suggested action (suggestions.ts), or null: the game offers none for it. */
+  action: ControlId | null;
+  /** An alert about hits has their colour. */
+  hit?: HitKind | null;
 }
 
-/** The alert that shows: the first the player has not dismissed. The core sorts them, the worst first. */
-export function shownAlert(alerts: Alert[], dismissed: ReadonlySet<string>): { alert: Alert; more: number } | null {
-  const open = alerts.filter((alert) => !dismissed.has(alert.id));
-  return open.length ? { alert: open[0], more: open.length - 1 } : null;
+/**
+ * What a hit reached: the shields (blue), a ship whose shields are down (yellow) or the hull (red).
+ * Hits show in these three colours only, the same in every theme (Martin, 2026-12-28).
+ */
+export type HitKind = 'shield' | 'down' | 'hull';
+
+/** One hit, for a short flash. */
+export interface Hit {
+  /** Another number: another hit. */
+  seq: number;
+  kind: HitKind;
+  /** The shield face that took it, in the game's order. */
+  face: number | null;
 }
 
 /** What is heard: a tone, then the clips one after the other. */
@@ -67,7 +77,7 @@ export interface AlertLimit {
 /** The built-in rules, in the order of their weight. The core reads the same file. */
 export const RULES = rules as AlertRule[];
 
-/** The words of some clips: "Pull up! Pull up!" */
+/** The words of some clips: "Missile! Missile! Countermeasures!" */
 export function wordsOf(level: AlertLevel, clips: string[]): string {
   const words: Record<string, string> = level === 'critical' ? phrases.urgent : phrases.calm;
   return clips.map((clip) => words[clip]).join(' ');

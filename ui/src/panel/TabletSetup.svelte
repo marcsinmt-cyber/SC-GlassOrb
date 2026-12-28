@@ -7,6 +7,7 @@
   import Mark from '../lib/Mark.svelte';
   import Section from '../lib/Section.svelte';
   import type { LinkState, Settings } from '../lib/types';
+  import Stepper from './Stepper.svelte';
 
   let {
     me,
@@ -23,6 +24,7 @@
   } = $props();
 
   let found = $derived(link.conn.state !== 'lost');
+  let volume = $derived(settings?.alertVolume ?? 80);
   let full = $state(document.fullscreenElement !== null);
   const canFill = document.fullscreenEnabled && !fromHomeScreen();
 </script>
@@ -62,6 +64,14 @@
     <p class="note">These count for this tablet only. If the panel stutters during a jump, switch HYPERSPACE off.</p>
   </Section>
 
+  <Section title="ALERTS">
+    {#if settings}
+      {@render toggle('SOUND', 'tones and voice on this tablet', settings.alertSound ?? false, () => onchange({ alertSound: !settings.alertSound }))}
+      <Stepper name="Volume of the alerts" text="{volume} %" onstep={(n) => onchange({ alertVolume: Math.max(10, Math.min(100, volume + n * 10)) })} />
+    {/if}
+    <p class="note">Normally the PC is heard, and this tablet only while the panel on the PC is hidden. Which alerts there are, the PC decides: SETUP › ALERTS there.</p>
+  </Section>
+
   <Section title="TIPS">
     <dl class="facts tips">
       {#if !fromHomeScreen()}
@@ -84,8 +94,14 @@
 
 <style>
   .setup {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  .setup > :global(*) {
+    grid-column: span 2;
+  }
+  .setup > :global(:nth-child(-n + 2)) {
+    grid-column: span 3;
   }
   .setup :global(.note) {
     font-size: 18px;

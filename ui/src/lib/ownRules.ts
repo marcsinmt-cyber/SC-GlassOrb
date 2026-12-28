@@ -1,10 +1,9 @@
 // The player's own alert rules (docs/concept/alerts.md, section 9): what they can look at, how a
 // condition reads, and whether it is true now. The core decides when a rule speaks up
-// (crates/hub-core: rules.rs) and reads the same catalogue; here it is evaluated only to show the
+// (crates/hub-core: own_rules.rs) and reads the same catalogue; here it is evaluated only to show the
 // player the present values while editing.
 import type { Alert, AlertLevel, AlertOutput } from './alerts';
 import catalogue from './ruleFields.json';
-import { suggestion } from './suggestions';
 import type { ControlId, PanelState } from './types';
 
 export type FieldGroup = 'flight' | 'ship' | 'defence' | 'quantum' | 'lamps' | 'body' | 'game';
@@ -189,13 +188,12 @@ export function ruleName(rule: OwnRule): string {
 export function alertOf(rule: OwnRule, panel: PanelState): Alert | null {
   if (rule.level === 'feedback') return null;
   const field = fieldOf(rule.when[0]?.field);
-  const action = suggestion(rule.action);
   return {
     id: rule.id,
     level: rule.level,
     title: ruleName(rule),
     detail: field ? `${field.name} ${shownValue(field, valueOf(field, panel))}` : '',
-    action: action ? { control: action.control, label: action.label, icon: action.icon, hold: action.hold } : null,
+    action: rule.action,
   };
 }
 

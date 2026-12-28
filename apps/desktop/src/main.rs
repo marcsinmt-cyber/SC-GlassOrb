@@ -24,7 +24,7 @@ use std::time::Duration;
 
 use glassorb_hub_core::link::{read_recording, replay_info};
 use glassorb_hub_core::settings::{Settings, SourceKind};
-use glassorb_hub_core::{ControlId, Link, LinkState, PlayerInput, ReplayInfo, Source};
+use glassorb_hub_core::{AlertConfig, ControlId, Link, LinkState, PlayerInput, ReplayInfo, Source};
 use glassorb_hub_server::Tablets;
 use serde::Serialize;
 use tauri::menu::{Menu, MenuItem};
@@ -248,6 +248,13 @@ async fn tap_control(
     Ok(app.link.tap(control, input).await)
 }
 
+/// DISMISS on an alert: closes it here and on the tablets. Sends nothing.
+#[tauri::command]
+async fn dismiss_alert(app: Shared<'_>, id: String) -> Result<(), ()> {
+    app.link.dismiss_alert(&id);
+    Ok(())
+}
+
 #[tauri::command]
 async fn get_settings(app: Shared<'_>) -> Result<Settings, ()> {
     Ok(lock(&app.settings).clone())
@@ -303,6 +310,7 @@ async fn apply_settings(handle: AppHandle, app: Shared<'_>, settings: Settings) 
     let previous = std::mem::replace(&mut *lock(&app.settings), settings.clone());
     // First of all, so that switching "send actions to the game" off holds whatever follows.
     app.link.set_sending(settings.send_actions);
+    app.link.set_alerts(AlertConfig::new(&settings));
     settings.save(&app.settings_path)?;
     // At once, so the panel follows the theme without waiting for the data source.
     announce_settings(&handle, &app);
@@ -438,6 +446,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             get_state,
             tap_control,
+            dismiss_alert,
             get_settings,
             get_info,
             apply_settings,
@@ -470,6 +479,7 @@ fn main() {
                 replay: Mutex::new(None),
             });
             app.link.set_sending(settings.send_actions);
+            app.link.set_alerts(AlertConfig::new(&settings));
             handle.manage(Arc::clone(&app));
             let tablets = tablets::create(&handle, &app, &handle.path().app_config_dir()?.join("tablets.json"));
             handle.manage(tablets.clone());

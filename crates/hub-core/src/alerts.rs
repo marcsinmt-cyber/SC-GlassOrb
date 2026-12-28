@@ -109,6 +109,8 @@ pub struct Sound {
 const HIT_PAUSE: Duration = Duration::from_millis(400);
 /// After a hit on the hull, a lesser one does not take the flash away.
 const HULL_FIRST: Duration = Duration::from_millis(1000);
+/// Less than this share of the shields is none.
+const SHIELDS_DOWN: f32 = 0.005;
 /// A sound or a hit stays in the state this long, for the windows to pick it up.
 const SOUND_SHOWN: Duration = Duration::from_millis(1500);
 /// A caution folds away after this time: it was seen or it is no news any more.
@@ -225,6 +227,8 @@ pub(crate) struct Case {
 /// What the rules need to know from the frames before.
 #[derive(Clone, Debug, Default)]
 struct Memory {
+    /// There was a frame before: only then is a state news.
+    seen: bool,
     ship: bool,
     gear: Option<&'static str>,
     traveling: bool,
@@ -238,6 +242,7 @@ struct Memory {
     last_fight: Option<Instant>,
     /// The shields were full since they were switched on; below half, their return is worth a word.
     shields_full: bool,
+    shields_gone: bool,
     shields_were_low: bool,
     hull: Vec<(Instant, f32)>,
     prox: bool,
@@ -376,7 +381,7 @@ impl AlertWatch {
         let Some((lamp_before, faces_before, hull_before)) = self.struck.replace((lamp, faces.clone(), hull)) else {
             return;
         };
-        let up = panel.shields.powered && panel.shields.level.is_some_and(|level| level > 0.005);
+        let up = panel.shields.powered && panel.shields.level.is_some_and(|level| level >= SHIELDS_DOWN);
         let face = (0..faces.len().min(faces_before.len()))
             .filter(|_| up && faces.len() == faces_before.len())
             .map(|index| (index, faces_before[index] - faces[index]))
@@ -563,14 +568,18 @@ impl AlertWatch {
         let powered = panel.shields.powered;
         let level = panel.shields.level.unwrap_or(0.0);
         let nav = flight.master_mode == Some("NAV");
+        let down = level < SHIELDS_DOWN;
         m.shields_full = powered && (m.shields_full || level > 0.95);
-        let shields_low = m.shields_full && flight.master_mode == Some("SCM") && level < share("shields");
+        // Shields that load again after they were down are low, but that is good news.
+        m.shields_gone = m.shields_full && level < 0.95 && (m.shields_gone || down);
+        let falling_shields = m.shields_full && flight.master_mode == Some("SCM");
         cases.add(
             "shields", "off", 1, hit && !powered && panel.controls.shields.is_some(), [ms(200), ms(6000), ms(0), ms(0)], Repeat::Slower(ms(8000)), "SHIELDS OFFLINE",
             if nav { "You take hits in NAV mode" } else { "You take hits, the shields have no power" }.to_owned(),
             Some(if nav { ControlId::ScmMode } else { ControlId::ShieldsOn }),
         );
-        cases.add("shields", "low", 0, shields_low, [ms(300), ms(3000), ms(0), ms(0)], Repeat::Slower(ms(8000)), "SHIELDS LOW", format!("Shields {}", percent(level)), None);
+        cases.add("shields", "down", 1, falling_shields && down, [ms(200), ms(3000), ms(0), ms(0)], Repeat::Slower(ms(8000)), "SHIELDS DOWN", "The next hit reaches the hull".to_owned(), None);
+        cases.add("shields", "low", 0, falling_shields && !m.shields_gone && level < share("shields"), [ms(300), ms(1500), ms(0), ms(0)], Repeat::Slower(ms(8000)), "SHIELDS LOW", format!("Shields {}", percent(level)), None);
 
         let hull = panel.hull.unwrap_or(1.0);
         cases.add("hull", "", 0, ship && hull > 0.0 && hull < share("hull"), [ms(1000), ms(3000), ms(0), ms(0)], Repeat::Slower(ms(8000)), "HULL CRITICAL", format!("Ship health {}", percent(hull)), Some(ControlId::Eject));
@@ -637,7 +646,7 @@ impl AlertWatch {
         m.gear = gear;
         let full = |value: Option<f32>| value.is_some_and(|value| value >= 1.0);
         let ready = quantum == Some("IDLE") && nav && full(panel.quantum.spool) && full(panel.quantum.calibration);
-        if ready && !m.ready {
+        if ready && !m.ready && m.seen {
             events.push(event("jumpReady", 0));
         }
         // Ready until the drive is used or loses its target: the last step before the jump is ALIGNING.
@@ -661,6 +670,7 @@ impl AlertWatch {
             }
             m.crime = Some(crime);
         }
+        m.seen = true;
         (cases.list, events)
     }
 }
@@ -700,7 +710,7 @@ impl Cases<'_> {
             action,
             hit: match (rule.id.as_str(), case) {
                 ("fire", "hit") => Some(HitKind::Shield),
-                ("shields", "off") => Some(HitKind::Down),
+                ("shields", _) => Some(HitKind::Down),
                 ("fire", "hull") => Some(HitKind::Hull),
                 _ => None,
             },

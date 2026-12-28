@@ -5,6 +5,7 @@
   import type { Alert } from '../lib/alerts';
   import { Hold } from '../lib/hold.svelte';
   import Icon from '../lib/Icon.svelte';
+  import { suggestion } from '../lib/suggestions';
   import { HOLD_TO_CONFIRM_MS, type Deck } from './deck';
 
   let {
@@ -15,13 +16,13 @@
     ondismiss,
   }: { alert: Alert; more: number; deck: Deck; /** Shown by the TEST key: the action sends nothing. */ test?: boolean; ondismiss: () => void } = $props();
 
-  let action = $derived(alert.action);
+  let action = $derived(suggestion(alert.action));
   let feedback = $derived(action ? deck.feedback[action.control] : undefined);
   const hold = new Hold(HOLD_TO_CONFIRM_MS, () => action && deck.tap(action.control, true));
   onDestroy(hold.cancel);
 </script>
 
-<div class={['alert', alert.level]} role="alert">
+<div class={['alert', alert.level, { [`hit-${alert.hit}`]: alert.hit }]} role="alert">
   <div class="body cut">
   <svg class="sign" viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M12 3.5l9.5 17h-19zM12 10v5M12 17.6v.2" />
@@ -61,11 +62,27 @@
     display: flex;
     gap: 8px;
     animation: open 0.15s ease-out;
+    --tone: var(--warn);
+    --tone-txt: var(--crit-txt);
+  }
+  .critical {
+    --tone: var(--crit);
+  }
+  /* About hits: in the colour of the hits. */
+  .hit-shield {
+    --tone: var(--hit-shield);
+  }
+  .hit-down {
+    --tone: var(--hit-down);
+    --tone-txt: var(--hit-txt);
+  }
+  .hit-hull {
+    --tone: var(--hit-hull);
   }
   .body {
     --c: 8px;
-    --bc: var(--warn);
-    --bg-fill: color-mix(in srgb, var(--warn) 14%, var(--panel));
+    --bc: var(--tone);
+    --bg-fill: color-mix(in srgb, var(--tone) 14%, var(--panel));
     flex: 1;
     min-width: 0;
     display: flex;
@@ -75,9 +92,8 @@
     color: var(--txt);
   }
   .critical .body {
-    --bc: var(--crit);
-    --bg-fill: var(--crit);
-    color: var(--crit-txt);
+    --bg-fill: var(--tone);
+    color: var(--tone-txt);
   }
   @keyframes open {
     from {
@@ -90,7 +106,7 @@
   }
   .caution .sign,
   .caution .title {
-    color: var(--warn);
+    color: var(--tone);
   }
   .what {
     flex: 1;

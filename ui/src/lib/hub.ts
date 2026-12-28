@@ -5,9 +5,9 @@ import { IDLE } from './idle';
 import type { AppInfo, ControlId, LinkState, Settings, TapResult } from './types';
 
 /** What the tablet follows from the PC's settings, and the build of the app there. */
-type FromPc = Pick<Settings, 'theme' | 'topBar' | 'hyperspace' | 'autoPage' | 'autoPageOff'> & Pick<AppInfo, 'version' | 'commit'>;
+type FromPc = Pick<Settings, 'theme' | 'topBar' | 'hyperspace' | 'autoPage' | 'autoPageOff' | 'alertSound' | 'alertVolume'> & Pick<AppInfo, 'version' | 'commit'>;
 /** What the tablet decides for itself. */
-type Own = Partial<Pick<Settings, 'hyperspace' | 'autoPage'>>;
+type Own = Partial<Pick<Settings, 'hyperspace' | 'autoPage' | 'alertSound' | 'alertVolume'>>;
 
 /** What the PC says about this tablet. */
 export interface Me {
@@ -217,13 +217,21 @@ export async function tap(control: ControlId, confirmed: boolean): Promise<TapRe
   return (await answer.json()) as TapResult;
 }
 
+/** Closes an alert, here and on the PC. */
+export async function dismiss(id: string): Promise<void> {
+  await post('/api/dismiss', { id });
+}
+
 export function version(): Pick<AppInfo, 'version' | 'commit'> {
   return { version: fromPc?.version ?? null, commit: fromPc?.commit ?? '' };
 }
 
-/** Keeps the settings this tablet decides for itself, on this tablet. */
-export function keepOwn({ hyperspace, autoPage }: Settings) {
-  own = { hyperspace, autoPage };
+/** Keeps the settings this tablet decides for itself, on this tablet: those that were changed here. */
+export function keepOwn(settings: Settings) {
+  const before: Partial<Settings> = { ...fromPc, ...own };
+  for (const key of ['hyperspace', 'autoPage', 'alertSound', 'alertVolume'] as const) {
+    if (settings[key] !== before[key]) own = { ...own, [key]: settings[key] };
+  }
   try {
     localStorage.setItem(STORE, JSON.stringify(own));
   } catch {

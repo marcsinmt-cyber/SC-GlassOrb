@@ -5,7 +5,8 @@ use std::time::{Duration, Instant};
 use glassorb_hub_core::alerts::{Alert, AlertConfig, AlertWatch, HitKind, Level};
 use glassorb_hub_core::panel::{Control, Ship, Vitals};
 use glassorb_hub_core::settings::Settings;
-use glassorb_hub_core::{ControlId, PanelState};
+use glassorb_hub_core::{demo, ControlId, PanelState, Sound};
+use sc_telemetry_proto::v1::TelemetryStreamResponse;
 
 fn control(text: &'static str, on: bool) -> Option<Control> {
     Some(Control { text, on, switchable: true })
@@ -415,9 +416,22 @@ fn lamps_that_are_red_by_design_say_nothing() {
 }
 
 #[test]
+fn a_drive_that_was_ready_before_is_no_news() {
+    let mut run = Run::normal();
+    run.panel.flight.master_mode = Some("NAV");
+    run.panel.quantum.state = Some("IDLE".into());
+    run.panel.quantum.spool = Some(1.0);
+    run.panel.quantum.calibration = Some(1.0);
+    run.watch.reset();
+    run.fly(3.0);
+    assert!(run.heard.is_empty(), "{:?}: the app was started with a calibrated drive", run.heard);
+}
+
+#[test]
 fn feedback_is_heard_once_and_shows_nothing() {
     let mut run = Run::normal();
     run.panel.flight.master_mode = Some("NAV");
+    run.fly(1.0);
     run.panel.quantum.spool = Some(1.0);
     run.panel.quantum.calibration = Some(1.0);
     run.fly(5.0);
@@ -492,39 +506,53 @@ fn the_alert_code_cannot_reach_the_action_gateway() {
     }
 }
 
+/// What the alerts make of a flight: the ids of the strips, the sounds and the kinds of the hits.
+/// With `-- --nocapture` it prints the course.
+fn course(frames: &[TelemetryStreamResponse]) -> (Vec<String>, Vec<Sound>, Vec<HitKind>) {
+    let time = |frame: &TelemetryStreamResponse| frame.header.as_ref().map_or(0, |header| header.game_time_unix_ms);
+    let mut watch = AlertWatch::default();
+    let start = Instant::now();
+    let (mut strips, mut sounds, mut hits) = (Vec::new(), Vec::<Sound>::new(), Vec::new());
+    let (mut open, mut last_hit): (Vec<String>, u64) = (Vec::new(), 0);
+    for frame in frames {
+        #[allow(clippy::cast_sign_loss)]
+        let ms = (time(frame) - time(&frames[0])).max(0) as u64;
+        let now = start + Duration::from_millis(ms);
+        let panel = PanelState::from_frame(frame);
+        watch.observe(&panel, panel.ship.is_some(), now);
+        let t = ms as f32 / 1000.0;
+        for alert in watch.open().iter().filter(|alert| !open.contains(&alert.id)) {
+            strips.push(alert.id.clone());
+            println!("{t:7.1} {:?} {} · {} · {:?}", alert.level, alert.title, alert.detail, alert.action);
+        }
+        open = watch.open().iter().map(|alert| alert.id.clone()).collect();
+        if let Some(sound) = watch.sound(now).filter(|sound| sounds.last().is_none_or(|last| sound.seq > last.seq)) {
+            println!("{t:7.1}    heard: {} {}", sound.tone, sound.clips.join(" "));
+            sounds.push(sound.clone());
+        }
+        if let Some(hit) = watch.hit(now).filter(|hit| hit.seq > last_hit) {
+            last_hit = hit.seq;
+            println!("{t:7.1}    hit: {:?} {:?}", hit.kind, hit.face);
+            hits.push(hit.kind);
+        }
+    }
+    println!("{} alerts, {} urgent sounds, {} hits", strips.len(), sounds.iter().filter(|sound| sound.urgent).count(), hits.len());
+    (strips, sounds, hits)
+}
+
+/// The simulator shows the three colours of the hits and what goes with them, and nothing by mistake.
+#[test]
+fn the_demo_flight_shows_each_kind_of_hit() {
+    let (strips, _, hits) = course(&demo::flight());
+    assert_eq!(strips, ["fire.hit", "shields.down", "fire.hull"]);
+    assert!([HitKind::Shield, HitKind::Down, HitKind::Hull].iter().all(|kind| hits.contains(kind)), "{hits:?}");
+}
+
 /// Prints what a real recording would have shown when `GLASSORB_CAPTURE` names one. Recordings are
 /// private, so this does nothing in the automated build.
 #[test]
 fn a_real_recording_stays_calm() {
-    let Some(path) = std::env::var_os("GLASSORB_CAPTURE") else {
-        return;
-    };
-    let frames = glassorb_hub_core::link::read_recording(std::path::Path::new(&path)).expect("the recording reads");
-    let first = frames[0].header.as_ref().unwrap().game_time_unix_ms;
-    let mut watch = AlertWatch::default();
-    let start = Instant::now();
-    let (mut open, mut seq, mut hit): (Vec<String>, u64, u64) = (Vec::new(), 0, 0);
-    let (mut starts, mut spoken) = (0, 0);
-    for frame in &frames {
-        #[allow(clippy::cast_sign_loss)]
-        let ms = (frame.header.as_ref().unwrap().game_time_unix_ms - first).max(0) as u64;
-        let now = start + Duration::from_millis(ms);
-        watch.observe(&PanelState::from_frame(frame), true, now);
-        let t = ms as f32 / 1000.0;
-        for alert in watch.open().iter().filter(|alert| !open.contains(&alert.id)) {
-            starts += 1;
-            println!("{t:7.1} {:?} {} · {} · {:?}", alert.level, alert.title, alert.detail, alert.action);
-        }
-        open = watch.open().iter().map(|alert| alert.id.clone()).collect();
-        if let Some(sound) = watch.sound(now).filter(|sound| sound.seq > seq) {
-            seq = sound.seq;
-            spoken += usize::from(sound.urgent);
-            println!("{t:7.1}    heard: {} {}", sound.tone, sound.clips.join(" "));
-        }
-        if let Some(struck) = watch.hit(now).filter(|struck| struck.seq > hit) {
-            hit = struck.seq;
-            println!("{t:7.1}    hit: {:?} {:?}", struck.kind, struck.face);
-        }
+    if let Some(path) = std::env::var_os("GLASSORB_CAPTURE") {
+        course(&glassorb_hub_core::link::read_recording(std::path::Path::new(&path)).expect("the recording reads"));
     }
-    println!("{starts} alerts, {spoken} urgent sounds");
 }

@@ -71,6 +71,12 @@ export async function tapControl(control: ControlId, confirmed = false): Promise
   return { control, outcome: taps[control] ?? 'sent', requested: false, message: 'browser preview, nothing sent' };
 }
 
+/** Closes an alert on every panel until its cause was gone once. */
+export async function dismissAlert(id: string): Promise<void> {
+  if (inTauri) await invoke('dismiss_alert', { id });
+  if (viaHub) await hub.dismiss(id);
+}
+
 export const DEFAULT_SETTINGS: Settings = {
   source: 'demo',
   port: 2942,
@@ -85,6 +91,8 @@ export const DEFAULT_SETTINGS: Settings = {
   hyperspace: true,
   autoPage: true,
   autoPageOff: [],
+  alertSound: true,
+  alertVolume: 80,
 };
 
 const BROWSER_INFO: AppInfo = {
