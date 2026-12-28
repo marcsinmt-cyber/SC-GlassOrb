@@ -5,6 +5,7 @@
 // `?tablet=start` and `?tablet=pair` the pages before it.
 
 import * as hub from './hub';
+import type { AlertOutput } from './alerts';
 import { IDLE } from './idle';
 import type { AppInfo, ControlId, LinkState, Outcome, Settings, Tablets, TapResult } from './types';
 
@@ -166,6 +167,11 @@ export async function setPanelVisible(visible: boolean): Promise<void> {
 /** Opens the settings window (SETUP page of the panel). */
 export async function openSettings(): Promise<void> {
   if (inTauri) await invoke('open_settings');
+}
+
+/** Plays the sound of a rule once (SETUP page). */
+export async function testAlert(rule: string, output: AlertOutput): Promise<void> {
+  window.dispatchEvent(new CustomEvent('test-alert', { detail: { rule, output } }));
 }
 
 /** Ends the app (panel, settings window and tray icon). */

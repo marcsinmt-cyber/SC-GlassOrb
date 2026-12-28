@@ -28,6 +28,8 @@ export const ICONS = {
   dockingRequest: '<path d="M3 8h6v8H3M21 8h-6v8h6M9 12h6"/>',
   doors: '<rect x="5" y="3" width="14" height="18"/><path d="M12 3v18M9 12h.01M15 12h.01"/>',
   doorLock: '<rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  eject: '<path d="M12 3l8 9H4zM4 17h16M4 21h16"/>',
+  play: '<path d="M8 5l11 7-11 7z"/>',
   // Mining, Salvage and On foot pages, and the symbols of the vitals (same drawings as the mockups).
   miningMode: '<path d="M4 20l3-6 5-1 4 3 1 4zM20 3l-7 8"/>',
   laserType: '<path d="M3 12h7M10 12l10-5M10 12l10 5"/>',

@@ -1,0 +1,208 @@
+<script lang="ts">
+  // The alert between the two lamp groups (decision U4): only there while something is wrong.
+  // Its action goes the same way as a tap on a tile; the alert itself sends nothing.
+  import { onDestroy } from 'svelte';
+  import type { Alert } from '../lib/alerts';
+  import { Hold } from '../lib/hold.svelte';
+  import Icon from '../lib/Icon.svelte';
+  import { HOLD_TO_CONFIRM_MS, type Deck } from './deck';
+
+  let { alert, more, deck, ondismiss }: { alert: Alert; more: number; deck: Deck; ondismiss: () => void } = $props();
+
+  let action = $derived(alert.action);
+  let feedback = $derived(action ? deck.feedback[action.control] : undefined);
+  const hold = new Hold(HOLD_TO_CONFIRM_MS, () => action && deck.tap(action.control, true));
+  onDestroy(hold.cancel);
+</script>
+
+<div class={['alert', alert.level]} role="alert">
+  <div class="body cut">
+  <svg class="sign" viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 3.5l9.5 17h-19zM12 10v5M12 17.6v.2" />
+  </svg>
+  <div class="what">
+    <span class="title">{alert.title}{#if more > 0}<span class="more num">+{more}</span>{/if}</span>
+    <span class="detail num">{alert.detail}</span>
+  </div>
+  </div>
+  {#if action}
+    <button
+      type="button"
+      class={['act cut', { hold: action.hold, sent: feedback?.word === null }]}
+      disabled={!deck.tappable.has(action.control)}
+      title={feedback?.message}
+      onclick={action.hold ? undefined : () => deck.tap(action.control)}
+      onpointerdown={action.hold ? hold.start : undefined}
+      onpointerup={hold.cancel}
+      onpointercancel={hold.cancel}
+      onlostpointercapture={hold.cancel}
+    >
+      {#if hold.progress > 0}<span class="fill" aria-hidden="true" style:width="{hold.progress * 100}%"></span>{/if}
+      <Icon name={action.icon} size={30} />
+      <span class="words">
+        <span class="hint">{action.hold ? `HOLD ${HOLD_TO_CONFIRM_MS / 1000} s` : 'SUGGESTED ACTION'}</span>
+        <span class="label2">{feedback?.word ?? action.label}</span>
+      </span>
+    </button>
+  {/if}
+  <button type="button" class="dismiss cut" onclick={ondismiss}>DISMISS</button>
+</div>
+
+<style>
+  .alert {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    gap: 8px;
+    animation: open 0.15s ease-out;
+  }
+  .body {
+    --c: 8px;
+    --bc: var(--warn);
+    --bg-fill: color-mix(in srgb, var(--warn) 14%, var(--panel));
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 16px;
+    color: var(--txt);
+  }
+  .critical .body {
+    --bc: var(--crit);
+    --bg-fill: var(--crit);
+    color: var(--crit-txt);
+  }
+  @keyframes open {
+    from {
+      opacity: 0;
+      transform: scaleX(0.9);
+    }
+  }
+  .sign {
+    flex: none;
+  }
+  .caution .sign,
+  .caution .title {
+    color: var(--warn);
+  }
+  .what {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 29px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .critical .title {
+    font-size: 34px;
+  }
+  .more {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0;
+    padding: 2px 7px;
+    border: 1px solid currentColor;
+  }
+  .detail {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  button {
+    --c: 8px;
+    position: relative;
+    height: 100%;
+    flex: none;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--txt);
+    text-align: left;
+    appearance: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:enabled:active {
+    filter: brightness(1.35);
+  }
+  button:focus-visible {
+    outline: none;
+  }
+  .act {
+    --bc: var(--acc);
+    --bg-fill: var(--acc);
+    min-width: 250px;
+    padding: 0 18px;
+    color: var(--acc-txt);
+  }
+  .act:disabled {
+    --bs: dashed;
+    --bg-fill: var(--raised);
+    color: var(--dim);
+    cursor: default;
+  }
+  /* Cannot be taken back: looks like the hold tiles of the pages. */
+  .act.hold {
+    --bc: var(--crit);
+    --bg-fill: var(--panel);
+    color: var(--crit);
+  }
+  .act.hold > :global(svg) {
+    position: relative;
+  }
+  .words {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    white-space: nowrap;
+  }
+  .hint {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+  .label2 {
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    line-height: 1;
+  }
+  .fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--crit);
+    opacity: 0.55;
+  }
+  .sent {
+    animation: sent 0.6s ease-out;
+  }
+  @keyframes sent {
+    from {
+      filter: brightness(1.7);
+    }
+  }
+  .dismiss {
+    --bg-fill: var(--panel);
+    padding: 0 16px;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+</style>

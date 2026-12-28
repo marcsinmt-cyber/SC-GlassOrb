@@ -3,14 +3,16 @@
   // never takes the focus from the game. The settings window stays for typing (passphrase) and
   // for the time the panel is hidden; both edit the same settings. Every change applies at once.
   import { onDestroy, onMount } from 'svelte';
+  import { nextOutput, RULES, type AlertLevel, type AlertOutput } from '../lib/alerts';
   import { SITUATIONS } from '../lib/autoPage';
   import {
     DEFAULT_SETTINGS, applySettings, clearPassphrase, getInfo, openSettings, pastePassphrase, pickRecording,
-    reconnect, watchSettings,
+    reconnect, testAlert, watchSettings,
   } from '../lib/backend';
   import Chip from '../lib/Chip.svelte';
   import { minutes, versionLabel } from '../lib/format';
   import { Hold } from '../lib/hold.svelte';
+  import Icon from '../lib/Icon.svelte';
   import Mark from '../lib/Mark.svelte';
   import Section from '../lib/Section.svelte';
   import { modelFor } from '../lib/shipModels';
@@ -43,7 +45,7 @@
   let pad = $state<string | null>(null);
 
   /** The theme picker takes the left half of the page (Martin, 2026-12-24); so do the other lists. */
-  let picking = $state<'theme' | 'topBar' | 'autoPage' | 'tablets' | null>(null);
+  let picking = $state<'theme' | 'topBar' | 'autoPage' | 'tablets' | 'alerts' | null>(null);
 
   let conn = $derived(link.conn);
   /** What the game sends about the ship: the theme and the ship model depend on it. */
@@ -53,6 +55,19 @@
   );
   let autoKeys = $derived(SITUATIONS.map((item) => ({ item, on: !settings.autoPageOff.includes(item.id) })));
   let autoCount = $derived(autoKeys.filter(({ on }) => on).length);
+  // Alerts: one list per level, six rules each, so nothing scrolls.
+  const LEVELS: { id: AlertLevel; label: string }[] = [
+    { id: 'critical', label: 'CRITICAL' },
+    { id: 'caution', label: 'CAUTION' },
+    { id: 'feedback', label: 'FEEDBACK' },
+  ];
+  let level = $state<AlertLevel>('critical');
+  let rules = $derived(RULES.map((rule) => ({ rule, output: settings.alertOutputs?.[rule.id] ?? rule.output })));
+  let ruleCount = $derived(rules.filter(({ output }) => output !== 'off').length);
+  let sound = $derived(settings.alertSound ?? true);
+  let volume = $derived(settings.alertVolume ?? 70);
+  const setOutput = (id: string, output: AlertOutput) => change({ alertOutputs: { ...settings.alertOutputs, [id]: output } });
+  const setVolume = (percent: number) => change({ alertVolume: Math.max(10, Math.min(100, percent)) });
   let topCount = $derived(topKeys.filter(({ on }) => on).length);
   /** Connected to the game, and it sends none of the values: its debug info is off. */
   let noPerf = $derived(conn.state === 'live' && conn.source === 'game' && Object.values(link.panel.perf).every((v) => v === null));
@@ -202,6 +217,34 @@
   {:else if picking === 'tablets'}
   <div class="picker">
     <TabletsPanel {tablets} onclose={() => (picking = null)} />
+  </div>
+  {:else if picking === 'alerts'}
+  <div class="picker">
+    <Section title="ALERTS">
+      {#snippet right()}<Chip text={sound ? `${ruleCount} OF ${RULES.length} ON` : 'SOUND OFF'} tone={sound ? undefined : 'warn'} />{/snippet}
+      <div class="values rules">
+        {#each rules.filter(({ rule }) => rule.level === level) as { rule, output } (rule.id)}
+          <div class="rule">
+            <button type="button" class="key cut wide" onclick={() => setOutput(rule.id, nextOutput(rule, output))} aria-label="{rule.name}: {output}, change">
+              <span class="word name">{rule.name}</span>
+              <span class="sub what">{rule.what}</span>
+              <span class={['onoff', { on: output !== 'off' }]}>{output.toUpperCase()}</span>
+              <span class={['led', { on: output !== 'off' }]} aria-hidden="true"></span>
+            </button>
+            <button type="button" class="key cut mid play" disabled={output === 'off' || output === 'show'} onclick={() => testAlert(rule.id, output)} aria-label="Play {rule.name}"><Icon name="play" size={26} /></button>
+          </div>
+        {/each}
+      </div>
+      <div class="rulefoot">
+        {#each LEVELS as item (item.id)}{@render choice(item.label, level === item.id, () => (level = item.id))}{/each}
+        <div class="volume">
+          <button type="button" class="key cut mid" onclick={() => setVolume(volume - 10)} aria-label="Quieter"><span class="word">–</span></button>
+          <span class="now num">{volume}<span class="sub">&nbsp;%</span></span>
+          <button type="button" class="key cut mid" onclick={() => setVolume(volume + 10)} aria-label="Louder"><span class="word">+</span></button>
+        </div>
+        <button type="button" class="key cut mid" onclick={() => (picking = null)}><span class="word">DONE</span></button>
+      </div>
+    </Section>
   </div>
   {:else if picking === 'autoPage'}
   <div class="picker">
@@ -370,7 +413,18 @@
         </button>
       </div>
     </div>
-    <p class="note">Taps on the panel always leave the focus in the game.</p>
+    <div class="group">
+      <span class="label">ALERTS</span>
+      <div class="cols two">
+        <button type="button" class={['key cut', { open: picking === 'alerts' }]} aria-expanded={picking === 'alerts'} onclick={() => (picking = picking === 'alerts' ? null : 'alerts')}>
+          <span class="word">ALERTS</span><span class="sub">{ruleCount} OF {RULES.length} ON</span>
+        </button>
+        <button type="button" class="key cut led-right" role="switch" aria-checked={sound} aria-label="Sound of the alerts" onclick={() => change({ alertSound: !sound })}>
+          <span class="word">SOUND</span><span class="sub">{sound ? `ON · ${volume} %` : 'OFF'}</span>
+          <span class={['led', { on: sound }]} aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
   </Section>
 
   <div class="stack">
@@ -463,6 +517,34 @@
   .values .onoff {
     width: 48px;
     text-align: right;
+  }
+  .rule {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 72px;
+    gap: 8px;
+  }
+  .rules .key {
+    height: 62px;
+  }
+  .rules .key .name {
+    flex: 0 0 225px;
+  }
+  .rules .onoff {
+    width: 76px;
+  }
+  .play {
+    padding: 0;
+  }
+  .rulefoot {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 220px 120px;
+    gap: 8px;
+  }
+  .volume {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) 64px;
+    align-items: center;
+    text-align: center;
   }
   .swatches {
     display: flex;

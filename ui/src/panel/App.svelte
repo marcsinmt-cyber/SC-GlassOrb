@@ -11,6 +11,7 @@
   import Bar from '../lib/Bar.svelte';
   import ShieldDiagram from '../lib/ShieldDiagram.svelte';
   import Stat from '../lib/Stat.svelte';
+  import { shownAlert } from '../lib/alerts';
   import { asked, chosen, followed, SETTLE_MS, Touch, wantedPage, type PageState } from '../lib/autoPage';
   import { applySettings, getInfo, tapControl, watchSettings, watchState } from '../lib/backend';
   import { DASH, fuelTone, percent, versionLabel } from '../lib/format';
@@ -21,6 +22,7 @@
   import { shardText, topNumbers } from '../lib/topBar';
   import { applyTheme, baseTheme, DEFAULT_THEME, themeFor } from '../lib/theme';
   import type { ControlId, LinkState, Settings, ThemeName, TopValue } from '../lib/types';
+  import AlertStrip from './AlertStrip.svelte';
   import ConnChip from './ConnChip.svelte';
   import QuitButton from './QuitButton.svelte';
   import Cables from './Cables.svelte';
@@ -176,6 +178,17 @@
   const FACES = ['FRONT', 'REAR', 'LEFT', 'RIGHT'];
 
   let onFoot = $derived(page === 'onfoot' && !setup);
+
+  // The alert that shows (docs/concept/alerts.md). DISMISS closes it until its cause is gone once.
+  let alerts = $derived(conn.state === 'live' ? (link.alerts ?? []) : []);
+  let dismissed = $state.raw<ReadonlySet<string>>(new Set());
+  $effect(() => {
+    const now = new Set(alerts.map(({ id }) => id));
+    untrack(() => {
+      if ([...dismissed].some((id) => !now.has(id))) dismissed = new Set([...dismissed].filter((id) => now.has(id)));
+    });
+  });
+  let shown = $derived(shownAlert(alerts, dismissed));
   let shipTop = $derived(
     panel.ship
       ? [panel.ship.manufacturer.toUpperCase(), panel.crew.role].filter(Boolean).join(' · ')
@@ -268,7 +281,7 @@
     </div>
   </header>
 
-  <main class={{ stale: stale && !setup, foot: onFoot, settling: settling && !setup }}>
+  <main class={{ stale: stale && !setup, foot: onFoot, short: onFoot && shown, settling: settling && !setup }}>
     <Hyperspace quantum={panel.quantum} live={conn.state === 'live'} enabled={hyperspace} {theme} {scale} foot={onFoot} centre={tablet ? [939, 350] : [onFoot ? 1016 : 974, 360]} onamount={(amount) => (jump = amount)} />
     {#if setup}
       {#if me}<TabletSetup {me} {link} {settings} {version} onchange={change} />
@@ -318,13 +331,15 @@
     {/if}
   </main>
 
-  {#if !onFoot}
-    <footer aria-label="Annunciators" class={{ stale }}>
-      {#each panel.lamps as lamp (lamp.code)}
-        <Lamp {lamp} />
+  {#if !onFoot || shown}
+    <footer aria-label="Annunciators" class={{ stale, split: shown }}>
+      {#each panel.lamps as lamp, i (lamp.code)}
+        {#if i === 5 && shown}<AlertStrip {...shown} {deck} ondismiss={() => (dismissed = new Set([...dismissed, shown!.alert.id]))} />{/if}
+        {#if !onFoot}<Lamp {lamp} />{/if}
       {/each}
     </footer>
   {/if}
+  {#if shown?.alert.level === 'critical'}<div class="glow" aria-hidden="true"></div>{/if}
   {#if theme === 'greys'}<Cables {scale} page={setup ? 'setup' : page} />{/if}
 </Stage>
 
@@ -583,6 +598,10 @@
     grid-template-columns: 568px minmax(0, 1fr) 456px;
     padding: 12px;
   }
+  /* An alert below the On foot page: its strip brings the lower margin. */
+  main.foot.short {
+    padding-bottom: 0;
+  }
   .shields,
   main > :global(.zone-shields) {
     grid-column: 3;
@@ -643,5 +662,27 @@
     padding: 12px;
     align-items: stretch;
     background: var(--bar, none);
+  }
+  /* An alert is open (decision U4): the lamps move to the edges, five on each side. */
+  footer.split > :global(.lamp) {
+    flex: 0 0 84px;
+    font-size: 19px;
+    letter-spacing: 0.02em;
+  }
+  /* A critical alert is seen from the corner of the eye: the edge of the panel pulses, once a second. */
+  .glow {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    box-shadow:
+      inset 0 0 0 5px var(--crit),
+      inset 0 0 70px 6px color-mix(in srgb, var(--crit) 65%, transparent);
+    animation: glow 1s ease-in-out infinite;
+  }
+  @keyframes glow {
+    50% {
+      opacity: 0.25;
+    }
   }
 </style>

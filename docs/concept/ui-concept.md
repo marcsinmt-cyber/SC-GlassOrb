@@ -75,6 +75,7 @@ Alert variants: suggested action with one-tap button plus DISMISS, alert only (D
 - Alert active: the lamps shrink into two groups of five at the left and right edge (84 px each, same grouping as the in-game MFDs), and the alert appears between them (about 968 px): warning sign, condition, "Suggested action" line, action button (at least 220 px wide, 64 px high) and DISMISS (64 px high). It covers nothing; all lamps stay readable.
 - Boards: "Flight page · alert shown" and "Flight page · no alert"; Mining shows the alert-only variant. Martin's marked-up Flight board is kept beside them.
 - Open detail: the transition (lamps slide outwards, about 150 ms) and what happens with two alerts at once (proposal: the most severe one shows, a counter such as "1 of 2" allows stepping through).
+- **Worked out (2026-12-28):** levels, rules, sounds and what happens with several alerts are in [alerts.md](alerts.md).
 
 **Decision U5 (Martin, 2026-12-19, by note on the canvas): the quantum panel depends on the master mode.** In his words: "for the quantum window i have an idea - only show it when master mode is in NAV, in SCM Mode defence actions with Flares and Noise". Drawn for the lower right panel of the Flight and Scan pages:
 
