@@ -2,10 +2,16 @@
   // One arc per shield face around a top view of the ship, nose up. Face order of the game: front,
   // back, left, right. The ship is its own greybox model when there is one (look C: flat shape, edge
   // lines and an outline, coloured with the theme), otherwise the generic ship shape.
+  import type { Hit } from './alerts';
   import type { ShipModel } from './shipModels';
 
-  let { faces, powered, model = null, size = 190 }: { faces: number[]; powered: boolean; model?: ShipModel | null; size?: number } =
-    $props();
+  let {
+    faces,
+    powered,
+    model = null,
+    size = 190,
+    hit = null,
+  }: { faces: number[]; powered: boolean; model?: ShipModel | null; size?: number; /** Flashes once per hit. */ hit?: Hit | null } = $props();
 
   const uid = $props.id();
   const R = 84;
@@ -35,9 +41,14 @@
   let layout = $derived(LAYOUT[shown.length]);
   let live = $derived(powered && !!LAYOUT[faces.length]);
 
+  // A hit on the shields lights the face that took it, one with the shields down the whole ring, and
+  // one on the hull the ship itself.
+  let struck = $derived(!hit || hit.kind === 'hull' ? [] : hit.kind === 'shield' && hit.face !== null && hit.face < layout.centers.length ? [hit.face] : layout.centers.map((_, i) => i));
+
   function tone(fraction: number): string {
     const pct = fraction * 100;
-    return pct >= 60 ? 'var(--acc)' : pct >= 30 ? 'var(--warn)' : 'var(--crit)';
+    // A face that is down is yellow, as the hits on it: red is for the hull.
+    return pct >= 60 ? 'var(--acc)' : pct >= 30 ? 'var(--warn)' : pct >= 0.5 ? 'var(--crit)' : 'var(--hit-down)';
   }
 </script>
 
@@ -66,11 +77,34 @@
     <polygon points="100,42 116,84 124,136 112,158 88,158 76,136 84,84" fill="var(--raised)" stroke="var(--dim)" stroke-width="2" />
     <line x1="92" y1="84" x2="108" y2="84" stroke="var(--dim)" stroke-width="2" />
   {/if}
+  {#if hit}
+    {#key hit.seq}
+      <g class="hit" style:--hit="var(--hit-{hit.kind})">
+        {#each struck as index (index)}
+          <path d={arc(layout.centers[index], layout.half)} fill="none" stroke="var(--hit)" stroke-width="18" stroke-dasharray={hit.kind === 'down' ? '10 8' : undefined} />
+        {/each}
+        {#if hit.kind === 'hull'}
+          {#if model}<rect x={SHIP.x} y={SHIP.y} width={SHIP.w} height={SHIP.w} fill="var(--hit)" mask="url(#{uid}-fill)" />
+          {:else}<polygon points="100,42 116,84 124,136 112,158 88,158 76,136 84,84" fill="var(--hit)" />{/if}
+        {/if}
+      </g>
+    {/key}
+  {/if}
 </svg>
 
 <style>
   svg {
     flex: none;
     display: block;
+  }
+  .hit {
+    opacity: 0;
+    animation: hit 0.7s ease-out;
+  }
+  @keyframes hit {
+    0%,
+    30% {
+      opacity: 1;
+    }
   }
 </style>

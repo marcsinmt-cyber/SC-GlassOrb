@@ -148,7 +148,7 @@ fn a_jump_shows_its_progress_by_distance_from_its_first_frame() {
         PanelState::from_frame(&frame).with_jump(&jump).quantum.progress
     };
     assert_eq!(at(20.0), None, "no jump");
-    assert_eq!(at(31.0), Some(0.0), "aligning");
+    assert_eq!(at(33.0), Some(0.0), "aligning");
     assert_eq!(at(35.0), Some(0.0), "the first frame of the jump is its start");
     // The demo jump starts slowly: 99.3 % of its 24 Gm are left at 35 s, half of them at 44 s.
     let under_way = at(44.0).expect("under way");

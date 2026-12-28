@@ -1,5 +1,8 @@
 // The state the Rust core sends (crates/hub-core: link.rs and panel.rs). Keep in step with it.
 
+import type { Alert, AlertOutput, AlertSound, Hit } from './alerts';
+import type { OwnRule } from './ownRules';
+
 /** `lost`: only on a tablet, the PC does not answer. */
 export type ConnState = 'idle' | 'connecting' | 'live' | 'stale' | 'offline' | 'rejected' | 'lost';
 export type SourceKind = 'game' | 'demo' | 'replay';
@@ -152,6 +155,8 @@ export type ControlId =
   | Exclude<ControlKey, 'seatPress' | 'playerPress' | 'proxAssist'>
   /** Proximity assist is sent as ON or OFF: the game ignores its toggle (bug B-004). */
   | 'proxOn' | 'proxOff'
+  /** Suggested by an alert: set, not toggled, so a late tap cannot switch the wrong way. */
+  | 'gearDown' | 'gearUp' | 'shieldsOn' | 'eject'
   | 'quantumEngage'
   | 'laserType' | 'module1' | 'module2' | 'module3' | 'jettison'
   | 'radarPing' | 'focusDown' | 'focusUp'
@@ -183,6 +188,12 @@ export interface LinkState {
   actions: ActionsView;
   /** What the player is doing, the most important first. Empty while it is not known. */
   situations: Situation[];
+  /** What needs the player right now, the worst first. */
+  alerts?: Alert[];
+  /** What is heard now. A new `seq` is a new sound. */
+  sound?: (AlertSound & { seq: number }) | null;
+  /** The last hit, for a moment. */
+  hit?: Hit | null;
 }
 
 /** What the player is doing, named like the page that fits it (`situation.rs`). */
@@ -211,6 +222,16 @@ export interface Settings {
   autoPage: boolean;
   /** The situations that do not change the page. */
   autoPageOff: string[];
+  /** Alerts and call-outs are heard. */
+  alertSound?: boolean;
+  /** 10 to 100 %. */
+  alertVolume?: number;
+  /** How a rule makes itself known, where the player changed it. */
+  alertOutputs?: Record<string, AlertOutput>;
+  /** The limits of the built-in rules, where the player changed them. */
+  alertLimits?: Record<string, number>;
+  /** The rules the player made. */
+  ownAlerts?: OwnRule[];
 }
 
 export type TopValue = 'serverFps' | 'fps' | 'ping' | 'vram' | 'shard';

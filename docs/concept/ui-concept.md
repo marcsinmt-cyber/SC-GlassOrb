@@ -75,6 +75,7 @@ Alert variants: suggested action with one-tap button plus DISMISS, alert only (D
 - Alert active: the lamps shrink into two groups of five at the left and right edge (84 px each, same grouping as the in-game MFDs), and the alert appears between them (about 968 px): warning sign, condition, "Suggested action" line, action button (at least 220 px wide, 64 px high) and DISMISS (64 px high). It covers nothing; all lamps stay readable.
 - Boards: "Flight page · alert shown" and "Flight page · no alert"; Mining shows the alert-only variant. Martin's marked-up Flight board is kept beside them.
 - Open detail: the transition (lamps slide outwards, about 150 ms) and what happens with two alerts at once (proposal: the most severe one shows, a counter such as "1 of 2" allows stepping through).
+- **Worked out (2026-12-28):** levels, rules, sounds and what happens with several alerts are in [alerts.md](alerts.md).
 
 **Decision U5 (Martin, 2026-12-19, by note on the canvas): the quantum panel depends on the master mode.** In his words: "for the quantum window i have an idea - only show it when master mode is in NAV, in SCM Mode defence actions with Flares and Noise". Drawn for the lower right panel of the Flight and Scan pages:
 
@@ -238,7 +239,7 @@ Open on these pages: which telemetry fields and comparisons the condition picker
 - App name (licence §3): **SC GlassOrb**, set by Martin on 2026-12-19, spelling confirmed. All boards show SC GLASSORB with the line "unofficial fan tool". Open: whether the prefix "SC" is acceptable under the Developer Terms (no CIG names in the app name; "SC" abbreviates the game's name). To be asked together with the other questions to CIG.
 - App mark: an orb with a spaceship in orbit, whose engine trail is the orbit. Idea by Martin, chosen from four drafts and approved for the app on 2026-12-24. Colours: orb in the accent colour, trail and ship in the warning colour of the theme (RSI: lavender and amber). Files and rules: `design/logo/`.
 - Setup pages (section 8) and the Salvage page: Martin answered "sehr gut", no change requests.
-- Sounds and voice warnings (ideas I-019 to I-021): Martin wants distinct tones per event and spoken warnings with a suggestion ("pull up", "missile lock"). The rule editor already has the hook ("also signal with: sound"); which sound or phrase a rule plays is not drawn yet. To be brainstormed once a base version exists (Martin).
+- Sounds and voice warnings (ideas I-019 to I-021): Martin wants distinct tones per event and spoken warnings with a suggestion ("pull up", "missile lock"). The rule editor already has the hook ("also signal with: sound"); which sound or phrase a rule plays is not drawn yet. To be brainstormed once a base version exists (Martin). Built in 2026-12: [alerts.md](alerts.md).
 - Tablet layouts (iPad 4:3, Android 16:10) for layout A.
 - Ship model in the shield overview (idea I-023): Martin wants the actual ship in top view, greybox quality. Reference chart in `Ship Designs/`. For later, not drawn.
 - Units of some vitals (pressure, radiation, hunger, thirst) are assumed in the mockup and must be checked against the SDK field catalog.

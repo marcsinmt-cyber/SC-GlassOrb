@@ -11,16 +11,19 @@
   import Bar from '../lib/Bar.svelte';
   import ShieldDiagram from '../lib/ShieldDiagram.svelte';
   import Stat from '../lib/Stat.svelte';
+  import type { Alert, HitKind } from '../lib/alerts';
   import { asked, chosen, followed, SETTLE_MS, Touch, wantedPage, type PageState } from '../lib/autoPage';
-  import { applySettings, getInfo, tapControl, watchSettings, watchState } from '../lib/backend';
+  import { applySettings, dismissAlert, getInfo, tapControl, watchSettings, watchState, type AlertTest } from '../lib/backend';
   import { DASH, fuelTone, percent, versionLabel } from '../lib/format';
   import { IDLE } from '../lib/idle';
   import type { Me } from '../lib/hub';
   import { modelFor } from '../lib/shipModels';
   import { feedbackFor, FLASH_MS, WORD_MS, type Feedback } from '../lib/taps';
+  import * as sounds from '../lib/sounds';
   import { shardText, topNumbers } from '../lib/topBar';
   import { applyTheme, baseTheme, DEFAULT_THEME, themeFor } from '../lib/theme';
   import type { ControlId, LinkState, Settings, ThemeName, TopValue } from '../lib/types';
+  import AlertStrip from './AlertStrip.svelte';
   import ConnChip from './ConnChip.svelte';
   import QuitButton from './QuitButton.svelte';
   import Cables from './Cables.svelte';
@@ -173,9 +176,59 @@
     { key: 'shields', label: 'SHIELDS', icon: 'shields' },
     { key: 'weapons', label: 'WEAPONS', icon: 'weapons' },
   ];
+  /** How long the TEST key shows an alert. */
+  const TEST_MS = 6000;
   const FACES = ['FRONT', 'REAR', 'LEFT', 'RIGHT'];
 
   let onFoot = $derived(page === 'onfoot' && !setup);
+
+  // The alert that shows is the first; the core sorts them, the worst first (docs/concept/alerts.md).
+  let alerts = $derived(link.alerts ?? []);
+  // TEST on the SETUP page: the alert shows for a moment, and its action is not sent.
+  let tested = $state.raw<Alert | null>(null);
+  let shown = $derived(tested ? { alert: tested, more: 0 } : alerts.length > 0 ? { alert: alerts[0], more: alerts.length - 1 } : null);
+  let shownDeck = $derived<Deck>(tested ? { ...deck, tap: () => (tested = null) } : deck);
+  let testing: ReturnType<typeof setTimeout>;
+  function showTest(event: Event) {
+    clearTimeout(testing);
+    const { alert, sound } = (event as CustomEvent<AlertTest>).detail;
+    tested = alert;
+    if (sound) void sounds.play(sound, volume);
+    testing = setTimeout(() => (tested = null), TEST_MS);
+  }
+  const dismiss = (id: string) => {
+    if (tested) tested = null;
+    else dismissAlert(id).catch((error) => console.error('the alert stays open:', error));
+  };
+
+  // What is heard: on the PC while its panel shows, on a tablet as its own setting says.
+  let heard = $derived((settings?.alertSound ?? false) && (tablet || (settings?.showPanel ?? true)));
+  let volume = $derived(settings?.alertVolume ?? 80);
+  let played: number | null = null;
+  $effect(() => {
+    const sound = link.sound ?? null;
+    const on = heard;
+    // The settings decide, so a sound waits for them.
+    if (settings === null) return;
+    untrack(() => {
+      if (sound === null || sound.seq === played) return;
+      played = sound.seq;
+      if (on) void sounds.play(sound, volume);
+    });
+  });
+  $effect(() => {
+    if (!heard) sounds.stop();
+  });
+
+  // Hits: a short flash of the panel's edge and of what was hit in the ship drawing, and the HIT
+  // lamp, all in the colour of the hit. The core sends at most two in a second.
+  let hit = $derived(link.hit ?? null);
+  let lastHit = $state<HitKind | null>(null);
+  let hitLamp = $derived(panel.lamps.some(({ code, level }) => code === 'HIT' && level === 'major'));
+  $effect(() => {
+    if (hit) lastHit = hit.kind;
+    else if (!hitLamp) lastHit = null;
+  });
   let shipTop = $derived(
     panel.ship
       ? [panel.ship.manufacturer.toUpperCase(), panel.crew.role].filter(Boolean).join(' · ')
@@ -197,11 +250,15 @@
       return {
         name,
         value: pct === null ? { text: DASH, unit: '' } : { text: String(pct), unit: '%' },
-        tone: (pct === null || pct >= 60 ? '' : pct >= 30 ? 'warn' : 'crit') as '' | 'warn' | 'crit',
+        tone: (pct === null || pct >= 60 ? '' : pct >= 30 ? 'warn' : pct >= 1 ? 'crit' : 'down') as '' | 'warn' | 'crit' | 'down',
       };
     }),
   );
 
+  onMount(() => {
+    window.addEventListener('alert-test', showTest);
+    return () => window.removeEventListener('alert-test', showTest);
+  });
   onMount(() => {
     let stop = () => {};
     let stopSettings = () => {};
@@ -218,7 +275,7 @@
 <!-- No browser menu (Back, Reload, Print …) on the panel: a long touch would open it (bug B-008). -->
 <svelte:window
   oncontextmenu={(event) => event.preventDefault()}
-  onpointerdowncapture={(event) => touch.down(event.pointerId, performance.now())}
+  onpointerdowncapture={(event) => (sounds.unlock(), touch.down(event.pointerId, performance.now()))}
   onpointerupcapture={(event) => touch.up(event.pointerId, performance.now())}
   onpointercancelcapture={(event) => touch.up(event.pointerId, performance.now())}
 />
@@ -268,7 +325,7 @@
     </div>
   </header>
 
-  <main class={{ stale: stale && !setup, foot: onFoot, settling: settling && !setup }}>
+  <main class={{ stale: stale && !setup, foot: onFoot, short: onFoot && shown, settling: settling && !setup }}>
     <Hyperspace quantum={panel.quantum} live={conn.state === 'live'} enabled={hyperspace} {theme} {scale} foot={onFoot} centre={tablet ? [939, 350] : [onFoot ? 1016 : 974, 360]} onamount={(amount) => (jump = amount)} />
     {#if setup}
       {#if me}<TabletSetup {me} {link} {settings} {version} onchange={change} />
@@ -296,7 +353,7 @@
           {:else}<Chip text={shieldPct === null ? DASH : `${shieldPct} %`} />{/if}
         {/snippet}
         <div class="shieldbody">
-          <ShieldDiagram faces={panel.shields.faces} powered={panel.shields.powered} model={shipModel} size={tablet ? 220 : 190} />
+          <ShieldDiagram faces={panel.shields.faces} powered={panel.shields.powered} model={shipModel} size={tablet ? 220 : 190} {hit} />
           <div class="faces">
             {#each faces as face (face.name)}
               <Stat label={face.name} value={face.value} size={32} tone={face.tone} />
@@ -318,13 +375,16 @@
     {/if}
   </main>
 
-  {#if !onFoot}
-    <footer aria-label="Annunciators" class={{ stale }}>
-      {#each panel.lamps as lamp (lamp.code)}
-        <Lamp {lamp} />
+  {#if !onFoot || shown}
+    <footer aria-label="Annunciators" class={{ stale, split: shown }}>
+      {#each panel.lamps as lamp, i (lamp.code)}
+        {#if i === 5 && shown}<AlertStrip {...shown} deck={shownDeck} test={tested !== null} ondismiss={() => dismiss(shown!.alert.id)} />{/if}
+        {#if !onFoot}<Lamp {lamp} hit={lamp.code === 'HIT' && lamp.level === 'major' ? lastHit : null} />{/if}
       {/each}
     </footer>
   {/if}
+  {#if shown?.alert.level === 'critical'}<div class="glow" aria-hidden="true" style:--glow={shown.alert.hit ? `var(--hit-${shown.alert.hit})` : undefined}></div>{/if}
+  {#if hit}{#key hit.seq}<div class="struck" aria-hidden="true" style:--glow="var(--hit-{hit.kind})"></div>{/key}{/if}
   {#if theme === 'greys'}<Cables {scale} page={setup ? 'setup' : page} />{/if}
 </Stage>
 
@@ -583,6 +643,10 @@
     grid-template-columns: 568px minmax(0, 1fr) 456px;
     padding: 12px;
   }
+  /* An alert below the On foot page: its strip brings the lower margin. */
+  main.foot.short {
+    padding-bottom: 0;
+  }
   .shields,
   main > :global(.zone-shields) {
     grid-column: 3;
@@ -643,5 +707,44 @@
     padding: 12px;
     align-items: stretch;
     background: var(--bar, none);
+  }
+  /* An alert is open (decision U4): the lamps move to the edges, five on each side. */
+  footer.split > :global(.lamp) {
+    flex: 0 0 84px;
+    font-size: 19px;
+    letter-spacing: 0.02em;
+  }
+  /* A critical alert is seen from the corner of the eye: the edge of the panel pulses, once a second. */
+  .glow,
+  .struck {
+    --glow: var(--crit);
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    box-shadow:
+      inset 0 0 0 5px var(--glow),
+      inset 0 0 70px 6px color-mix(in srgb, var(--glow) 65%, transparent);
+    animation: glow 1s ease-in-out infinite;
+  }
+  /* One hit: one short flash, wider than the pulse of an alert. */
+  .struck {
+    z-index: 6;
+    opacity: 0;
+    box-shadow:
+      inset 0 0 0 9px var(--glow),
+      inset 0 0 130px 14px color-mix(in srgb, var(--glow) 75%, transparent);
+    animation: struck 0.38s ease-out;
+  }
+  @keyframes struck {
+    0%,
+    25% {
+      opacity: 1;
+    }
+  }
+  @keyframes glow {
+    50% {
+      opacity: 0.25;
+    }
   }
 </style>

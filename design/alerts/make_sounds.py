@@ -1,0 +1,163 @@
+"""Makes the sounds of the alerts (docs/concept/alerts.md): tones and spoken phrases, one mp3 each.
+
+The tones are synthesised (tones.py). The phrases are spoken by Kokoro-82M (model and voices: Apache
+2.0), through kokoro-onnx (MIT). Critical phrases then get an urgent delivery: higher and livelier
+pitch, more presence, pressed and louder, in the manner of a jet's voice warnings. It is no copy of
+any real speaker. The app ships only the finished files, so it needs none of these tools.
+
+    pip install kokoro-onnx soundfile numpy praat-parselmouth      # and ffmpeg on the PATH
+    # kokoro-v1.0.onnx and voices-v1.0.bin: from the releases of github.com/thewh1teagle/kokoro-onnx
+    python make_sounds.py --out ../../ui/src/sounds
+
+Files: `tone-<name>`, `calm-<phrase>` and `urgent-<phrase>`. A phrase is one call; what is said twice
+is played twice.
+"""
+
+import argparse
+import json
+import subprocess
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+from tones import RATE, tones
+
+UI = Path(__file__).parents[2] / "ui/src/lib"
+# What the built-in rules say: `urgent` for critical alerts, `calm` for the rest.
+PHRASES = json.loads((UI / "phrases.json").read_text("utf-8"))
+# What a rule of the player can say comes from the catalogue of values the editor uses.
+CATALOGUE = json.loads((UI / "ruleFields.json").read_text("utf-8"))
+
+# How sharp the urgent delivery is: pitch, how lively it is, length, presence (dB), pressure.
+DELIVERY = {
+    "strong": {"pitch": 1.14, "lively": 1.35, "length": 0.95, "presence": 5.0, "drive": 1.3, "ratio": 3.5},
+    "sharp": {"pitch": 1.24, "lively": 1.6, "length": 0.9, "presence": 7.5, "drive": 1.8, "ratio": 5.0},
+}
+# Loudness in dB (RMS of the parts that sound). An urgent call is clearly louder than a calm one.
+TONE_DB = {"caution": -16.5, "feedback": -21, "own1": -14, "own2": -14, "own3": -14, "own4": -14}
+CRITICAL_TONE_DB, URGENT_DB, CALM_DB = -11.5, -9.5, -16
+
+
+def own_phrases():
+    """`<value>-low`, `<value>-high` and `<value>-<STATE>`, as `speech` in ownRules.ts names them."""
+    out = {}
+    for field in CATALOGUE:
+        if "values" in field:
+            out |= {f"{field['id']}-{state.replace(' ', '')}": text for state, text in field["values"].items()}
+            if len(field["values"]) > 2:
+                out[f"{field['id']}-changed"] = f"{field['name'].capitalize()} changed."
+        else:
+            out |= {f"{field['id']}-low": field["low"], f"{field['id']}-high": field["high"]}
+    return out
+
+
+def level(x, db):
+    heard = x[np.abs(x) > 0.03 * np.abs(x).max()]
+    x = x * 10 ** (db / 20) / np.sqrt((heard**2).mean())
+    return np.tanh(x / 0.94) * 0.94
+
+
+def equalise(x, low, high, presence):
+    spectrum, freq = np.fft.rfft(x), np.maximum(np.fft.rfftfreq(len(x), 1 / RATE), 1)
+    gain = 1 / np.sqrt(1 + (low / freq) ** 6) / np.sqrt(1 + (freq / high) ** 10)
+    gain *= 10 ** (presence / 20 * np.exp(-(np.log2(freq / 2900) ** 2)))
+    gain *= 10 ** (-2.5 / 20 * np.exp(-((np.log2(freq / 420) / 0.7) ** 2)))
+    return np.fft.irfft(spectrum * gain, len(x))
+
+
+def compress(x, ratio, attack=0.003, release=0.06):
+    fall = np.exp(-1 / (release * RATE))
+    envelope, now = np.zeros(len(x)), 0.0
+    for i, value in enumerate(np.abs(x)):
+        now = value if value > now * fall else now * fall
+        envelope[i] = now
+    smooth = max(1, int(attack * RATE))
+    envelope = np.maximum(envelope, np.convolve(envelope, np.ones(smooth) / smooth, "same"))
+    threshold = envelope.max() * 10 ** (-24 / 20)
+    x = x * np.where(envelope > threshold, (np.maximum(envelope, 1e-9) / threshold) ** (1 / ratio - 1), 1)
+    return x / np.abs(x).max()
+
+
+def raise_pitch(x, pitch, lively, length):
+    """Higher and with wider swings, by overlap-add, which keeps the consonants clean."""
+    import parselmouth
+    from parselmouth.praat import call
+
+    sound = parselmouth.Sound(x.astype(np.float64), RATE)
+    manipulation = call(sound, "To Manipulation", 0.01, 100, 500)
+    tier = call(manipulation, "Extract pitch tier")
+    count = call(tier, "Get number of points")
+    if count:
+        times = [call(tier, "Get time from index", i + 1) for i in range(count)]
+        freq = np.array([call(tier, "Get value at index", i + 1) for i in range(count)])
+        centre = np.exp(np.log(freq).mean())
+        call(tier, "Remove points between", 0, sound.duration)
+        for at, value in zip(times, centre * pitch * (freq / centre) ** lively):
+            call(tier, "Add point", at, float(np.clip(value, 150, 480)))
+        call([tier, manipulation], "Replace pitch tier")
+    duration = call("Create DurationTier", "length", 0, sound.duration)
+    call(duration, "Add point", 0, length)
+    call([duration, manipulation], "Replace duration tier")
+    return call(manipulation, "Get resynthesis (overlap-add)").values[0]
+
+
+def urgent(x, delivery):
+    how = DELIVERY[delivery]
+    x = equalise(raise_pitch(x, how["pitch"], how["lively"], how["length"]), 240, 7200, how["presence"])
+    x = np.tanh(compress(x, how["ratio"]) * how["drive"]) / np.tanh(how["drive"])
+    return level(x, URGENT_DB)
+
+
+def calm(x):
+    return level(equalise(x, 220, 7200, 2.5), CALM_DB)
+
+
+class Speaker:
+    def __init__(self, model, voices, voice):
+        from kokoro_onnx import Kokoro
+
+        self.kokoro, self.voice = Kokoro(model, voices), voice
+
+    def say(self, text, speed):
+        audio, _ = self.kokoro.create(text, voice=self.voice, speed=speed, lang="en-gb" if self.voice[0] == "b" else "en-us")
+        loud = np.where(np.abs(audio) > 0.012)[0]
+        return audio[max(0, loud[0] - 160) : loud[-1] + 700]
+
+
+def save(path, x):
+    with tempfile.NamedTemporaryFile(suffix=".wav") as wav:
+        sf.write(wav.name, x, RATE)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", wav.name, "-ac", "1", "-b:a", "48k", str(path)], check=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Tones and spoken phrases of the alerts")
+    parser.add_argument("--voice", default="af_nova", help="a Kokoro voice")
+    parser.add_argument("--delivery", choices=DELIVERY, default="strong")
+    parser.add_argument("--model", default="kokoro-v1.0.onnx")
+    parser.add_argument("--voices", default="voices-v1.0.bin")
+    parser.add_argument("--out", type=Path, default=Path("out"))
+    args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor() as pool:
+        jobs = [
+            pool.submit(save, args.out / f"tone-{name}.mp3", level(x, TONE_DB.get(name, CRITICAL_TONE_DB)))
+            for name, x in tones().items()
+        ]
+        speaker = Speaker(args.model, args.voices, args.voice)
+        own = own_phrases()
+        for name, text in (PHRASES["calm"] | own).items():
+            jobs.append(pool.submit(save, args.out / f"calm-{name}.mp3", calm(speaker.say(text, 0.98))))
+        # A rule of the player can be critical too.
+        for name, text in (PHRASES["urgent"] | own).items():
+            loud = text.rstrip(".!") + "!"
+            jobs.append(pool.submit(save, args.out / f"urgent-{name}.mp3", urgent(speaker.say(loud, 0.93), args.delivery)))
+        for job in jobs:
+            job.result()
+
+
+if __name__ == "__main__":
+    main()

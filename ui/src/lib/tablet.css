@@ -41,10 +41,31 @@
   height: 84px;
   padding: 12px;
 }
+/* An alert is open: narrower lamps, so its words and its action fit between them. */
+.root.tablet footer.split {
+  gap: 6px;
+}
+.root.tablet footer.split > .lamp {
+  flex-basis: 50px;
+  font-size: 15px;
+  letter-spacing: 0;
+}
+.root.tablet footer .alert .act {
+  min-width: 214px;
+  padding: 0 12px;
+}
+.root.tablet footer .alert .dismiss {
+  padding: 0 12px;
+  font-size: 17px;
+}
 .root.tablet main,
 .root.tablet main.foot {
   grid-template-columns: 500px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) minmax(110px, 0.24fr) minmax(158px, 0.3fr);
+}
+/* The strip of an alert takes its height from the balance, not from the vitals. */
+.root.tablet main.foot.short {
+  grid-template-rows: minmax(0, 1fr) 86px 164px;
 }
 .root.tablet main > .zone-centre {
   grid-area: 1 / 2 / 2 / 3;

@@ -406,6 +406,7 @@ fn router(tablets: Tablets) -> Router {
         .route("/api/me", get(me))
         .route("/api/stream", get(stream))
         .route("/api/tap", post(tap))
+        .route("/api/dismiss", post(dismiss))
         .layer(DefaultBodyLimit::max(1024))
         .layer(middleware::from_fn(guard))
         .with_state(tablets)
@@ -506,6 +507,20 @@ async fn tap(State(tablets): State<Tablets>, headers: HeaderMap, Json(tap): Json
     }
     let input = if tap.confirmed { PlayerInput::ConfirmedHold } else { PlayerInput::Tap };
     Json(tablets.0.host.link().tap(tap.control, input).await).into_response()
+}
+
+#[derive(Deserialize)]
+struct DismissRequest {
+    id: String,
+}
+
+/// Closes an alert on every panel. Sends nothing to the game, so a tablet for display only may too.
+async fn dismiss(State(tablets): State<Tablets>, headers: HeaderMap, Json(alert): Json<DismissRequest>) -> StatusCode {
+    if tablets.tablet(&headers).is_none() {
+        return StatusCode::UNAUTHORIZED;
+    }
+    tablets.0.host.link().dismiss_alert(&alert.id);
+    StatusCode::NO_CONTENT
 }
 
 /// Id and key of the tablet. A cookie, because iPadOS copies cookies to a page that is added to

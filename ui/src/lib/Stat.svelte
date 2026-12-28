@@ -2,7 +2,7 @@
   import type { Shown } from './format';
   import { DASH } from './format';
 
-  let { label, value, size = 40, tone = '' }: { label: string; value: Shown; size?: number; tone?: '' | 'warn' | 'crit' } = $props();
+  let { label, value, size = 40, tone = '' }: { label: string; value: Shown; size?: number; tone?: '' | 'warn' | 'crit' | 'down' } = $props();
   let empty = $derived(value.text === DASH);
 </script>
 
@@ -44,5 +44,9 @@
   }
   .crit {
     color: var(--crit);
+  }
+  /* A shield that is down: yellow, as the hits on it. Red is for the hull. */
+  .down {
+    color: var(--hit-down);
   }
 </style>

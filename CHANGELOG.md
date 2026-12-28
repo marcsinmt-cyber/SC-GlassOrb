@@ -6,7 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **Alerts:** the panel warns when the data says that something needs you, and confirms what worked. 17 built-in rules in three levels: critical (red strip, pulsing edge, a tone of its own and a voice), caution (amber strip and a chime) and feedback (heard only). Critical: COLLISION ALERT over ground and in space, MISSILE, SHIELDS, HULL, INTERDICTION (silent when you end the jump yourself) and VITALS. COLLISION WARNING announces a collision a few seconds earlier. The strip opens between the lamps, with the values behind it, DISMISS and, where the game offers one, a suggested action such as PROX ASSIST ON or SCM MODE. An alert never sends anything: the action goes out only when you tap it, and EJECT only after it was held for 2 seconds.
+- **Hits in three colours:** each hit is a short flash of the panel's edge and of what was hit in the ship drawing, and the HIT lamp has the same colour: blue when the shields took it, yellow when the shields are down, red when the hull was hit. The same in every theme.
+- **Rule editor:** your own alerts out of 58 values, with up to three conditions, a tone, a voice, a name and a suggested action, all by touch under SETUP › ALERTS. The limits and the output of the built-in rules are set there too (voice, tone, strip only or off), and every rule can be tried with TEST.
+- **Tones and voice:** own synthesis and a free speech model, no sounds from the game. SOUND and the volume are on the SETUP page. A tablet is heard only while the panel on the PC is hidden, unless it is set otherwise there.
+
 ### Changed
+
+- **Shield overview:** a shield side at 0 % is yellow instead of red, so that red means the hull.
 
 - **Ship models in the shield overview:** 14 RSI ships are rebuilt with far more detail and truer outlines, in the standard of the Polaris and the later ships: Galaxy, Perseus, Constellation Mk V Centaurus, Hermes, Apollo Medivac, Constellation Andromeda, Zeus Mk II CL, Meteor, Mantis, Scorpius, Aurora Mk I CL, Salvation, Ursa Rover and Skylark.
 

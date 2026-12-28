@@ -1,0 +1,188 @@
+[
+  {
+    "id": "collision",
+    "level": "critical",
+    "name": "COLLISION ALERT",
+    "what": "About to hit the ground or an object",
+    "when": "Over ground: you hit it in less than this time, or stopping above it needs hard braking. Slow flight, as in a hangar, stays quiet, and with the gear down it takes much more. In space: the PROX lamp turns red while you fly faster than this.",
+    "output": "voice",
+    "says": [["collision", "collision"]],
+    "suggests": "PROX ASSIST ON, in space",
+    "limits": [
+      { "id": "collision", "name": "GROUND IN LESS THAN", "unit": "s", "step": 0.5, "min": 1, "max": 5, "start": 2.5 },
+      { "id": "collisionGroundSpeed", "name": "OVER GROUND FASTER THAN", "unit": "m/s", "step": 5, "min": 5, "max": 100, "start": 25 },
+      { "id": "collisionSpeed", "name": "IN SPACE FASTER THAN", "unit": "m/s", "step": 10, "min": 10, "max": 500, "start": 50 }
+    ]
+  },
+  {
+    "id": "missile",
+    "level": "critical",
+    "name": "MISSILE",
+    "what": "A missile is on its way (MISL lamp)",
+    "when": "The MISL lamp is red. The game takes no countermeasures from an app, so there is no key for them.",
+    "output": "voice",
+    "says": [["missile", "missile", "countermeasures"]]
+  },
+  {
+    "id": "shields",
+    "level": "critical",
+    "name": "SHIELDS",
+    "what": "Too low, or off while you take hits",
+    "when": "In SCM mode the shields fall below this level after they were full, or you take hits while they are off.",
+    "output": "voice",
+    "says": [["shieldLow", "shieldLow"], ["shieldsDown", "shieldsDown"]],
+    "suggests": "SCM MODE or SHIELDS ON, whichever brings them back",
+    "limits": [
+      { "id": "shields", "name": "SHIELDS BELOW", "unit": "%", "step": 5, "min": 5, "max": 95, "start": 25 }
+    ]
+  },
+  {
+    "id": "hull",
+    "level": "critical",
+    "name": "HULL",
+    "what": "The ship is about to be lost",
+    "when": "The health of the ship falls below this level.",
+    "output": "voice",
+    "says": [["hullCritical", "eject", "eject"]],
+    "suggests": "EJECT, held for 2 s",
+    "limits": [
+      { "id": "hull", "name": "HULL BELOW", "unit": "%", "step": 5, "min": 5, "max": 95, "start": 20 }
+    ]
+  },
+  {
+    "id": "jump",
+    "level": "critical",
+    "name": "INTERDICTION",
+    "what": "Pulled out of the quantum jump",
+    "when": "The quantum jump ends well before the arrival and you did not end it. Switching to SCM mode during the jump ends it on purpose, so that stays quiet.",
+    "output": "voice",
+    "says": [["interdiction", "interdiction"]],
+    "suggests": "SCM MODE, so the shields load"
+  },
+  {
+    "id": "vitals",
+    "level": "critical",
+    "name": "VITALS",
+    "what": "Health or blood oxygen is low",
+    "when": "Your health or your blood oxygen falls below this level.",
+    "output": "voice",
+    "says": [["healthCritical", "healthCritical"], ["oxygenLow", "oxygenLow"]],
+    "limits": [
+      { "id": "vitals", "name": "BELOW", "unit": "%", "step": 5, "min": 5, "max": 95, "start": 25 }
+    ]
+  },
+  {
+    "id": "collisionWarning",
+    "level": "caution",
+    "name": "COLLISION WARNING",
+    "what": "Early stage of COLLISION ALERT",
+    "when": "Over ground: you sink fast with the gear up and reach it in less than this time. Slow flight stays quiet, as set for COLLISION ALERT. In space: the PROX lamp turns yellow while you fly faster than this. In space it is quiet with the gear down and during a fight.",
+    "output": "tone",
+    "says": [["collisionWarning"]],
+    "suggests": "PROX ASSIST ON, in space",
+    "limits": [
+      { "id": "collisionWarning", "name": "GROUND IN LESS THAN", "unit": "s", "step": 0.5, "min": 3, "max": 12, "start": 6 },
+      { "id": "collisionWarningSpeed", "name": "IN SPACE FASTER THAN", "unit": "m/s", "step": 10, "min": 10, "max": 500, "start": 50 }
+    ]
+  },
+  {
+    "id": "proximity",
+    "level": "caution",
+    "name": "PROXIMITY",
+    "what": "PROX lamp near a planet",
+    "when": "Near a planet the PROX lamp is red while you fly faster than this. Quiet with the gear down and during a fight.",
+    "output": "tone",
+    "says": [["obstacle"]],
+    "suggests": "PROX ASSIST ON",
+    "limits": [
+      { "id": "proximity", "name": "FASTER THAN", "unit": "m/s", "step": 10, "min": 10, "max": 500, "start": 50 }
+    ]
+  },
+  {
+    "id": "fire",
+    "level": "caution",
+    "name": "UNDER FIRE",
+    "what": "First hit of a fight, hull damage",
+    "when": "The first hit of a fight, and every time the hull takes damage. A fight is over after this time without a hit.",
+    "output": "tone",
+    "says": [["underFire"], ["hullDamage"]],
+    "limits": [
+      { "id": "fire", "name": "FIGHT IS OVER AFTER", "unit": "s", "step": 10, "min": 10, "max": 300, "start": 60 }
+    ]
+  },
+  {
+    "id": "system",
+    "level": "caution",
+    "name": "SYSTEM FAULT",
+    "what": "PWR, THR, COOL or WPN lamp red",
+    "when": "The PWR, THR, COOL or WPN lamp stays red for 2 s. Not during a quantum jump, where THR is always red.",
+    "output": "tone",
+    "says": [["systemFault"]]
+  },
+  {
+    "id": "fuel",
+    "level": "caution",
+    "name": "LOW FUEL",
+    "what": "Hydrogen or quantum fuel is low",
+    "when": "Hydrogen or quantum fuel falls below this level while the engines are on.",
+    "output": "tone",
+    "says": [["hydrogenLow"], ["quantumFuelLow"]],
+    "limits": [
+      { "id": "fuel", "name": "FUEL BELOW", "unit": "%", "step": 5, "min": 5, "max": 95, "start": 20 }
+    ]
+  },
+  {
+    "id": "gearDone",
+    "level": "feedback",
+    "name": "GEAR",
+    "what": "Landing gear is down, or up",
+    "when": "The landing gear has reached its end position.",
+    "output": "voice",
+    "says": [["gearDown"], ["gearUp"]]
+  },
+  {
+    "id": "jumpReady",
+    "level": "feedback",
+    "name": "QUANTUM READY",
+    "what": "Drive calibrated, ENGAGE is possible",
+    "when": "The quantum drive is calibrated to your target.",
+    "output": "voice",
+    "says": [["quantumReady"]]
+  },
+  {
+    "id": "arrival",
+    "level": "feedback",
+    "name": "ARRIVAL",
+    "what": "The quantum jump is over",
+    "when": "The quantum jump is over.",
+    "output": "tone",
+    "says": [["arrival"]]
+  },
+  {
+    "id": "shieldsUp",
+    "level": "feedback",
+    "name": "SHIELDS UP",
+    "what": "Shields are back at 100 %",
+    "when": "The shields are full again after they were below half.",
+    "output": "tone",
+    "says": [["shieldsUp"]]
+  },
+  {
+    "id": "zone",
+    "level": "feedback",
+    "name": "ARMISTICE ZONE",
+    "what": "You enter or leave one",
+    "when": "You enter or leave an armistice zone.",
+    "output": "tone",
+    "says": [["zoneIn"], ["zoneOut"]]
+  },
+  {
+    "id": "crime",
+    "level": "feedback",
+    "name": "CRIMESTAT",
+    "what": "Your CrimeStat changed",
+    "when": "Your CrimeStat in this jurisdiction changed.",
+    "output": "tone",
+    "says": [["crimeStat"]]
+  }
+]

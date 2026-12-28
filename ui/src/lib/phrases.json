@@ -1,0 +1,31 @@
+{
+  "urgent": {
+    "collision": "Collision alert!",
+    "missile": "Missile!",
+    "countermeasures": "Countermeasures!",
+    "shieldsDown": "Shields down!",
+    "shieldLow": "Shield low!",
+    "hullCritical": "Hull critical!",
+    "eject": "Eject!",
+    "interdiction": "Interdiction!",
+    "healthCritical": "Health critical!",
+    "oxygenLow": "Oxygen low!"
+  },
+  "calm": {
+    "collisionWarning": "Collision warning.",
+    "obstacle": "Obstacle ahead.",
+    "underFire": "Under fire.",
+    "hullDamage": "Hull damage.",
+    "systemFault": "System fault.",
+    "hydrogenLow": "Hydrogen fuel low.",
+    "quantumFuelLow": "Quantum fuel low.",
+    "gearDown": "Gear down.",
+    "gearUp": "Gear up.",
+    "quantumReady": "Quantum drive ready.",
+    "arrival": "Destination reached.",
+    "shieldsUp": "Shields restored.",
+    "zoneIn": "Armistice zone.",
+    "zoneOut": "Leaving armistice zone.",
+    "crimeStat": "Crime stat changed."
+  }
+}

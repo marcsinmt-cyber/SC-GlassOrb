@@ -4,6 +4,7 @@
   import { setFullScreen, keepAwake } from '../lib/awake';
   import { startTablet } from '../lib/backend';
   import type { Pairing } from '../lib/hub';
+  import { unlock } from '../lib/sounds';
   import App from './App.svelte';
   import PairPage from './PairPage.svelte';
   import Stage from './Stage.svelte';
@@ -12,10 +13,11 @@
   let pairing = $state<Pairing | null>(null);
   let waiting = $state(true);
 
-  /** Browsers keep the screen on and fill it only after a tap. */
+  /** Browsers keep the screen on, fill it and play sounds only after a tap. */
   function start() {
     waiting = false;
     keepAwake();
+    unlock();
     // Not on iPads: Safari takes quick taps in full screen for typing and covers the page with a warning.
     if (/Android/.test(navigator.userAgent)) setFullScreen(true);
   }

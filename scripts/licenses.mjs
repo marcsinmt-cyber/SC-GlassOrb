@@ -161,6 +161,7 @@ const out = [
   'SC GlassOrb contains the Star Citizen SDK, fonts and open source software. Each part keeps its own licence, printed below.', '',
   'Crates under MPL-2.0 are used unchanged; their source code is on https://crates.io.', '',
   'The hologram figure is made from "Body Male - Realistic" (Dan Ulrich) and "Skeleton - Realistic" (Paul Kotelevets), Blender Studio, CC0 1.0.', '',
+  'The voice of the alerts was made with Kokoro-82M (hexgrad), Apache License 2.0. The model is not part of the app.', '',
   ...block(['SC GlassOrb'], text(join(root, 'LICENSE'))),
   ...block([`Star Citizen SDK (${sdk.map((crate) => crate.name).sort().join(', ')})`],
     `${text(join(sdkRoot, 'NOTICE'))}\n\n${text(join(sdkRoot, 'LICENSE'))}`),
