@@ -172,7 +172,7 @@
             {@render choice(tone.name, draft.tone === tone.id, () => { draft!.tone = tone.id; test(); }, tone.what)}
           {/each}
         </div>
-        {@render done('A tap plays it. The tones of COLLISION WARNING, MISSILE and the other built-in warnings stay theirs, so you can tell them apart.')}
+        {@render done('A tap plays it. The tones of COLLISION ALERT, MISSILE and the other built-in warnings stay theirs, so you can tell them apart.')}
       </Section>
     {:else if choosing?.list === 'action' && draft}
       <Section title="SUGGESTED ACTION">

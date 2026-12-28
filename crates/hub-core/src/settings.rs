@@ -167,7 +167,7 @@ mod tests {
             auto_page: false,
             auto_page_off: vec!["quantum".to_owned()],
             alert_volume: 60,
-            alert_outputs: BTreeMap::from([("gear".to_owned(), "voice".to_owned())]),
+            alert_outputs: BTreeMap::from([("fuel".to_owned(), "voice".to_owned())]),
             alert_limits: BTreeMap::from([("collision".to_owned(), 3.5)]),
             own_alerts: vec![serde_json::json!({ "id": "own1", "keyOfANewerVersion": [1, 2] })],
             ..Settings::default()

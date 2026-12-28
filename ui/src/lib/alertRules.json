@@ -2,7 +2,7 @@
   {
     "id": "collision",
     "level": "critical",
-    "name": "COLLISION WARNING",
+    "name": "COLLISION ALERT",
     "what": "About to hit the ground or an object",
     "when": "Over ground: you hit it in less than this time, or stopping above it needs hard braking. In space: the PROX lamp turns red while you fly faster than this.",
     "output": "voice",
@@ -51,11 +51,11 @@
   {
     "id": "jump",
     "level": "critical",
-    "name": "JUMP INTERRUPTED",
-    "what": "The quantum jump ended early",
-    "when": "The quantum jump ends well before the arrival, for example by an interdiction. The data does not tell yet whether you ended it yourself, so this rule starts switched off.",
-    "output": "off",
-    "says": [["jumpInterrupted", "jumpInterrupted"]],
+    "name": "INTERDICTION",
+    "what": "Pulled out of the quantum jump",
+    "when": "The quantum jump ends well before the arrival and you did not end it. Switching to SCM mode during the jump ends it on purpose, so that stays quiet.",
+    "output": "voice",
+    "says": [["interdiction", "interdiction"]],
     "suggests": "SCM MODE, so the shields load"
   },
   {
@@ -71,42 +71,30 @@
     ]
   },
   {
-    "id": "sinkRate",
+    "id": "collisionWarning",
     "level": "caution",
-    "name": "SINK RATE",
-    "what": "Early stage of COLLISION, over ground",
-    "when": "You sink fast with the gear up and reach the ground in less than this time.",
+    "name": "COLLISION WARNING",
+    "what": "Early stage of COLLISION ALERT",
+    "when": "Over ground: you sink fast with the gear up and reach it in less than this time. In space: the PROX lamp turns yellow while you fly faster than this. In space it is quiet with the gear down and during a fight.",
     "output": "tone",
-    "says": [["sinkRate"]],
+    "says": [["collisionWarning"]],
+    "suggests": "PROX ASSIST ON, in space",
     "limits": [
-      { "id": "sinkRate", "name": "GROUND IN LESS THAN", "unit": "s", "step": 0.5, "min": 3, "max": 12, "start": 6 }
+      { "id": "collisionWarning", "name": "GROUND IN LESS THAN", "unit": "s", "step": 0.5, "min": 3, "max": 12, "start": 6 },
+      { "id": "collisionWarningSpeed", "name": "IN SPACE FASTER THAN", "unit": "m/s", "step": 10, "min": 10, "max": 500, "start": 50 }
     ]
   },
   {
     "id": "proximity",
     "level": "caution",
     "name": "PROXIMITY",
-    "what": "PROX lamp, early stage of COLLISION in space",
-    "when": "In space the PROX lamp turns yellow, near a planet red, while you fly faster than this. Quiet with the gear down and during a fight.",
+    "what": "PROX lamp near a planet",
+    "when": "Near a planet the PROX lamp is red while you fly faster than this. Quiet with the gear down and during a fight.",
     "output": "tone",
     "says": [["obstacle"]],
     "suggests": "PROX ASSIST ON",
     "limits": [
       { "id": "proximity", "name": "FASTER THAN", "unit": "m/s", "step": 10, "min": 10, "max": 500, "start": 50 }
-    ]
-  },
-  {
-    "id": "gear",
-    "level": "caution",
-    "name": "LANDING GEAR",
-    "what": "Up close to the ground, down in fast flight",
-    "when": "You hover low with the gear up, or fly fast with the gear down.",
-    "output": "tone",
-    "says": [["landingGear"]],
-    "suggests": "GEAR DOWN or GEAR UP",
-    "limits": [
-      { "id": "gearHeight", "name": "STILL UP BELOW", "unit": "m", "step": 5, "min": 10, "max": 200, "start": 60 },
-      { "id": "gearSpeed", "name": "STILL DOWN ABOVE", "unit": "m/s", "step": 10, "min": 40, "max": 500, "start": 120 }
     ]
   },
   {

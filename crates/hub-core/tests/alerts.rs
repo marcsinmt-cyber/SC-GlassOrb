@@ -72,7 +72,7 @@ impl Run {
         let mut watch = AlertWatch::default();
         watch.configure(AlertConfig::new(settings));
         let mut run = Self { watch, now: start, panel: cruising(), heard: Vec::new(), hits: Vec::new(), start, seq: (0, 0) };
-        // Long enough in the air that "just taken off" is over, and nothing speaks up meanwhile.
+        // Nothing speaks up meanwhile.
         run.fly(40.0);
         assert!(run.open().is_empty() && run.heard.is_empty() && run.hits.is_empty(), "{:?} {:?}", run.open(), run.heard);
         run
@@ -119,10 +119,10 @@ fn a_dive_warns_early_then_urgently_and_again_while_it_lasts() {
     run.panel.flight.vertical_speed = Some(-60.0);
     run.panel.flight.radar_altitude = Some(330.0);
     run.fly(0.5);
-    assert_eq!(run.open(), ["sinkRate"]);
+    assert_eq!(run.open(), ["collisionWarning.ground"]);
     run.panel.flight.radar_altitude = Some(140.0);
     run.fly(0.5);
-    assert_eq!(run.alert("collision.ground").title, "COLLISION WARNING");
+    assert_eq!(run.alert("collision.ground").title, "COLLISION ALERT");
     assert_eq!(run.alert("collision.ground").detail, "2.3 s to the ground · 140 m");
     assert_eq!(run.alert("collision.ground").level, Level::Critical);
     assert_eq!(run.heard.last().unwrap().1, ["collision", "collision"]);
@@ -185,7 +185,7 @@ fn a_pass_in_space_is_announced_before_the_lamp_turns_red() {
     run.fly(1.0);
     lamp(&mut run.panel, "PROX", "minor");
     run.fly(0.5);
-    assert_eq!(run.open(), ["proximity.space"]);
+    assert_eq!(run.open(), ["collisionWarning.space"]);
     run.fly(1.5);
     lamp(&mut run.panel, "PROX", "major");
     run.fly(1.0);
@@ -321,11 +321,9 @@ fn eject_is_suggested_only_for_a_ship_about_to_be_lost() {
 }
 
 #[test]
-fn a_jump_that_ends_early_is_interrupted_and_one_that_arrives_is_not() {
-    // Off as delivered: ending a jump on purpose looks the same so far.
-    let mut settings = Settings::default();
-    let jump = |settings: &Settings, left_secs: f32, left_metres: f64| {
-        let mut run = Run::new(settings);
+fn only_a_jump_the_player_did_not_end_is_an_interdiction() {
+    let jump = |left_secs: f32, left_metres: f64, own: bool| {
+        let mut run = Run::normal();
         space(&mut run.panel);
         run.panel.flight.master_mode = Some("NAV");
         run.panel.shields.powered = false;
@@ -333,43 +331,32 @@ fn a_jump_that_ends_early_is_interrupted_and_one_that_arrives_is_not() {
         run.panel.quantum.eta_seconds = Some(left_secs);
         run.panel.quantum.distance_m = Some(left_metres);
         run.fly(5.0);
-        // The game clears both values before the state changes.
+        if own {
+            // One frame before the end, as in the recording.
+            run.panel.flight.master_mode = Some("SCM");
+            run.fly(0.05);
+        }
         run.panel.quantum.eta_seconds = None;
         run.panel.quantum.distance_m = None;
-        run.fly(0.5);
+        run.panel.quantum.state = Some("IDLE");
+        run.fly(0.2);
         run.panel.quantum.state = Some("COOLDOWN");
         run.fly(1.0);
         run
     };
-    let quiet = jump(&settings, 25.0, 4.0e9);
-    assert!(quiet.open().is_empty() && quiet.heard.is_empty());
-    settings.alert_outputs.insert("jump".into(), "voice".into());
-    let cut = jump(&settings, 25.0, 4.0e9);
-    assert_eq!(cut.alert("jump").detail, "25 s before the arrival");
-    assert_eq!(cut.alert("jump").action, Some(ControlId::ScmMode));
-    assert_eq!(cut.tones(), ["jump"]);
-    let arrived = jump(&settings, 0.2, 900.0);
-    assert!(arrived.open().is_empty());
-    assert_eq!(arrived.tones(), ["feedback"]);
-}
-
-#[test]
-fn the_gear_is_missed_near_the_ground_and_in_fast_flight() {
-    let mut run = Run::normal();
-    run.panel.flight.radar_altitude = Some(40.0);
-    run.panel.flight.speed = Some(5.0);
-    run.fly(2.5);
-    assert_eq!(run.alert("gear.up").action, Some(ControlId::GearDown));
-    run.panel.controls.gear = control("DEPLOYING", true);
-    run.fly(3.5);
-    run.panel.controls.gear = control("DOWN", true);
-    run.fly(0.5);
-    assert!(run.open().is_empty());
-    assert_eq!(run.heard.last().unwrap().1, ["gearDown"]);
-    run.panel.flight.radar_altitude = Some(3000.0);
-    run.panel.flight.speed = Some(150.0);
-    run.fly(2.5);
-    assert_eq!(run.alert("gear.down").action, Some(ControlId::GearUp));
+    let pulled_out = jump(25.0, 4.0e9, false);
+    assert_eq!(pulled_out.alert("jump").title, "INTERDICTION");
+    assert_eq!(pulled_out.alert("jump").detail, "25 s before the arrival");
+    assert_eq!(pulled_out.alert("jump").action, Some(ControlId::ScmMode));
+    assert_eq!(pulled_out.tones(), ["jump"]);
+    assert_eq!(pulled_out.heard[0].1, ["interdiction", "interdiction"]);
+    let ended = jump(133.0, 3.4e10, true);
+    assert!(ended.open().is_empty() && ended.heard.is_empty(), "neither a warning nor an arrival: {:?}", ended.heard);
+    for own in [false, true] {
+        let arrived = jump(0.2, 900.0, own);
+        assert!(arrived.open().is_empty());
+        assert_eq!(arrived.tones(), ["feedback"]);
+    }
 }
 
 #[test]

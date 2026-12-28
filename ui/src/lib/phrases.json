@@ -1,20 +1,19 @@
 {
   "urgent": {
-    "collision": "Collision warning!",
+    "collision": "Collision alert!",
     "missile": "Missile!",
     "countermeasures": "Countermeasures!",
     "shieldsDown": "Shields down!",
     "shieldLow": "Shield low!",
     "hullCritical": "Hull critical!",
     "eject": "Eject!",
-    "jumpInterrupted": "Jump interrupted!",
+    "interdiction": "Interdiction!",
     "healthCritical": "Health critical!",
     "oxygenLow": "Oxygen low!"
   },
   "calm": {
-    "sinkRate": "Sink rate.",
+    "collisionWarning": "Collision warning.",
     "obstacle": "Obstacle ahead.",
-    "landingGear": "Check landing gear.",
     "underFire": "Under fire.",
     "hullDamage": "Hull damage.",
     "systemFault": "System fault.",

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Ideas** | I-001 (alert with a suggested action), I-019 (a tone per event), I-020 (spoken warnings), I-021 (levels for sound), I-022 (what the data can tell), I-046 (rule editor) |
-| **Status** | **Built, test in the game open** (2026-12-28). Martin's decisions the same day: all 18 rules plus the rule editor; tones in the manner of a fighter jet; the voice Nova; COLLISION WARNING instead of PULL UP; hits in three colours only |
+| **Status** | **Built, test in the game open** (2026-12-28). Martin's decisions the same day: the proposed rules plus the rule editor; tones in the manner of a fighter jet; the voice Nova; COLLISION ALERT instead of PULL UP, with COLLISION WARNING as its early stage; INTERDICTION instead of JUMP INTERRUPTED; no warning about the landing gear; hits in three colours only |
 | **Asked for by** | Martin, 2026-12-28: "Wir können beginnen an den automatischen Rückmeldungen und Warnungen zu arbeiten" |
 | **Basis** | Decision D3 (alert plus one tap), decision U4 (alert only when needed, between the lamp groups), SDK `sc-5.0.4`, the recorded flights of 2026-12-20 (Constellation, 18 min) and 2026-12-22 (Galaxy) |
 | **Previews** | Interactive page (private, linked in the project), stills in the project files `previews/alerts/` |
@@ -45,22 +45,21 @@ A condition must hold for the given time before its alert starts. "Again" is the
 
 | Rule | Starts when | Speech | Suggested action |
 |---|---|---|---|
-| COLLISION WARNING, over ground | In flight, not in a quantum jump: the braking needed to stop above the ground is over 8 m/s², or the ground is less than 2.5 s away at more than 10 m/s down; 0.3 s | "Collision warning! Collision warning!" | – |
-| COLLISION WARNING, in space | No radar altitude, faster than 50 m/s, gear not down, and the PROX lamp turned red within the last 8 s while the RADR lamp is not red | the same | PROX ASSIST ON |
+| COLLISION ALERT, over ground | In flight, not in a quantum jump: the braking needed to stop above the ground is over 8 m/s², or the ground is less than 2.5 s away at more than 10 m/s down; 0.3 s | "Collision alert! Collision alert!" | – |
+| COLLISION ALERT, in space | No radar altitude, faster than 50 m/s, gear not down, and the PROX lamp turned red within the last 8 s while the RADR lamp is not red | the same | PROX ASSIST ON |
 | MISSILE | MISL lamp is MAJOR; 0.1 s | "Missile! Missile! Countermeasures!" | – (not in the API) |
 | SHIELDS | Hits while the shields are switched off; 0.2 s. Down, or below 25 %, in SCM, once they had been full. Shields that load again after they were down are no alert | "Shields down! Shields down!" / "Shield low! Shield low!" | NAV mode: SCM MODE. Switched off: SHIELDS ON. Else none |
 | HULL | Ship health below 20 %; 1 s | "Hull critical! Eject! Eject!" | EJECT, hold 2 s |
-| JUMP INTERRUPTED | The quantum state leaves TRAVELING with more than 4 s and 1,000 km left. **Off as delivered:** a jump the player ends himself must not warn (Martin), and the data does not show the difference yet | "Jump interrupted! Jump interrupted!" | SCM MODE |
+| INTERDICTION | The quantum state leaves TRAVELING with more than 4 s and 1,000 km left while the ship is still in NAV mode. A jump the player ends must not warn (Martin): that is a change to SCM mode, which the data shows before the jump ends | "Interdiction! Interdiction!" | SCM MODE |
 | VITALS | Health or blood oxygen below 25 %; 1 s | "Oxygen low! Oxygen low!" / "Health critical! Health critical!" | – |
 
 ### Caution
 
 | Rule | Starts when | Suggested action |
 |---|---|---|
-| SINK RATE | Early stage of the collision warning: braking over 4 m/s², or the ground less than 6 s away at more than 15 m/s down, gear not down; again after 10 s | – |
-| PROXIMITY, in space | Early stage of the collision warning: PROX lamp MINOR over 50 m/s, gear not down, RADR lamp not red, 60 s after the last hit; 0.2 s; again after 10 s | PROX ASSIST ON |
-| PROXIMITY, near a planet | PROX lamp MAJOR over 50 m/s, gear not down, 60 s after the last hit; 0.5 s; again after 30 s | PROX ASSIST ON |
-| LANDING GEAR | Up: below 60 m, slower than 30 m/s, not climbing, 30 s after take-off; 2 s. Down: faster than 120 m/s; 2 s | GEAR DOWN / GEAR UP |
+| COLLISION WARNING, over ground | Early stage of COLLISION ALERT: braking over 4 m/s², or the ground less than 6 s away at more than 15 m/s down, gear not down; again after 10 s | – |
+| COLLISION WARNING, in space | Early stage of COLLISION ALERT: PROX lamp MINOR over 50 m/s, gear not down, RADR lamp not red, 60 s after the last hit; 0.2 s; again after 10 s | PROX ASSIST ON |
+| PROXIMITY, near a planet only | PROX lamp MAJOR over 50 m/s, gear not down, 60 s after the last hit; 0.5 s; again after 30 s | PROX ASSIST ON |
 | UNDER FIRE | HIT lamp MAJOR with shields on, once per fight (again after 60 s without a hit); hull damage. OFF also switches the flashes of the hits off | – |
 | SYSTEM FAULT | PWR, THR, COOL or WPN lamp MAJOR for 2 s, power on, not in a jump | – |
 | LOW FUEL | Hydrogen or quantum fuel below 20 % with the engines powered; 2 s | – |
@@ -89,10 +88,11 @@ The engine of the app, run over Martin's recordings (`GLASSORB_CAPTURE=<file> ca
 
 | Recording | Alerts | Urgent calls | Remarks |
 |---|---|---|---|
-| Constellation, 18 min, low flight, landings, one fight | 12 (2 critical, 10 caution) | 3 | COLLISION WARNING at 3:58: 24 m above the ground, 1.7 s left. MISSILE at 11:39, called twice: the first decoy left 7.4 s after the lamp. 12 hits, all on the shields |
+| Constellation, 18 min, low flight, landings, one fight | 12 (2 critical, 10 caution) | 3 | COLLISION ALERT at 3:58: 24 m above the ground, 1.7 s left. MISSILE at 11:39, called twice: the first decoy left 7.4 s after the lamp. 12 hits, all on the shields |
 | Galaxy, 98 s, under fire | 2 (1 critical, 1 caution) | 1 | SHIELDS OFFLINE: the shields had been switched off while taking hits. 7 hits, 6 of them on the hull |
 | Galaxy, two recordings on the ground | 0 | 0 | |
-| Galaxy, 146 s in space, five fast passes at a large object (2026-12-28, made for this) | 8 (3 critical, 5 caution) | 4 | PROXIMITY in all five passes, COLLISION WARNING in the three in which the lamp turned red. Nothing in between, also not in hard turns. The lamp turns yellow 2.0 to 2.4 s before it turns red, at 90 to 108 m/s; Martin turned away between 1 s after yellow and 0.6 s after red |
+| Galaxy, 146 s in space, five fast passes at a large object (2026-12-28, made for this) | 8 (3 critical, 5 caution) | 4 | COLLISION WARNING in all five passes, COLLISION ALERT in the three in which the lamp turned red. Nothing in between, also not in hard turns. The lamp turns yellow 2.0 to 2.4 s before it turns red, at 90 to 108 m/s; Martin turned away between 1 s after yellow and 0.6 s after red |
+| Galaxy, 41 s, two quantum jumps ended by hand (2026-12-28, made for this) | 0 | 0 | Both ended by a change to SCM mode, 0.04 s and 0.19 s before the quantum state changed, with 133 s and 147 s left. Engines off for 5.6 s during the second jump did not end it. In the 18 minute flight every jump that arrived kept its mode in that moment |
 
 What the raw lamps would have done, and why the filters are there:
 
@@ -102,7 +102,7 @@ What the raw lamps would have done, and why the filters are there:
 - **HIT** flashes for 1 to 5 s per hit. Each further loss of a shield face meanwhile counts as another hit. Shields that empty without the lamp were switched off (NAV mode). The hull loses steps of about 0.4 %, also without the lamp.
 - Fuel reads 0 with the engines off and for one frame after sitting down.
 
-**Not confirmed by data:** the health at which a ship is lost (lowest recorded value 97 %), an interrupted jump and low vitals. These rules follow the API documentation and need Martin's test in the game. A recording of a jump ended by hand is asked for.
+**Not confirmed by data:** the health at which a ship is lost (lowest recorded value 97 %), an interdiction and low vitals. These rules follow the API documentation and need a test in the game. The interdiction needs a second player with a snare: if the game itself puts the ship into SCM mode before it ends the jump, the rule stays silent and has to change.
 
 ## 6. Settings
 

@@ -115,7 +115,7 @@ const SHIELDS_DOWN: f32 = 0.005;
 const SOUND_SHOWN: Duration = Duration::from_millis(1500);
 /// A caution folds away after this time: it was seen or it is no news any more.
 const CAUTION_SHOWN: Duration = Duration::from_secs(30);
-/// How long the strip of an interrupted jump stays.
+/// How long the strip of an interdiction stays.
 const JUMP_SHOWN: Duration = Duration::from_secs(20);
 /// Sounds that had to wait and are older than this are dropped.
 const CAUTION_WAITS: Duration = Duration::from_secs(4);
@@ -234,11 +234,11 @@ struct Memory {
     traveling: bool,
     /// The time and the distance left when the game last named them during the jump.
     jump_left: Option<(f32, f64)>,
-    interrupted: Option<(Instant, f32)>,
+    /// When the ship was pulled out of a jump, and the time left then.
+    pulled_out: Option<(Instant, f32)>,
     ready: bool,
     armistice: Option<bool>,
     crime: Option<u32>,
-    last_ground: Option<Instant>,
     last_fight: Option<Instant>,
     /// The shields were full since they were switched on; below half, their return is worth a word.
     shields_full: bool,
@@ -511,8 +511,8 @@ impl AlertWatch {
         let flight = &panel.flight;
         let ship = panel.ship.is_some();
         if !ship || !m.ship {
-            // Another ship, or none: nothing of the old one counts, and just seated means on the ground.
-            *m = Memory { ship, last_ground: Some(now), armistice: m.armistice, crime: m.crime, ..Memory::default() };
+            // Another ship, or none: nothing of the old one counts.
+            *m = Memory { ship, armistice: m.armistice, crime: m.crime, ..Memory::default() };
         }
         let speed = flight.speed.unwrap_or(0.0);
         let quantum = panel.quantum.state;
@@ -520,9 +520,6 @@ impl AlertWatch {
         let lamp = |code: &str| panel.lamps.iter().any(|lamp| lamp.code == code && lamp.level == "major");
         let gear = panel.controls.gear.as_ref().map(|gear| gear.text);
         let on = |control: &Option<crate::panel::Control>| control.as_ref().is_some_and(|control| control.on);
-        if flight.landed == Some(true) {
-            m.last_ground = Some(now);
-        }
 
         // ---- towards the ground
         let sink = -flight.vertical_speed.unwrap_or(0.0);
@@ -530,12 +527,12 @@ impl AlertWatch {
         // The braking that stops the ship right above the ground, and the time until it is there.
         let braking = ground.filter(|_| sink > 0.0).map_or(0.0, |height| sink * sink / (2.0 * height.max(1.0)));
         let left = ground.filter(|_| sink > 1.0).map_or(f32::MAX, |height| height / sink);
-        let (last, early) = (limit("collision"), limit("sinkRate"));
+        let (last, early) = (limit("collision"), limit("collisionWarning"));
         // The braking limits belong to the times the rules start with and move with them.
         let falling = braking > 8.0 * 2.5 / last || (left < last && sink > 10.0);
         let sinking = !falling && gear != Some("DOWN") && (braking > 4.0 * 6.0 / early || (left < early && sink > 15.0));
         let to_ground = format!("{left:.1} s to the ground · {:.0} m", ground.unwrap_or(0.0));
-        cases.add("collision", "ground", 0, falling, [ms(300), ms(2000), ms(0), ms(0)], Repeat::Every(ms(3500)), "COLLISION WARNING", to_ground.clone(), None);
+        cases.add("collision", "ground", 0, falling, [ms(300), ms(2000), ms(0), ms(0)], Repeat::Every(ms(3500)), "COLLISION ALERT", to_ground.clone(), None);
 
         // In space nothing tells the distance to an object: only the PROX lamp turning red. Red for
         // longer it says nothing (6 minutes in the recorded fight, from the moment the radar failed).
@@ -549,10 +546,10 @@ impl AlertWatch {
         let in_space = flies && flight.altitude.is_none() && ground.is_none() && !traveling;
         let ahead = in_space && within(m.prox_red, PROX_NEWS_SECS) && speed > limit("collisionSpeed") && gear != Some("DOWN");
         let prox_on = panel.controls.prox_assist.is_some().then_some(ControlId::ProxOn);
-        cases.add("collision", "space", 0, ahead, [ms(200), ms(2000), ms(0), ms(10_000)], Repeat::Every(ms(3500)), "COLLISION WARNING", format!("Something is close · {speed:.0} m/s"), prox_on);
+        cases.add("collision", "space", 0, ahead, [ms(200), ms(2000), ms(0), ms(10_000)], Repeat::Every(ms(3500)), "COLLISION ALERT", format!("Something is close · {speed:.0} m/s"), prox_on);
         // The lamp turns yellow about two seconds before it turns red (recorded passes, 100 m/s).
         let nears = panel.lamps.iter().any(|lamp| lamp.code == "PROX" && lamp.level == "minor");
-        let nears = nears && in_space && speed > limit("proximity") && gear != Some("DOWN") && !lamp("RADR");
+        let nears = nears && in_space && speed > limit("collisionWarningSpeed") && gear != Some("DOWN") && !lamp("RADR");
 
         // ---- the fight
         let hit = lamp("HIT");
@@ -587,21 +584,24 @@ impl AlertWatch {
         let hull = panel.hull.unwrap_or(1.0);
         cases.add("hull", "", 0, ship && hull > 0.0 && hull < share("hull"), [ms(1000), ms(3000), ms(0), ms(0)], Repeat::Slower(ms(8000)), "HULL CRITICAL", format!("Ship health {}", percent(hull)), Some(ControlId::Eject));
 
-        // ---- an interrupted jump
+        // ---- pulled out of a jump
         if traveling {
-            m.interrupted = None;
+            m.pulled_out = None;
             if let (Some(time), Some(way)) = (panel.quantum.eta_seconds, panel.quantum.distance_m) {
                 m.jump_left = Some((time, way));
             }
         } else if m.traveling {
-            m.interrupted = m.jump_left.take().filter(|(time, way)| *time > JUMP_CUT_SECS && *way > JUMP_CUT_METRES).map(|(time, _)| (now, time));
-            if m.interrupted.is_none() {
+            let early = m.jump_left.take().filter(|(time, way)| *time > JUMP_CUT_SECS && *way > JUMP_CUT_METRES);
+            if early.is_none() {
                 events.push(event("arrival", 0));
             }
+            // Ending a jump on purpose is switching to SCM: the mode changes 0.04 to 0.2 s before the
+            // jump ends (recorded twice, 2026-12-28). A jump that ends in NAV mode was not the player.
+            m.pulled_out = early.filter(|_| nav).map(|(time, _)| (now, time));
         }
         m.traveling = traveling;
-        let cut = m.interrupted.filter(|(at, _)| now.saturating_duration_since(*at) < JUMP_SHOWN);
-        cases.add("jump", "", 0, cut.is_some(), [ms(0), ms(0), ms(0), ms(0)], Repeat::Never, "JUMP INTERRUPTED", format!("{:.0} s before the arrival", cut.map_or(0.0, |(_, time)| time)), nav.then_some(ControlId::ScmMode));
+        let cut = m.pulled_out.filter(|(at, _)| now.saturating_duration_since(*at) < JUMP_SHOWN);
+        cases.add("jump", "", 0, cut.is_some(), [ms(0), ms(0), ms(0), ms(0)], Repeat::Never, "INTERDICTION", format!("{:.0} s before the arrival", cut.map_or(0.0, |(_, time)| time)), nav.then_some(ControlId::ScmMode));
 
         // ---- the body
         let vitals = panel.player.vitals.as_ref();
@@ -614,15 +614,11 @@ impl AlertWatch {
         }
 
         // ---- cautions
-        cases.add("sinkRate", "", 0, sinking, [ms(300), ms(2000), ms(0), ms(10_000)], Repeat::Never, "SINK RATE", to_ground, None);
+        cases.add("collisionWarning", "ground", 0, sinking, [ms(300), ms(2000), ms(0), ms(10_000)], Repeat::Never, "COLLISION WARNING", to_ground, None);
         let close = prox && !in_space && speed > limit("proximity") && gear != Some("DOWN") && !falling && !in_fight && !hit && !traveling;
         let nears = nears && !in_fight && !hit;
-        cases.add("proximity", "space", 0, nears, [ms(200), ms(500), ms(0), ms(10_000)], Repeat::Never, "PROXIMITY", format!("Something is ahead · {speed:.0} m/s"), prox_on);
+        cases.add("collisionWarning", "space", 0, nears, [ms(200), ms(500), ms(0), ms(10_000)], Repeat::Never, "COLLISION WARNING", format!("Something is ahead · {speed:.0} m/s"), prox_on);
         cases.add("proximity", "", 0, close, [ms(500), ms(2000), ms(0), ms(30_000)], Repeat::Never, "PROXIMITY", format!("Something is close · {speed:.0} m/s"), prox_on);
-
-        let hovers = ground.is_some_and(|height| height < limit("gearHeight")) && speed < 30.0 && sink > -3.0 && !within(m.last_ground, 30.0);
-        cases.add("gear", "up", 0, gear == Some("UP") && hovers, [ms(2000), ms(3000), ms(0), ms(30_000)], Repeat::Never, "GEAR IS UP", format!("{:.0} m above ground · {speed:.0} m/s", ground.unwrap_or(0.0)), Some(ControlId::GearDown));
-        cases.add("gear", "down", 0, gear == Some("DOWN") && speed > limit("gearSpeed") && !traveling, [ms(2000), ms(3000), ms(0), ms(0)], Repeat::Never, "GEAR IS DOWN", format!("{speed:.0} m/s"), Some(ControlId::GearUp));
 
         let quiet = Duration::from_secs_f32(fight_over);
         cases.add("fire", "hit", 0, hit && powered, [ms(200), ms(5000), quiet, ms(0)], Repeat::Never, "UNDER FIRE", format!("Shields {}", percent(level)), None);
