@@ -548,8 +548,8 @@ impl AlertWatch {
         m.prox = prox;
         let in_space = flies && flight.altitude.is_none() && ground.is_none() && !traveling;
         let ahead = in_space && within(m.prox_red, PROX_NEWS_SECS) && speed > limit("collisionSpeed") && gear != Some("DOWN");
-        let prox_on = panel.controls.prox_assist.is_some().then_some(ControlId::ProxOn);
-        cases.add("collision", "space", 0, ahead, [ms(200), ms(2000), ms(0), ms(10_000)], Repeat::Every(ms(3500)), "COLLISION ALERT", format!("Something is close · {speed:.0} m/s"), prox_on);
+        // No suggested action: there is no time for a tap, only turning away helps (Martin, 2026-12-29).
+        cases.add("collision", "space", 0, ahead, [ms(200), ms(2000), ms(0), ms(10_000)], Repeat::Every(ms(3500)), "COLLISION ALERT", format!("Something is close · {speed:.0} m/s"), None);
         // The lamp turns yellow about two seconds before it turns red (recorded passes, 100 m/s).
         let nears = panel.lamps.iter().any(|lamp| lamp.code == "PROX" && lamp.level == "minor");
         let nears = nears && in_space && speed > limit("collisionWarningSpeed") && gear != Some("DOWN") && !lamp("RADR");
@@ -620,7 +620,8 @@ impl AlertWatch {
         cases.add("collisionWarning", "ground", 0, sinking, [ms(300), ms(2000), ms(0), ms(10_000)], Repeat::Never, "COLLISION WARNING", to_ground, None);
         let close = prox && !in_space && speed > limit("proximity") && gear != Some("DOWN") && !falling && !in_fight && !hit && !traveling;
         let nears = nears && !in_fight && !hit;
-        cases.add("collisionWarning", "space", 0, nears, [ms(200), ms(500), ms(0), ms(10_000)], Repeat::Never, "COLLISION WARNING", format!("Something is ahead · {speed:.0} m/s"), prox_on);
+        cases.add("collisionWarning", "space", 0, nears, [ms(200), ms(500), ms(0), ms(10_000)], Repeat::Never, "COLLISION WARNING", format!("Something is ahead · {speed:.0} m/s"), None);
+        let prox_on = panel.controls.prox_assist.is_some().then_some(ControlId::ProxOn);
         cases.add("proximity", "", 0, close, [ms(500), ms(2000), ms(0), ms(30_000)], Repeat::Never, "PROXIMITY", format!("Something is close · {speed:.0} m/s"), prox_on);
 
         let quiet = Duration::from_secs_f32(fight_over);
