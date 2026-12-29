@@ -103,7 +103,9 @@ What the raw lamps would have done, and why the filters are there:
 - **HIT** flashes for 1 to 5 s per hit. Each further loss of a shield face meanwhile counts as another hit. Shields that empty without the lamp were switched off (NAV mode). The hull loses steps of about 0.4 %, also without the lamp.
 - Fuel reads 0 with the engines off and for one frame after sitting down.
 
-**Not confirmed by data:** the health at which a ship is lost (lowest recorded value 97 %), an interdiction and low vitals. These rules follow the API documentation and need a test in the game. The interdiction needs a second player with a snare: if the game itself puts the ship into SCM mode before it ends the jump, the rule stays silent and has to change.
+**Known limit of HULL:** a ship can be lost long before its health reaches 0 %, when a critical component such as the power plant is destroyed first. In a recorded fight a Super Hornet blew up at 55 % (2026-12-29, B-014). The game reports one health value for the whole ship and nothing about single components, and the PWR lamp stayed normal until the loss. So HULL CRITICAL is no promise that there is always time to eject.
+
+**Not confirmed by data:** the rule HULL itself (lowest recorded value 55 %), an interdiction and low vitals. These rules follow the API documentation and need a test in the game. The interdiction needs a second player with a snare: if the game itself puts the ship into SCM mode before it ends the jump, the rule stays silent and has to change.
 
 ## 6. Settings
 
