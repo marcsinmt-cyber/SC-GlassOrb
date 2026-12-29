@@ -31,6 +31,7 @@ Greybox quality on purpose: each model is a coarse blockout that shows the ship'
 | RSI Meteor | `RSI_Meteor` | 30 m | to check in game |
 | RSI Mantis | `RSI_Mantis` | 30 m | to check in game |
 | RSI Scorpius | `RSI_Scorpius` | 24 m | to check in game |
+| RSI Aurora Mk II | `RSI_Aurora_Mk2` | 27.4 m | confirmed (recordings 2026-12-29) |
 | RSI Aurora Mk I CL | `RSI_Aurora_CL` | 18 m | to check in game |
 | RSI Salvation | `RSI_Salvation` | 14.5 m | to check in game |
 | RSI Ursa Rover (ground vehicle) | `RSI_Ursa_Rover` | 7.6 m | to check in game |
@@ -42,6 +43,11 @@ others on 2026-12-27 because Martin found that they no longer matched the standa
 (136 parts instead of 18), the same day, and merged all 14 on 2026-12-28 (PR 34). The silhouettes now cover the chart's by 94 to 98 %
 (big ships and fighters, before: 69 to 87 %) and by about 90 % (Salvation, Ursa Rover, Skylark). The Skylark, the Ursa Rover and the Salvation are only
 27, 31 and 59 pixels long on the chart, so their inner parts are our own simplification. Apollo and Hermes share one hull.
+
+The Aurora Mk II is not on the RSI chart. It was added on 2026-12-29 (97 parts), measured on the top view in the Star Citizen Wiki
+(`Aurora Mk II in space - Above.jpg`, reference only). It is drawn as it flies, with the wings unfolded, and without a module in the
+tail frame. The silhouette covers the picture's by 92 %; most of the rest is the picture's perspective, which shifts high and low parts
+against each other. The swept wings end far behind the hull, so the ship is moved forward by 1.8 m to fill the ring better.
 
 The big ships are drawn very small for their size: on the 1920 x 720 touchscreen a ship is only about 140 pixels long, for the Polaris less than one
 pixel per metre. Neighbouring parts therefore share their edges: two lines less than two pixels apart would run together.

@@ -463,6 +463,96 @@ def rsi_aurora_mk1_cl(M):
     return {'length': 18.0, 'span': 8.0}
 
 
+def rsi_aurora_mk2(M):
+    """RSI Aurora Mk II, 27.7 m wide with the wings unfolded. Glazed cockpit frame between two long cheek blades,
+    diamond shoulders with a gun at each tip, long swept upper wings over shorter lower ones, slatted rear body in an
+    open tail frame, two side booms with a slot each. Drawn without a module in the tail frame."""
+    # low base under the hull, so that no slit opens between the plates
+    prism('keel', mirror_x([(0, 9.0), (0.8, 9.0), (1.5, 6.0), (1.9, 4.9), (2.2, 4.0), (3.4, 2.0), (2.8, -0.9), (1.9, -2.0), (1.75, -6.9), (1.2, -6.9), (1.05, -6.0), (0, -6.0)]),
+          0.0, 0.6, M['dark'], bevel=0.0)
+    # cockpit: frame with two prongs, glass, two rear windows, canopy ridge
+    prism('cockpit', mirror_x([(0, 10.95), (0.5, 10.95), (0.55, 11.3), (0.72, 11.3), (0.78, 9.8), (0.95, 7.7), (0, 7.7)]), 0.6, 2.4, M['hull'], bevel=0.03)
+    prism('glass', mirror_x([(0, 10.7), (0.52, 10.7), (0.64, 8.5), (0, 8.5)]), 2.4, 2.6, M['glass'], bevel=0.0)
+    prism('ridge', mirror_x([(0, 8.65), (0.24, 8.65), (0.36, 7.7), (0.3, 6.6), (0.15, 6.0), (0, 6.0)]), 2.6, 3.0, M['dark'], bevel=0.03)
+    # cabin roof behind it, step down to the deck
+    prism('cabin', mirror_x([(0, 7.7), (0.95, 7.7), (1.1, 5.2), (0.5, 5.5), (0, 5.5)]), 0.6, 2.6, M['hull'], bevel=0.05)
+    prism('cabinstep', mirror_x([(0, 6.0), (0.45, 6.0), (0.7, 5.5), (0, 5.5)]), 2.6, 2.8, M['hull'], bevel=0.0)
+    # deck: border plates, four fields, turret-like block, cargo hatch
+    prism('deck', mirror_x([(0, 5.5), (0.5, 5.5), (1.1, 5.2), (1.05, 0.2), (1.0, -1.7), (0, -1.7)]), 0.6, 2.2, M['hull'], bevel=0.04)
+    prism('field_1', mirror_x([(0, 5.1), (0.3, 5.1), (0.55, 4.0), (0, 4.0)]), 2.2, 2.4, M['dark'], bevel=0.0)
+    prism('field_2', mirror_x([(0, 4.0), (0.55, 4.0), (0.55, 3.05), (0, 3.05)]), 2.2, 2.5, M['dark'], bevel=0.0)
+    prism('field_3', mirror_x([(0, 3.05), (0.55, 3.05), (0.55, 2.0), (0, 2.0)]), 2.2, 2.4, M['dark'], bevel=0.0)
+    prism('block', mirror_x([(0, 2.0), (0.55, 2.0), (0.7, 1.6), (0.7, 0.4), (0.5, 0.1), (0, 0.1)]), 2.2, 3.0, M['hull'], bevel=0.05)
+    box('blockgrille', (0, 0.7, 3.0), (0.7, 0.8, 0.2), M['nozzle'], bevel=0.0)
+    prism('field_4', mirror_x([(0, 0.1), (0.45, 0.1), (0.45, -1.7), (0, -1.7)]), 2.2, 2.5, M['dark'], bevel=0.0)
+    prism('hatch', mirror_x([(0, -1.7), (1.0, -1.7), (0.95, -2.1), (0.5, -2.95), (0, -2.95)]), 0.8, 2.6, M['hull'], bevel=0.04)
+    # rear body with four slats on each side
+    prism('rearbody', mirror_x([(0, -2.95), (0.5, -2.95), (0.6, -3.35), (0.95, -3.35), (1.2, -3.0), (1.1, -6.15), (0.15, -6.7), (0, -6.7)]), 0.6, 2.2, M['hull'], bevel=0.05)
+    prism('rearspine', mirror_x([(0, -2.95), (0.5, -2.95), (0.6, -3.35), (0.3, -6.3), (0, -6.3)]), 2.2, 2.5, M['hull'], bevel=0.03)
+    # tail frame
+    prism('tailframe', mirror_x([(0, -8.65), (0.15, -8.65), (1.2, -8.1), (1.45, -8.1), (1.45, -9.15), (0.4, -9.12), (0.15, -9.25), (0, -9.25)]), 0.4, 1.8, M['hull'], bevel=0.05)
+
+    def side(s, n):
+        def part(name, outline, z0, z1, m, bevel=0.04):
+            plate(f'{name}_{n}', [(s * x, y) for x, y in outline], z0, z1, M[m], bevel=bevel)
+        # cheek: long blade outside, dark panel inside
+        part('cheekpanel', [(0.78, 9.8), (1.0, 9.7), (1.6, 8.0), (2.05, 5.6), (2.0, 4.7), (1.8, 4.5), (1.1, 5.2), (0.95, 7.7)], 0.2, 1.4, 'dark')
+        part('blade_fore', [(1.05, 10.55), (0.8, 9.9), (1.1, 9.2), (1.5, 7.6), (1.72, 7.8)], 0.2, 1.8, 'hull')
+        part('blade_aft', [(1.72, 7.8), (1.5, 7.6), (1.3, 7.0), (1.95, 5.0), (2.16, 4.9), (2.18, 5.7)], 0.2, 1.7, 'hull')
+        # beam beside the deck, from the cabin to the pistons
+        part('beam_fore', [(1.1, 5.2), (1.25, 4.9), (2.05, 4.05), (1.7, 3.3), (1.68, 0.2), (1.35, -1.0), (1.05, 0.2)], 0.6, 2.0, 'hull')
+        part('beam_aft', [(1.68, 0.2), (2.2, -1.15), (1.75, -1.9), (1.72, -3.8), (1.45, -3.8), (1.42, -1.6), (1.35, -1.0)], 0.6, 1.9, 'hull')
+        part('hatchside', [(1.05, 0.2), (1.35, -1.0), (1.42, -2.4), (1.2, -3.0), (0.95, -3.35), (0.6, -3.35), (0.5, -2.95), (0.95, -2.1), (1.0, -1.7)], 0.6, 2.0, 'hull')
+        # diamond shoulder: armour plate at the edge, big panel with two fields
+        part('armour', [(2.38, 5.6), (4.7, 2.65), (4.72, 1.2), (4.15, 1.5), (4.1, 1.95), (2.25, 4.05), (2.2, 4.8)], 0.8, 2.4, 'hull')
+        part('panel', [(1.95, 4.1), (2.25, 4.05), (4.1, 1.95), (4.15, 1.5), (2.8, -0.55), (2.2, -1.15), (1.68, 0.2), (1.7, 3.3)], 0.8, 2.6, 'hull')
+        part('panelfield', [(2.3, 2.9), (2.95, 2.9), (2.95, 1.85), (2.3, 1.85)], 2.6, 2.8, 'dark', 0.0)
+        part('panelvent', [(2.3, 1.65), (2.65, 1.65), (2.65, 0.0), (2.3, -0.7)], 2.6, 2.8, 'dark', 0.0)
+        # gun beside the shoulder tip
+        box(f'gunarm_{n}', (s * 4.85, 2.1, 1.4), (0.5, 0.9, 0.4), M['nozzle'], bevel=0.0)
+        box(f'gunbody_{n}', (s * 5.1, 2.2, 1.4), (0.42, 1.4, 0.5), M['nozzle'], bevel=0.0)
+        box(f'gunbarrel_{n}', (s * 5.05, 3.3, 1.4), (0.2, 1.0, 0.3), M['nozzle'], bevel=0.0)
+        # behind the shoulder: louvres, diagonal strut, rear plate, engine pipes
+        part('louvre', [(3.3, 0.8), (3.55, 0.55), (4.15, 0.0), (3.0, -1.35), (2.6, -0.4)], 0.6, 2.0, 'dark')
+        part('strut', [(4.15, 0.0), (4.3, -0.3), (2.85, -1.95), (2.7, -1.7), (2.8, -0.55), (3.0, -1.35)], 0.6, 2.2, 'dark')
+        part('rearplate', [(2.2, -1.15), (2.8, -0.55), (2.75, -1.9), (2.15, -3.25), (1.9, -3.8), (1.72, -3.8), (1.75, -1.9)], 0.6, 2.3, 'hull')
+        part('wingjoint', [(3.9, 1.7), (4.72, 1.2), (4.8, -0.9), (3.8, -0.9), (3.2, 0.2)], 0.4, 1.3, 'dark', 0.0)
+        part('engine', [(3.4, -1.3), (4.15, -0.4), (4.8, -0.8), (4.8, -1.95), (3.4, -1.95)], 0.4, 1.4, 'nozzle', 0.0)
+        # upper wing: root, three marked fields, blade, tip with its trailing flap
+        part('wing_root', [(4.15, 1.5), (4.7, 1.2), (6.3, -0.85), (6.4, -3.7), (5.4, -2.3), (4.45, -0.7)], 2.4, 3.0, 'hull')
+        part('wing_mid', [(6.3, -0.85), (8.8, -3.85), (8.9, -6.2), (6.4, -3.7)], 2.4, 3.0, 'hull')
+        part('wingmark_1', [(6.3, -0.85), (7.1, -1.8), (7.15, -2.6), (6.35, -1.75)], 3.0, 3.1, 'hull', 0.0)
+        part('wingmark_2', [(7.1, -1.8), (7.9, -2.75), (7.95, -3.55), (7.15, -2.6)], 3.0, 3.1, 'dark', 0.0)
+        part('wingmark_3', [(7.9, -2.75), (8.8, -3.85), (8.9, -5.4), (8.0, -4.55), (7.95, -3.55)], 3.0, 3.1, 'hull', 0.0)
+        part('wing_outer', [(8.8, -3.85), (12.3, -7.95), (12.45, -9.85), (8.9, -6.2)], 2.4, 3.0, 'hull')
+        part('wing_seam', [(8.85, -5.0), (12.38, -8.9), (12.45, -9.85), (8.9, -6.2)], 3.0, 3.1, 'dark', 0.0)
+        part('wing_tip', [(12.3, -7.95), (13.4, -9.3), (13.85, -11.3), (12.45, -9.85)], 2.4, 3.0, 'hull')
+        part('wingtip_light', [(13.2, -9.5), (13.6, -9.4), (13.98, -10.9), (13.6, -10.9)], 2.0, 2.6, 'nozzle', 0.0)
+        # lower wing with a hatch and the bar at its tip
+        part('lowerwing', [(3.7, -1.5), (4.5, -2.65), (4.42, -3.1), (8.5, -8.0), (8.85, -6.2), (8.7, -5.3), (5.0, -0.8)], -1.0, -0.4, 'hull')
+        part('lowerwing_field', [(4.95, -3.74), (5.4, -1.8), (6.5, -3.2), (6.6, -5.72)], -0.4, -0.3, 'hull', 0.0)
+        part('lowerwing_hatch', [(7.45, -4.9), (7.05, -5.35), (7.05, -5.85), (8.05, -6.95), (8.25, -6.85), (8.5, -5.6)], -0.4, -0.2, 'dark', 0.0)
+        part('lowerwing_light', [(8.6, -6.5), (9.02, -6.5), (8.87, -7.4), (8.4, -7.4)], -1.2, -0.6, 'nozzle', 0.0)
+        # side boom around its slot: front plate with a dark edge, outer arm, inner blade
+        part('boom_front', [(2.6, -1.4), (3.0, -1.8), (3.6, -2.25), (3.6, -3.0), (3.3, -4.35), (3.08, -3.75), (2.9, -3.6), (2.15, -3.25), (2.6, -1.9)], 0.2, 1.4, 'hull')
+        part('boom_edge', [(3.6, -2.25), (3.9, -2.5), (4.1, -3.4), (3.88, -4.4), (3.6, -4.3), (3.6, -3.0)], 0.2, 1.6, 'dark')
+        part('boom_arm', [(3.6, -3.0), (3.6, -4.3), (3.88, -4.4), (2.8, -8.35), (2.05, -8.55), (2.05, -7.55), (2.28, -7.6), (3.3, -4.35)], 0.2, 1.3, 'hull')
+        part('boom_inner', [(2.15, -3.25), (2.9, -3.6), (2.12, -6.7), (2.05, -7.55), (1.9, -7.0), (1.6, -6.9), (1.6, -3.9), (1.9, -3.8)], 0.2, 1.2, 'hull')
+        part('boom_innerfield', [(2.0, -4.0), (2.5, -3.6), (2.2, -5.0), (1.75, -5.6), (1.75, -4.2)], 1.2, 1.3, 'dark', 0.0)
+        # piston and tail pod with its handle
+        part('piston', [(1.45, -3.8), (1.72, -3.8), (1.72, -6.75), (1.4, -6.75)], 0.6, 1.8, 'nozzle', 0.02)
+        part('tailpod', [(1.18, -6.8), (1.95, -6.75), (2.05, -7.0), (2.05, -8.9), (1.5, -9.28), (1.4, -9.15), (1.2, -8.1)], 0.4, 2.2, 'hull', 0.05)
+        box(f'tailhandle_{n}', (s * 1.72, -7.95, 2.2), (0.3, 1.0, 0.2), M['nozzle'], bevel=0.0)
+        # slats of the rear body
+        part('slats', [(0.75, -3.75), (0.95, -3.7), (0.75, -5.0), (0.45, -6.1), (0.35, -6.1), (0.5, -4.6)], 2.2, 2.4, 'nozzle', 0.0)
+    sides(side)
+    # the swept wings end far behind the hull: moved forward a little, so that the ship fills the ring better
+    for o in bpy.context.scene.collection.objects:
+        if o.type == 'MESH':
+            o.location.y += 1.8
+    return {'length': 27.4, 'span': 27.9}
+
+
 def rsi_salvation(M):
     """RSI Salvation, 14.5 m, small salvage ship. Glazed cockpit at the front, four beams that form an X over a low
     hull, cargo drum in the middle, open tail between two booms, thin cable loops along the sides."""
@@ -4562,6 +4652,7 @@ SHIPS = {
     'RSI_Mantis': rsi_mantis,
     'RSI_Scorpius': rsi_scorpius,
     'RSI_Aurora_CL': rsi_aurora_mk1_cl,
+    'RSI_Aurora_Mk2': rsi_aurora_mk2,
     'RSI_Salvation': rsi_salvation,
     'RSI_Ursa_Rover': rsi_ursa_rover,
     'RSI_Skylark': rsi_skylark,
