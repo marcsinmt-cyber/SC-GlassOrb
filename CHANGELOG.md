@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **RSI Aurora Mk II in the shield overview:** own greybox model with the wings unfolded, instead of the generic shape.
+
+### Changed
+
+- COLLISION ALERT and COLLISION WARNING in space no longer suggest PROX ASSIST ON. There is no time for a tap in that moment, so they only warn.
+
 ## [0.2.0] - 2026-12-28
 
 The panel now warns you, with a tone and a voice, and shows many more ships. For Windows (win64), built against the Star Citizen SDK `sc-5.0.4` (game version 5.0). It installs over 0.1.0 and keeps your settings.

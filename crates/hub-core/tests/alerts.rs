@@ -195,7 +195,7 @@ fn in_space_the_prox_lamp_warns_only_when_it_turns_red_at_speed() {
     lamp(&mut run.panel, "PROX", "major");
     run.fly(0.5);
     assert_eq!(run.open(), ["collision.space"]);
-    assert_eq!(run.alert("collision.space").action, Some(ControlId::ProxOn));
+    assert_eq!(run.alert("collision.space").action, None);
     run.fly(12.0);
     assert!(run.open().is_empty(), "a lamp that stays red is no news");
 
