@@ -46,7 +46,7 @@ A condition must hold for the given time before its alert starts. "Again" is the
 | Rule | Starts when | Speech | Suggested action |
 |---|---|---|---|
 | COLLISION ALERT, over ground | In flight, faster than 25 m/s, not in a quantum jump: the braking needed to stop above the ground is over 8 m/s², or the ground is less than 2.5 s away at more than 10 m/s down; 0.3 s. With the gear down only the braking counts, from 16 m/s² | "Collision alert! Collision alert!" | – |
-| COLLISION ALERT, in space | No radar altitude, faster than 50 m/s, gear not down, and the PROX lamp turned red within the last 8 s while the RADR lamp is not red | the same | PROX ASSIST ON |
+| COLLISION ALERT, in space | No radar altitude, faster than 50 m/s, gear not down, and the PROX lamp turned red within the last 8 s while the RADR lamp is not red | the same | – (no time for a tap, only turning away helps; Martin, 2026-12-29) |
 | MISSILE | MISL lamp is MAJOR; 0.1 s | "Missile! Missile! Countermeasures!" | – (not in the API) |
 | SHIELDS | Hits while the shields are switched off; 0.2 s. Down, or below 25 %, in SCM, once they had been full. Shields that load again after they were down are no alert | "Shields down! Shields down!" / "Shield low! Shield low!" | NAV mode: SCM MODE. Switched off: SHIELDS ON. Else none |
 | HULL | Ship health below 20 %; 1 s | "Hull critical! Eject! Eject!" | EJECT, hold 2 s |
@@ -58,7 +58,7 @@ A condition must hold for the given time before its alert starts. "Again" is the
 | Rule | Starts when | Suggested action |
 |---|---|---|
 | COLLISION WARNING, over ground | Early stage of COLLISION ALERT: faster than 25 m/s, braking over 4 m/s², or the ground less than 6 s away at more than 15 m/s down, gear not down; again after 10 s | – |
-| COLLISION WARNING, in space | Early stage of COLLISION ALERT: PROX lamp MINOR over 50 m/s, gear not down, RADR lamp not red, 60 s after the last hit; 0.2 s; again after 10 s | PROX ASSIST ON |
+| COLLISION WARNING, in space | Early stage of COLLISION ALERT: PROX lamp MINOR over 50 m/s, gear not down, RADR lamp not red, 60 s after the last hit; 0.2 s; again after 10 s | – (no time for a tap, only turning away helps; Martin, 2026-12-29) |
 | PROXIMITY, near a planet only | PROX lamp MAJOR over 50 m/s, gear not down, 60 s after the last hit; 0.5 s; again after 30 s | PROX ASSIST ON |
 | UNDER FIRE | HIT lamp MAJOR with shields on, once per fight (again after 60 s without a hit); hull damage. OFF also switches the flashes of the hits off | – |
 | SYSTEM FAULT | PWR, THR, COOL or WPN lamp MAJOR for 2 s, power on, not in a jump | – |
@@ -103,7 +103,9 @@ What the raw lamps would have done, and why the filters are there:
 - **HIT** flashes for 1 to 5 s per hit. Each further loss of a shield face meanwhile counts as another hit. Shields that empty without the lamp were switched off (NAV mode). The hull loses steps of about 0.4 %, also without the lamp.
 - Fuel reads 0 with the engines off and for one frame after sitting down.
 
-**Not confirmed by data:** the health at which a ship is lost (lowest recorded value 97 %), an interdiction and low vitals. These rules follow the API documentation and need a test in the game. The interdiction needs a second player with a snare: if the game itself puts the ship into SCM mode before it ends the jump, the rule stays silent and has to change.
+**Known limit of HULL:** a ship can be lost long before its health reaches 0 %, when a critical component such as the power plant is destroyed first. In a recorded fight a Super Hornet blew up at 55 % (2026-12-29, B-014). The game reports one health value for the whole ship and nothing about single components, and the PWR lamp stayed normal until the loss. So HULL CRITICAL is no promise that there is always time to eject.
+
+**Not confirmed by data:** the rule HULL itself (lowest recorded value 55 %), an interdiction and low vitals. These rules follow the API documentation and need a test in the game. The interdiction needs a second player with a snare: if the game itself puts the ship into SCM mode before it ends the jump, the rule stays silent and has to change.
 
 ## 6. Settings
 

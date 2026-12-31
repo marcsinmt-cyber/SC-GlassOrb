@@ -9,10 +9,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - **Voices to choose from:** Nova, Heart and Michael speak the alerts, chosen with one tap under SETUP › ALERTS › VOICE. The volume is there too, and three keys to hear the voice in each level.
+- **RSI Aurora Mk II in the shield overview:** own greybox model with the wings unfolded, instead of the generic shape.
 
 ### Changed
 
 - **Three ways to speak:** feedback is calm, a caution is firmer and louder, a critical alert is urgent. The cautions now speak as delivered, after their chime. Who set a caution's output before keeps it.
+- COLLISION ALERT and COLLISION WARNING in space no longer suggest PROX ASSIST ON. There is no time for a tap in that moment, so they only warn.
 
 ## [0.2.0] - 2026-12-28
 
