@@ -15,6 +15,7 @@
   import Icon from '../lib/Icon.svelte';
   import Mark from '../lib/Mark.svelte';
   import { alertOf, conditionText, MAX_RULES, newCondition, newRule, ruleName, speech, TEMPLATES, fieldOf, type OwnRule } from '../lib/ownRules';
+  import { SAMPLES, VOICES } from '../lib/voices';
   import Section from '../lib/Section.svelte';
   import { modelFor } from '../lib/shipModels';
   import { toggled, TOP_ITEMS, topValue } from '../lib/topBar';
@@ -58,13 +59,14 @@
   let autoKeys = $derived(SITUATIONS.map((item) => ({ item, on: !settings.autoPageOff.includes(item.id) })));
   let autoCount = $derived(autoKeys.filter(({ on }) => on).length);
   // Alerts: one list per level, six rules each, so nothing scrolls, and one for the player's own.
-  const LISTS: { id: AlertLevel | 'own'; label: string }[] = [
+  const LISTS: { id: AlertLevel | 'own' | 'voice'; label: string }[] = [
     { id: 'critical', label: 'CRITICAL' },
     { id: 'caution', label: 'CAUTION' },
     { id: 'feedback', label: 'FEEDBACK' },
     { id: 'own', label: 'OWN' },
+    { id: 'voice', label: 'VOICE' },
   ];
-  let list = $state<AlertLevel | 'own'>('critical');
+  let list = $state<AlertLevel | 'own' | 'voice'>('critical');
   let own = $derived(settings.ownAlerts ?? []);
   let rules = $derived(RULES.map((rule) => ({ rule, output: settings.alertOutputs?.[rule.id] ?? rule.output })));
   let ruleCount = $derived([...rules, ...own].filter(({ output }) => output !== 'off').length);
@@ -110,6 +112,17 @@
         sound: heard ? { tone: urgent ? rule.id : level, clips: output === 'voice' ? rule.says[0] : [], urgent } : null,
       });
     }
+  }
+  let voice = $derived(VOICES.find(({ id }) => id === settings.alertVoice) ?? VOICES[0]);
+  /** One call of a level in the chosen voice. */
+  function sample(level: AlertLevel) {
+    const { tone, clips } = SAMPLES.find((item) => item.level === level)!;
+    testAlert({ alert: null, sound: { tone, clips, urgent: level === 'critical' } });
+  }
+  /** A tap on a voice takes it and lets it speak. */
+  async function takeVoice(id: string) {
+    await change({ alertVoice: id });
+    sample('critical');
   }
   let sound = $derived(settings.alertSound ?? true);
   let volume = $derived(settings.alertVolume ?? 80);
@@ -308,9 +321,25 @@
   </div>
   {:else if picking === 'alerts'}
   <div class="picker">
-    <Section title={list === 'own' && templates ? 'START FROM A TEMPLATE' : 'ALERTS'}>
-      {#snippet right()}<Chip text={sound ? `${ruleCount} OF ${RULES.length + own.length} ON` : 'SOUND OFF'} tone={sound ? undefined : 'warn'} />{/snippet}
-      {#if list === 'own' && (templates || own.length === 0)}
+    <Section title={list === 'own' && templates ? 'START FROM A TEMPLATE' : list === 'voice' ? 'VOICE OF THE ALERTS' : 'ALERTS'}>
+      {#snippet right()}<Chip text={sound && list === 'voice' ? `${voice.name} · ${volume} %` : sound ? `${ruleCount} OF ${RULES.length + own.length} ON` : 'SOUND OFF'} tone={sound ? undefined : 'warn'} />{/snippet}
+      {#if list === 'voice'}
+        <div class="voices">
+          {#each VOICES as item (item.id)}{@render choice(item.name, voice.id === item.id, () => takeVoice(item.id), false, item.what)}{/each}
+          <div class="volume">
+            <button type="button" class="key cut mid" onclick={() => setVolume(volume - 10)} aria-label="Quieter"><span class="word">–</span></button>
+            <span><span class="now num">{volume}<span class="sub">&nbsp;%</span></span><br /><span class="sub">Volume</span></span>
+            <button type="button" class="key cut mid" onclick={() => setVolume(volume + 10)} aria-label="Louder"><span class="word">+</span></button>
+          </div>
+        </div>
+        <div class="samples">
+          {#each SAMPLES as item (item.level)}
+            <button type="button" class="key cut wide" onclick={() => sample(item.level)} aria-label="Hear {voice.name}: {item.label}">
+              <Icon name="play" size={26} /><span class="word">{item.label}</span><span class="sub">{item.level}</span>
+            </button>
+          {/each}
+        </div>
+      {:else if list === 'own' && (templates || own.length === 0)}
         <div class="values rules">
           {#each TEMPLATES as template (template.part.name)}
             <button type="button" class="key cut wide" onclick={() => (editing = { own: newRule(template.when, own, template.part), isNew: true })}>
@@ -340,11 +369,6 @@
       {/if}
       <div class="rulefoot">
         {#each LISTS as item (item.id)}{@render choice(item.label, list === item.id, () => { list = item.id; templates = false; })}{/each}
-        <div class="volume">
-          <button type="button" class="key cut mid" onclick={() => setVolume(volume - 10)} aria-label="Quieter"><span class="word">–</span></button>
-          <span class="now num">{volume}<span class="sub">&nbsp;%</span></span>
-          <button type="button" class="key cut mid" onclick={() => setVolume(volume + 10)} aria-label="Louder"><span class="word">+</span></button>
-        </div>
         <button type="button" class="key cut mid" onclick={() => (picking = null)}><span class="word">DONE</span></button>
       </div>
     </Section>
@@ -646,8 +670,28 @@
   }
   .rulefoot {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) 208px 104px;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) 104px;
     gap: 8px;
+  }
+  .voices {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .voices .key {
+    height: 100%;
+  }
+  .samples {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .samples .key {
+    justify-content: center;
+    gap: 12px;
   }
   .rulefoot > .key {
     padding: 0 8px;

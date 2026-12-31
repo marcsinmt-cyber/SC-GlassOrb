@@ -226,6 +226,8 @@ export interface Settings {
   alertSound?: boolean;
   /** 10 to 100 %. */
   alertVolume?: number;
+  /** The voice of the alerts, see voices.ts. */
+  alertVoice?: string;
   /** How a rule makes itself known, where the player changed it. */
   alertOutputs?: Record<string, AlertOutput>;
   /** The limits of the built-in rules, where the player changed them. */

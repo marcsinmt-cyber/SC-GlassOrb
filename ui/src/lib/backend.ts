@@ -93,6 +93,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoPageOff: [],
   alertSound: true,
   alertVolume: 80,
+  alertVoice: 'nova',
 };
 
 const BROWSER_INFO: AppInfo = {
