@@ -68,6 +68,8 @@ pub struct Settings {
     pub alert_sound: bool,
     /// 10 to 100 %.
     pub alert_volume: u8,
+    /// Whose voice speaks (`ui/src/lib/voices.ts`). Plain text for the same reason as `top_bar`.
+    pub alert_voice: String,
     /// What differs from the rules as delivered: rule and output (`alertRules.json`). Plain text
     /// for the same reason as `top_bar`.
     pub alert_outputs: BTreeMap<String, String>,
@@ -97,6 +99,7 @@ impl Default for Settings {
             auto_page_off: Vec::new(),
             alert_sound: true,
             alert_volume: 80,
+            alert_voice: "nova".to_owned(),
             alert_outputs: BTreeMap::new(),
             alert_limits: BTreeMap::new(),
             own_alerts: Vec::new(),
@@ -167,6 +170,7 @@ mod tests {
             auto_page: false,
             auto_page_off: vec!["quantum".to_owned()],
             alert_volume: 60,
+            alert_voice: "heart".to_owned(),
             alert_outputs: BTreeMap::from([("fuel".to_owned(), "voice".to_owned())]),
             alert_limits: BTreeMap::from([("collision".to_owned(), 3.5)]),
             own_alerts: vec![serde_json::json!({ "id": "own1", "keyOfANewerVersion": [1, 2] })],

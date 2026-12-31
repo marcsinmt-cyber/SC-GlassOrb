@@ -9,14 +9,13 @@ export interface Voice {
 }
 
 export const VOICES: Voice[] = [
-  { id: 'nova', name: 'NOVA', what: 'Woman, US · cool, deep' },
-  { id: 'bella', name: 'BELLA', what: 'Woman, US · intense' },
-  { id: 'sarah', name: 'SARAH', what: 'Woman, US · bright' },
-  { id: 'heart', name: 'HEART', what: 'Woman, US · high, even' },
-  { id: 'emma', name: 'EMMA', what: 'Woman, British' },
-  { id: 'michael', name: 'MICHAEL', what: 'Man, US · deep' },
-  { id: 'george', name: 'GEORGE', what: 'Man, British' },
+  { id: 'nova', name: 'NOVA', what: 'Woman · cool, deep' },
+  { id: 'heart', name: 'HEART', what: 'Woman · high, even' },
+  { id: 'michael', name: 'MICHAEL', what: 'Man · deep' },
 ];
+
+/** The chosen voice; the first one for a voice this version does not have. */
+export const voiceOf = (id: string | undefined): Voice => VOICES.find((voice) => voice.id === id) ?? VOICES[0];
 
 /** What the keys under the voices play: one call of each level. */
 export const SAMPLES: { level: AlertLevel; label: string; tone: string; clips: string[] }[] = [

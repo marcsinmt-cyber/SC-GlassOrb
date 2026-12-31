@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Ideas** | I-001 (alert with a suggested action), I-019 (a tone per event), I-020 (spoken warnings), I-021 (levels for sound), I-022 (what the data can tell), I-046 (rule editor) |
+| **Ideas** | I-001 (alert with a suggested action), I-019 (a tone per event), I-020 (spoken warnings), I-021 (levels for sound), I-022 (what the data can tell), I-046 (rule editor), I-053 (several voices, three deliveries) |
 | **Status** | **Built and on main** (2026-12-28, pull requests 35 and 36, merged by Martin after his test). Open: a real interdiction. Martin's decisions the same day: the proposed rules plus the rule editor; tones in the manner of a fighter jet; the voice Nova; COLLISION ALERT instead of PULL UP, with COLLISION WARNING as its early stage; INTERDICTION instead of JUMP INTERRUPTED; no warning about the landing gear; hits in three colours only |
 | **Asked for by** | Martin, 2026-12-28: "Wir können beginnen an den automatischen Rückmeldungen und Warnungen zu arbeiten" |
 | **Basis** | Decision D3 (alert plus one tap), decision U4 (alert only when needed, between the lamp groups), SDK `sc-5.0.4`, the recorded flights of 2026-12-20 (Constellation, 18 min) and 2026-12-22 (Galaxy) |
@@ -21,9 +21,9 @@ The app tells the player what matters while the eyes are on the game: a warning 
 
 | Level | Look | Sound | Meaning |
 |---|---|---|---|
-| Critical | Red strip, the edge of the panel pulses once a second | A tone of its own per rule, then speech, called twice and louder | Act now |
-| Caution | Amber strip, folds away after 30 s | One chime for all | Look at it |
-| Feedback | Nothing extra, the panel shows the new state anyway | One soft tone, two of them spoken | It worked |
+| Critical | Red strip, the edge of the panel pulses once a second | A tone of its own per rule, then speech: urgent, loud, called twice | Act now |
+| Caution | Amber strip, folds away after 30 s | One chime for all, then speech: firm, between calm and urgent | Look at it |
+| Feedback | Nothing extra, the panel shows the new state anyway | One soft tone, two of them spoken: calm | It worked |
 
 The strip opens in the lamp row (decision U4): five lamps on each side, between them the title, the values behind it, the suggested action and DISMISS. With several alerts the worst one shows and `+1` counts the others. On the On foot page, which has no lamps, the strip takes the whole width. DISMISS closes the alert on every device.
 
@@ -107,7 +107,7 @@ What the raw lamps would have done, and why the filters are there:
 
 ## 6. Settings
 
-SETUP › PANEL DISPLAY gets two keys. **SOUND** switches all sounds on or off. **ALERTS** opens the list: three groups (CRITICAL, CAUTION, FEEDBACK), one line per rule with its output, a key that plays it and a key that opens it in the editor, and the volume. A fourth list, OWN, has the player's own rules.
+SETUP › PANEL DISPLAY gets two keys. **SOUND** switches all sounds on or off. **ALERTS** opens the list: three groups (CRITICAL, CAUTION, FEEDBACK), one line per rule with its output, a key that plays it and a key that opens it in the editor. A fourth list, OWN, has the player's own rules. **VOICE** has the voices, the volume and three keys that let the chosen voice speak: CALM (feedback), FIRM (caution) and URGENT (critical). A tap on a voice takes it at once. A tablet speaks with the voice chosen on the PC.
 
 | Output | Strip | Tone | Speech |
 |---|---|---|---|
@@ -120,9 +120,10 @@ Feedback has no strip, so its outputs are VOICE, TONE and OFF.
 
 ## 7. Sound
 
-- **Finished files** instead of the speech of the operating system: the same voice on the PC and on every tablet, no delay, no network. 356 files, 3.3 MB, for the built-in rules and everything a rule of the player can say.
-- **Generator:** `design/alerts/make_sounds.py`. The tones are synthesised (`tones.py`): hard square pulses as through a headset, no glides, no melodies. The phrases are spoken by Kokoro-82M (model and voices Apache 2.0; the app does not ship the model), voice `af_nova`. Critical phrases then get an urgent delivery: higher, livelier, pressed and louder. It is no copy of any real speaker.
-- **Turns:** the core decides what is heard and when, `ui/src/lib/sounds.ts` only plays. Every sound has a number, so each device plays it once. An urgent one interrupts.
+- **Finished files** instead of the speech of the operating system: the same voice on the PC and on every tablet, no delay, no network. About 500 files and 4 MB per voice, for the built-in rules and everything a rule of the player can say in all three levels.
+- **Generator:** `design/alerts/make_sounds.py`. The tones are synthesised (`tones.py`): hard square pulses as through a headset, no glides, no melodies. The phrases are spoken by Kokoro-82M (model and voices Apache 2.0; the app does not ship the model), in the voices Martin chose out of seven on 2027-01-01: Nova (`af_nova`, as delivered), Heart (`af_heart`) and Michael (`am_michael`).
+- **Three deliveries** (Martin, 2027-01-01: "Feedback (ruhig), Warnung (energischer) und Alarm"): `calm` as spoken, `firm` a little higher, livelier and louder, `urgent` clearly higher, pressed and loudest. A man's voice has pitch limits of its own. No delivery copies a real speaker.
+- **Turns:** the core decides what is heard and when, `ui/src/lib/sounds.ts` only plays. Every sound has a number, so each device plays it once. A critical one interrupts.
 - **Where it plays:** on the PC while its panel shows. A tablet stays silent unless the panel on the PC is hidden, otherwise two devices speak at once. Every tablet can choose for itself (SETUP › ALERTS there).
 - **Permission:** WebView2 plays without a click because the app framework starts it that way (`--autoplay-policy=no-user-gesture-required`). A tablet is unlocked by the START tap.
 
@@ -130,7 +131,7 @@ Feedback has no strip, so its outputs are VOICE, TONE and OFF.
 
 - `crates/hub-core/src/alerts.rs`: the engine. It reads the state of every frame and names the open alerts, the sound and the hit. It has no handle to the action gateway. `own_rules.rs`: the player's rules. `tests/alerts.rs`: every rule, frame by frame. The recordings run on the developer's machine only, they hold player data and stay out of the repository.
 - New controls in the gateway: gear down, gear up, shields on (set actions), eject (needs the 2 s hold).
-- `ui/src/lib`: `alertRules.json` (the built-in rules, their words and limits), `ruleFields.json` (the values a rule can look at) and `phrases.json` are read by the panel, the core and the sound generator. `suggestions.ts` has the actions a rule can offer.
+- `ui/src/lib`: `alertRules.json` (the built-in rules, their words and limits), `voices.ts` (the voices to choose from), `ruleFields.json` (the values a rule can look at) and `phrases.json` are read by the panel, the core and the sound generator. `suggestions.ts` has the actions a rule can offer.
 - `ui/src/panel`: `AlertStrip.svelte`, `RuleEditor.svelte`, the lists in `SetupPage.svelte`.
 - The demo flight has a short fight with all three kinds of hits.
 

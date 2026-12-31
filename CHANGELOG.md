@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **Voices to choose from:** Nova, Heart and Michael speak the alerts, chosen with one tap under SETUP › ALERTS › VOICE. The volume is there too, and three keys to hear the voice in each level.
+
+### Changed
+
+- **Three ways to speak:** feedback is calm, a caution is firmer and louder, a critical alert is urgent. The cautions now speak as delivered, after their chime. Who set a caution's output before keeps it.
+
 ## [0.2.0] - 2026-12-28
 
 The panel now warns you, with a tone and a voice, and shows many more ships. For Windows (win64), built against the Star Citizen SDK `sc-5.0.4` (game version 5.0). It installs over 0.1.0 and keeps your settings.

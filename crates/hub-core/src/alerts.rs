@@ -101,8 +101,9 @@ pub struct Sound {
     pub seq: u64,
     pub tone: String,
     pub clips: Vec<String>,
-    /// The urgent delivery of a critical alert. It interrupts any other sound.
-    pub urgent: bool,
+    /// Sets how it is spoken: calm feedback, a firm caution, an urgent critical alert. A critical one
+    /// interrupts any other sound.
+    pub level: Level,
 }
 
 /// The shortest time between two flashes: fewer than three a second.
@@ -274,7 +275,7 @@ struct Waiting {
     until: Instant,
     tone: String,
     clips: Vec<String>,
-    urgent: bool,
+    level: Level,
 }
 
 /// Follows the panel state frame by frame and says which alerts are open and what is to be heard.
@@ -360,7 +361,7 @@ impl AlertWatch {
                     until: now + FEEDBACK_WAITS,
                     tone: "feedback".to_owned(),
                     clips: if output == Output::Voice { clips.clone() } else { Vec::new() },
-                    urgent: false,
+                    level: Level::Feedback,
                 });
             }
         }
@@ -470,7 +471,7 @@ impl AlertWatch {
             until: now + if case.level == Level::Caution { CAUTION_WAITS } else { CAUTION_SHOWN },
             tone: case.tone.clone(),
             clips: if case.output == Output::Voice { case.clips.clone() } else { Vec::new() },
-            urgent: case.level == Level::Critical,
+            level: case.level,
         });
     }
 
@@ -487,7 +488,7 @@ impl AlertWatch {
             return;
         };
         if let Some((rank, over)) = self.playing {
-            let interrupts = self.waiting[next].urgent && self.waiting[next].rank < rank;
+            let interrupts = self.waiting[next].level == Level::Critical && self.waiting[next].rank < rank;
             if now < over && !interrupts {
                 return;
             }
@@ -495,7 +496,7 @@ impl AlertWatch {
         let next = self.waiting.swap_remove(next);
         self.playing = Some((next.rank, now + length(&next)));
         self.seq += 1;
-        self.sound = Some((Sound { seq: self.seq, tone: next.tone, clips: next.clips, urgent: next.urgent }, now));
+        self.sound = Some((Sound { seq: self.seq, tone: next.tone, clips: next.clips, level: next.level }, now));
     }
 
     /// The built-in rules: the alerts, each true or not, and the feedback that is due now.
@@ -739,5 +740,5 @@ fn percent(value: f32) -> String {
 fn length(sound: &Waiting) -> Duration {
     #[allow(clippy::cast_possible_truncation)]
     let clips = sound.clips.len() as u32;
-    if sound.urgent { ms(800) + ms(750) * clips } else { ms(500) + ms(1100) * clips }
+    if sound.level == Level::Critical { ms(800) + ms(750) * clips } else { ms(500) + ms(1100) * clips }
 }

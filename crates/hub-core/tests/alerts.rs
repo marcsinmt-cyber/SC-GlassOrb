@@ -584,7 +584,7 @@ fn course(frames: &[TelemetryStreamResponse]) -> (Vec<String>, Vec<Sound>, Vec<H
             hits.push(hit.kind);
         }
     }
-    println!("{} alerts, {} urgent sounds, {} hits", strips.len(), sounds.iter().filter(|sound| sound.urgent).count(), hits.len());
+    println!("{} alerts, {} urgent sounds, {} hits", strips.len(), sounds.iter().filter(|sound| sound.level == Level::Critical).count(), hits.len());
     (strips, sounds, hits)
 }
 

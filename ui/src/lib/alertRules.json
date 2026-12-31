@@ -77,7 +77,7 @@
     "name": "COLLISION WARNING",
     "what": "Early stage of COLLISION ALERT",
     "when": "Over ground: you sink fast with the gear up and reach it in less than this time. Slow flight stays quiet, as set for COLLISION ALERT. In space: the PROX lamp turns yellow while you fly faster than this. In space it is quiet with the gear down and during a fight.",
-    "output": "tone",
+    "output": "voice",
     "says": [["collisionWarning"]],
     "suggests": "PROX ASSIST ON, in space",
     "limits": [
@@ -91,7 +91,7 @@
     "name": "PROXIMITY",
     "what": "PROX lamp near a planet",
     "when": "Near a planet the PROX lamp is red while you fly faster than this. Quiet with the gear down and during a fight.",
-    "output": "tone",
+    "output": "voice",
     "says": [["obstacle"]],
     "suggests": "PROX ASSIST ON",
     "limits": [
@@ -104,7 +104,7 @@
     "name": "UNDER FIRE",
     "what": "First hit of a fight, hull damage",
     "when": "The first hit of a fight, and every time the hull takes damage. A fight is over after this time without a hit.",
-    "output": "tone",
+    "output": "voice",
     "says": [["underFire"], ["hullDamage"]],
     "limits": [
       { "id": "fire", "name": "FIGHT IS OVER AFTER", "unit": "s", "step": 10, "min": 10, "max": 300, "start": 60 }
@@ -116,7 +116,7 @@
     "name": "SYSTEM FAULT",
     "what": "PWR, THR, COOL or WPN lamp red",
     "when": "The PWR, THR, COOL or WPN lamp stays red for 2 s. Not during a quantum jump, where THR is always red.",
-    "output": "tone",
+    "output": "voice",
     "says": [["systemFault"]]
   },
   {
@@ -125,7 +125,7 @@
     "name": "LOW FUEL",
     "what": "Hydrogen or quantum fuel is low",
     "when": "Hydrogen or quantum fuel falls below this level while the engines are on.",
-    "output": "tone",
+    "output": "voice",
     "says": [["hydrogenLow"], ["quantumFuelLow"]],
     "limits": [
       { "id": "fuel", "name": "FUEL BELOW", "unit": "%", "step": 5, "min": 5, "max": 95, "start": 20 }

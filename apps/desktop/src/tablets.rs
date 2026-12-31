@@ -32,6 +32,7 @@ impl Host for TabletHost {
             // One device speaks at a time: a tablet that has no own choice only does without the panel here.
             "alertSound": settings.alert_sound && !settings.show_panel,
             "alertVolume": settings.alert_volume,
+            "alertVoice": settings.alert_voice,
             "version": release_version(),
             "commit": option_env!("GLASSORB_BUILD").unwrap_or("local"),
         })

@@ -5,7 +5,7 @@ import { IDLE } from './idle';
 import type { AppInfo, ControlId, LinkState, Settings, TapResult } from './types';
 
 /** What the tablet follows from the PC's settings, and the build of the app there. */
-type FromPc = Pick<Settings, 'theme' | 'topBar' | 'hyperspace' | 'autoPage' | 'autoPageOff' | 'alertSound' | 'alertVolume'> & Pick<AppInfo, 'version' | 'commit'>;
+type FromPc = Pick<Settings, 'theme' | 'topBar' | 'hyperspace' | 'autoPage' | 'autoPageOff' | 'alertSound' | 'alertVolume' | 'alertVoice'> & Pick<AppInfo, 'version' | 'commit'>;
 /** What the tablet decides for itself. */
 type Own = Partial<Pick<Settings, 'hyperspace' | 'autoPage' | 'alertSound' | 'alertVolume'>>;
 

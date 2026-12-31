@@ -15,7 +15,7 @@
   import Icon from '../lib/Icon.svelte';
   import Mark from '../lib/Mark.svelte';
   import { alertOf, conditionText, MAX_RULES, newCondition, newRule, ruleName, speech, TEMPLATES, fieldOf, type OwnRule } from '../lib/ownRules';
-  import { SAMPLES, VOICES } from '../lib/voices';
+  import { SAMPLES, voiceOf, VOICES } from '../lib/voices';
   import Section from '../lib/Section.svelte';
   import { modelFor } from '../lib/shipModels';
   import { toggled, TOP_ITEMS, topValue } from '../lib/topBar';
@@ -103,21 +103,21 @@
       const clip = output === 'voice' ? speech(draft.own)?.clip : undefined;
       testAlert({
         alert: alertOf(draft.own, link.panel),
-        sound: heard ? { tone: draft.own.tone, clips: clip === undefined ? [] : urgent ? [clip, clip] : [clip], urgent } : null,
+        sound: heard ? { tone: draft.own.tone, clips: clip === undefined ? [] : urgent ? [clip, clip] : [clip], level } : null,
       });
     } else {
       const { rule } = draft.fixed;
       testAlert({
         alert: level === 'feedback' ? null : { id: rule.id, level, title: rule.name, detail: rule.what, action: null },
-        sound: heard ? { tone: urgent ? rule.id : level, clips: output === 'voice' ? rule.says[0] : [], urgent } : null,
+        sound: heard ? { tone: urgent ? rule.id : level, clips: output === 'voice' ? rule.says[0] : [], level } : null,
       });
     }
   }
-  let voice = $derived(VOICES.find(({ id }) => id === settings.alertVoice) ?? VOICES[0]);
+  let voice = $derived(voiceOf(settings.alertVoice));
   /** One call of a level in the chosen voice. */
   function sample(level: AlertLevel) {
     const { tone, clips } = SAMPLES.find((item) => item.level === level)!;
-    testAlert({ alert: null, sound: { tone, clips, urgent: level === 'critical' } });
+    testAlert({ alert: null, sound: { tone, clips, level } });
   }
   /** A tap on a voice takes it and lets it speak. */
   async function takeVoice(id: string) {
@@ -328,7 +328,7 @@
           {#each VOICES as item (item.id)}{@render choice(item.name, voice.id === item.id, () => takeVoice(item.id), false, item.what)}{/each}
           <div class="volume">
             <button type="button" class="key cut mid" onclick={() => setVolume(volume - 10)} aria-label="Quieter"><span class="word">–</span></button>
-            <span><span class="now num">{volume}<span class="sub">&nbsp;%</span></span><br /><span class="sub">Volume</span></span>
+            <span><span class="sub">Volume&ensp;</span><span class="now num">{volume}<span class="sub">&nbsp;%</span></span></span>
             <button type="button" class="key cut mid" onclick={() => setVolume(volume + 10)} aria-label="Louder"><span class="word">+</span></button>
           </div>
         </div>
@@ -678,7 +678,7 @@
     min-height: 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr)) 64px;
     gap: 8px;
   }
   .voices .key {
@@ -703,9 +703,12 @@
   }
   .volume {
     display: grid;
-    grid-template-columns: 64px minmax(0, 1fr) 64px;
+    grid-template-columns: 124px minmax(0, 1fr) 124px;
     align-items: center;
     text-align: center;
+  }
+  .voices > .volume {
+    grid-column: 1 / -1;
   }
   .swatches {
     display: flex;

@@ -7,10 +7,10 @@ any real speaker. The app ships only the finished files, so it needs none of the
 
     pip install kokoro-onnx soundfile numpy praat-parselmouth      # and ffmpeg on the PATH
     # kokoro-v1.0.onnx and voices-v1.0.bin: from the releases of github.com/thewh1teagle/kokoro-onnx
-    python make_sounds.py --out ../../ui/src/sounds
+    python make_sounds.py --out ../../ui/src/sounds                # all, or --voice nova
 
-Files: `tone-<name>`, `calm-<phrase>` (feedback), `firm-<phrase>` (cautions) and `urgent-<phrase>`
-(critical). A phrase is one call; what is said twice
+Files: `tone-<name>`, and in a folder per voice `calm-<phrase>` (feedback), `firm-<phrase>` (cautions)
+and `urgent-<phrase>` (critical). A phrase is one call; what is said twice
 is played twice.
 """
 
@@ -27,10 +27,13 @@ import soundfile as sf
 from tones import RATE, tones
 
 UI = Path(__file__).parents[2] / "ui/src/lib"
-# What the built-in rules say: `urgent` for critical alerts, `calm` for the rest.
+# What the built-in rules say, by delivery: `urgent` critical alerts, `firm` cautions, `calm` feedback.
 PHRASES = json.loads((UI / "phrases.json").read_text("utf-8"))
 # What a rule of the player can say comes from the catalogue of values the editor uses.
 CATALOGUE = json.loads((UI / "ruleFields.json").read_text("utf-8"))
+
+# The voices the player can choose (voices.ts), as Kokoro names them.
+VOICES = {"nova": "af_nova", "heart": "af_heart", "michael": "am_michael"}
 
 # How sharp a delivery is: pitch, how lively it is, length, presence (dB), pressure. `firm` is the
 # step between calm and urgent.
@@ -137,6 +140,14 @@ class Speaker:
         loud = np.where(np.abs(audio) > 0.012)[0]
         return audio[max(0, loud[0] - 160) : loud[-1] + 700]
 
+    def deliver(self, step, text):
+        if step == "calm":
+            return calm(self.say(text, 0.98), self.man)
+        loud = text.rstrip(".!") + "!"
+        if step == "firm":
+            return firm(self.say(loud, 1.0), self.man)
+        return urgent(self.say(loud, 0.93), "strong", self.man)
+
 
 def save(path, x):
     with tempfile.NamedTemporaryFile(suffix=".wav") as wav:
@@ -146,28 +157,28 @@ def save(path, x):
 
 def main():
     parser = argparse.ArgumentParser(description="Tones and spoken phrases of the alerts")
-    parser.add_argument("--voice", default="af_nova", help="a Kokoro voice")
-    parser.add_argument("--delivery", choices=DELIVERY, default="strong")
+    parser.add_argument("--voice", choices=VOICES, action="append", help="only this voice, can be given more than once")
     parser.add_argument("--model", default="kokoro-v1.0.onnx")
     parser.add_argument("--voices", default="voices-v1.0.bin")
     parser.add_argument("--out", type=Path, default=Path("out"))
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    with ThreadPoolExecutor() as pool:
-        jobs = [
-            pool.submit(save, args.out / f"tone-{name}.mp3", level(x, TONE_DB.get(name, CRITICAL_TONE_DB)))
-            for name, x in tones().items()
-        ]
-        speaker = Speaker(args.model, args.voices, args.voice)
-        own = own_phrases()
-        for name, text in (PHRASES["calm"] | own).items():
-            jobs.append(pool.submit(save, args.out / f"calm-{name}.mp3", calm(speaker.say(text, 0.98))))
-        # A rule of the player can be critical too.
-        for name, text in (PHRASES["urgent"] | own).items():
-            loud = text.rstrip(".!") + "!"
-            jobs.append(pool.submit(save, args.out / f"urgent-{name}.mp3", urgent(speaker.say(loud, 0.93), args.delivery)))
-        for job in jobs:
-            job.result()
+    for name, x in tones().items():
+        save(args.out / f"tone-{name}.mp3", level(x, TONE_DB.get(name, CRITICAL_TONE_DB)))
+    # What a rule of the player says can come in every delivery.
+    own = own_phrases()
+    for voice in args.voice or VOICES:
+        folder = args.out / voice
+        folder.mkdir(exist_ok=True)
+        speaker = Speaker(args.model, args.voices, VOICES[voice])
+        with ThreadPoolExecutor() as pool:
+            jobs = [
+                pool.submit(save, folder / f"{step}-{name}.mp3", speaker.deliver(step, text))
+                for step in ("calm", "firm", "urgent")
+                for name, text in (PHRASES[step] | own).items()
+            ]
+            for job in jobs:
+                job.result()
 
 
 if __name__ == "__main__":
