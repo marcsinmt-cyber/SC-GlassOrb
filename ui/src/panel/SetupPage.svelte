@@ -104,12 +104,14 @@
       testAlert({
         alert: alertOf(draft.own, link.panel),
         sound: heard ? { tone: draft.own.tone, clips: clip === undefined ? [] : urgent ? [clip, clip] : [clip], level } : null,
+        voice: voice.id,
       });
     } else {
       const { rule } = draft.fixed;
       testAlert({
         alert: level === 'feedback' ? null : { id: rule.id, level, title: rule.name, detail: rule.what, action: null },
         sound: heard ? { tone: urgent ? rule.id : level, clips: output === 'voice' ? rule.says[0] : [], level } : null,
+        voice: voice.id,
       });
     }
   }
@@ -117,7 +119,7 @@
   /** One call of a level in the chosen voice. */
   function sample(level: AlertLevel) {
     const { tone, clips } = SAMPLES.find((item) => item.level === level)!;
-    testAlert({ alert: null, sound: { tone, clips, level } });
+    testAlert({ alert: null, sound: { tone, clips, level }, voice: voice.id });
   }
   /** A tap on a voice takes it and lets it speak. */
   async function takeVoice(id: string) {

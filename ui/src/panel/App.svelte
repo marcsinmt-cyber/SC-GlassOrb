@@ -192,7 +192,7 @@
   let testing: ReturnType<typeof setTimeout>;
   function showTest(event: Event) {
     clearTimeout(testing);
-    const { alert, sound } = (event as CustomEvent<AlertTest>).detail;
+    const { alert, sound, voice } = (event as CustomEvent<AlertTest>).detail;
     tested = alert;
     if (sound) void sounds.play(sound, volume, voice);
     testing = setTimeout(() => (tested = null), TEST_MS);
