@@ -680,7 +680,7 @@
     min-height: 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(0, 1fr)) 64px;
+    grid-auto-rows: minmax(0, 1fr);
     gap: 8px;
   }
   .voices .key {
@@ -708,9 +708,6 @@
     grid-template-columns: 124px minmax(0, 1fr) 124px;
     align-items: center;
     text-align: center;
-  }
-  .voices > .volume {
-    grid-column: 1 / -1;
   }
   .swatches {
     display: flex;
