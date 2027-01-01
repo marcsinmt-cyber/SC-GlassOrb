@@ -45,7 +45,7 @@
     <path d="M12 3.5l9.5 17h-19zM12 10v5M12 17.6v.2" />
   </svg>
   <div class="what">
-    <span class="title">{alert.title}{#if more > 0}<span class="more num">+{more}</span>{/if}{#if test}<span class="more">TEST</span>{/if}</span>
+    <span class="title" style:--letters={alert.title.length} style:--badges="{(more > 0 ? 56 : 0) + (test ? 78 : 0)}px">{alert.title}{#if more > 0}<span class="more num">+{more}</span>{/if}{#if test}<span class="more">TEST</span>{/if}</span>
     <span class="detail num">{alert.detail}</span>
   </div>
   </div>
@@ -131,19 +131,22 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+    container-type: inline-size;
   }
+  /* On a tablet the strip is short: the title shrinks as far as it must, so that nothing is cut off. */
   .title {
+    --fits: calc((100cqw - var(--badges)) / var(--letters) / 0.67);
     display: flex;
     align-items: center;
     gap: 12px;
-    font-size: 29px;
+    font-size: min(29px, var(--fits));
     font-weight: 800;
     letter-spacing: 0.06em;
     line-height: 1;
     white-space: nowrap;
   }
   .critical .title {
-    font-size: 34px;
+    font-size: min(34px, var(--fits));
   }
   .more {
     font-size: 18px;

@@ -739,9 +739,10 @@ fn percent(value: f32) -> String {
     format!("{:.0} %", value * 100.0)
 }
 
-/// About how long a sound takes: the next one waits for it.
+/// About how long a sound takes: the next one waits for it. A critical sound cuts off what the panel
+/// still plays, so for that level it is rather too long than too short, also for the slowest voice.
 fn length(sound: &Waiting) -> Duration {
     #[allow(clippy::cast_possible_truncation)]
     let clips = sound.clips.len() as u32;
-    if sound.level == Level::Critical { ms(800) + ms(750) * clips } else { ms(500) + ms(1100) * clips }
+    if sound.level == Level::Critical { ms(900) + ms(1350) * clips } else { ms(500) + ms(1100) * clips }
 }

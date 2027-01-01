@@ -12,6 +12,8 @@ export const VOICES: Voice[] = [
   { id: 'nova', name: 'NOVA', what: 'Woman · cool, deep' },
   { id: 'heart', name: 'HEART', what: 'Woman · high, even' },
   { id: 'michael', name: 'MICHAEL', what: 'Man · deep' },
+  { id: 'dave', name: 'DAVE', what: 'Ship computer · calm, even' },
+  { id: 'mother', name: 'MOTHER', what: 'Ship computer · cool, distant' },
 ];
 
 /** The chosen voice; the first one for a voice this version does not have. */

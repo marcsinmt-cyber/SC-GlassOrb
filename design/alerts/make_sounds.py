@@ -24,6 +24,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
+import computers
 from tones import RATE, tones
 
 UI = Path(__file__).parents[2] / "ui/src/lib"
@@ -32,8 +33,8 @@ PHRASES = json.loads((UI / "phrases.json").read_text("utf-8"))
 # What a rule of the player can say comes from the catalogue of values the editor uses.
 CATALOGUE = json.loads((UI / "ruleFields.json").read_text("utf-8"))
 
-# The voices the player can choose (voices.ts), as Kokoro names them.
-VOICES = {"nova": "af_nova", "heart": "af_heart", "michael": "am_michael"}
+# The voices the player can choose (voices.ts), as Kokoro names them, and the two ship's computers.
+VOICES = {"nova": "af_nova", "heart": "af_heart", "michael": "am_michael", "dave": computers.DAVE, "mother": computers.MOTHER}
 
 # How sharp a delivery is: pitch, how lively it is, length, presence (dB), pressure. `firm` is the
 # step between calm and urgent.
@@ -130,15 +131,19 @@ def calm(x, man=False):
 
 
 class Speaker:
-    def __init__(self, model, voices, voice):
+    """One voice. `end`: how many samples are kept after the last loud one."""
+
+    def __init__(self, model, voices, voice, language=None, man=None):
         from kokoro_onnx import Kokoro
 
-        self.kokoro, self.voice, self.man = Kokoro(model, voices), voice, voice[1] == "m"
+        self.kokoro, self.voice = Kokoro(model, voices), voice
+        self.man = voice[1] == "m" if man is None else man
+        self.language = language or ("en-gb" if voice[0] == "b" else "en-us")
 
-    def say(self, text, speed):
-        audio, _ = self.kokoro.create(text, voice=self.voice, speed=speed, lang="en-gb" if self.voice[0] == "b" else "en-us")
+    def say(self, text, speed, end=700):
+        audio, _ = self.kokoro.create(text, voice=self.voice, speed=speed, lang=self.language)
         loud = np.where(np.abs(audio) > 0.012)[0]
-        return audio[max(0, loud[0] - 160) : loud[-1] + 700]
+        return audio[max(0, loud[0] - 160) : loud[-1] + end]
 
     def deliver(self, step, text):
         if step == "calm":
@@ -147,6 +152,29 @@ class Speaker:
         if step == "firm":
             return firm(self.say(loud, 1.0), self.man)
         return urgent(self.say(loud, 0.93), "strong", self.man)
+
+
+class Computer(Speaker):
+    """A mix of voices with a delivery of its own (computers.py)."""
+
+    def __init__(self, model, voices, how):
+        super().__init__(model, voices, None, how["language"], how["man"])
+        self.how = how
+        self.voice = sum(part * self.kokoro.get_voice_style(name) for name, part in how["mix"].items())
+
+    def deliver(self, step, text):
+        speed, pitch, lively, length, ratio, drive, presence = self.how[step]
+        text = text.rstrip(".!") + ("!" if step == "urgent" else ".")
+        x = raise_pitch(self.say(text, speed, 700 if self.man else 500), pitch, lively, length, MAN if self.man else 1.0)
+        if self.man:
+            x = computers.close(x, computers.SOFT[step])
+            x = x / np.abs(x).max() if presence is None else equalise(x, 85, 7200, presence)
+        else:
+            x = equalise(x, 260, 5200, presence)
+        x = np.tanh(compress(x, ratio) * drive) / np.tanh(drive)
+        if not self.man:
+            x = computers.corridor(x, computers.CORRIDOR[step])
+        return level(x, {"calm": CALM_DB, "firm": FIRM_DB, "urgent": URGENT_DB}[step])
 
 
 def save(path, x):
@@ -170,7 +198,7 @@ def main():
     for voice in args.voice or VOICES:
         folder = args.out / voice
         folder.mkdir(exist_ok=True)
-        speaker = Speaker(args.model, args.voices, VOICES[voice])
+        speaker = (Speaker if isinstance(VOICES[voice], str) else Computer)(args.model, args.voices, VOICES[voice])
         with ThreadPoolExecutor() as pool:
             jobs = [
                 pool.submit(save, folder / f"{step}-{name}.mp3", speaker.deliver(step, text))
