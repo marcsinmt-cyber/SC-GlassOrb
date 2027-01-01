@@ -93,6 +93,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoPageOff: [],
   alertSound: true,
   alertVolume: 80,
+  alertVoice: 'nova',
 };
 
 const BROWSER_INFO: AppInfo = {
@@ -181,6 +182,8 @@ export async function openSettings(): Promise<void> {
 export interface AlertTest {
   alert: Alert | null;
   sound: AlertSound | null;
+  /** Just chosen on the SETUP page: the panel may hear of it a moment later. */
+  voice: string;
 }
 
 /** Shows and plays a rule once (SETUP page). Nothing is sent: the panel keeps the test to itself. */

@@ -404,7 +404,7 @@ async fn jettisoning_the_cargo_needs_the_held_tile() {
     assert!(!result.requested);
     assert!(requests(&mock).await.is_empty(), "a plain tap sends nothing");
 
-    let result = link.tap(ControlId::Jettison, PlayerInput::ConfirmedHold).await;
+    let result = link.tap(ControlId::Jettison, PlayerInput::Confirmed).await;
     assert_eq!(result.outcome, Outcome::Sent);
     assert_eq!(requests(&mock).await, ["v_jettison_volatile_cargo"]);
     assert_eq!(mock.counters().trigger_holds, [None]);
@@ -445,7 +445,7 @@ async fn every_tappable_control_sends_its_own_action() {
 
     let mut expected = Vec::new();
     for control in tappable {
-        let input = if control.needs_confirm() { PlayerInput::ConfirmedHold } else { PlayerInput::Tap };
+        let input = if control.needs_confirm() { PlayerInput::Confirmed } else { PlayerInput::Tap };
         let result = link.tap(control, input).await;
         assert_eq!(result.outcome, Outcome::Sent, "{control:?}");
         expected.push(control.action().0.to_owned());

@@ -505,7 +505,7 @@ async fn tap(State(tablets): State<Tablets>, headers: HeaderMap, Json(tap): Json
         let message = "this tablet only displays".to_owned();
         return Json(TapResult { control: tap.control, outcome: Outcome::Off, requested: false, message }).into_response();
     }
-    let input = if tap.confirmed { PlayerInput::ConfirmedHold } else { PlayerInput::Tap };
+    let input = if tap.confirmed { PlayerInput::Confirmed } else { PlayerInput::Tap };
     Json(tablets.0.host.link().tap(tap.control, input).await).into_response()
 }
 

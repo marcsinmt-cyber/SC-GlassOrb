@@ -25,7 +25,7 @@ export interface ThemeInfo {
 
 /** In alphabetical order, as the picker shows them. */
 export const THEMES: ThemeInfo[] = [
-  { id: 'anvil', label: 'ANVIL', manufacturer: /anvil/i, className: /^ANVL_/i, colors: ['#0a4436', '#a6f7c6', '#e8cd62'], jump: ['#011110', '#05504a', '#25c79a', '#d8ffec'] },
+  { id: 'anvil', label: 'ANVIL', manufacturer: /anvil|aegis/i, className: /^(ANVL|AEGS)_/i, colors: ['#0a4436', '#a6f7c6', '#e8cd62'], jump: ['#011110', '#05504a', '#25c79a', '#d8ffec'] },
   { id: 'drake', label: 'DRAKE', manufacturer: /drake/i, className: /^DRAK_/i, colors: ['#44453d', '#ffd0a0', '#ff9d69'], jump: ['#1a1106', '#43210a', '#a2561c', '#f7cd98'] },
   { id: 'greys', label: "GREY'S", manufacturer: /grey.?s market/i, className: /^(GLSN|GREY)_/i, colors: ['#44453d', '#ffd0a0', '#c04a36'], jump: ['#1a1106', '#43210a', '#a2561c', '#f7cd98'], base: 'drake' },
   { id: 'origin', label: 'ORIGIN', manufacturer: /origin/i, className: /^ORIG_/i, colors: ['#a32338', '#8fcbff', '#f6ec72'], jump: ['#08040c', '#5a0f22', '#d8475a', '#ffe9e2'] },

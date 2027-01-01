@@ -1,5 +1,18 @@
 [
   {
+    "id": "hull",
+    "level": "critical",
+    "name": "HULL",
+    "what": "The ship is about to be lost",
+    "when": "The health of the ship falls below this level.",
+    "output": "voice",
+    "says": [["hullCritical", "eject", "eject"]],
+    "suggests": "EJECT, which blinks and ejects at the first tap",
+    "limits": [
+      { "id": "hull", "name": "HULL BELOW", "unit": "%", "step": 5, "min": 5, "max": 95, "start": 20 }
+    ]
+  },
+  {
     "id": "collision",
     "level": "critical",
     "name": "COLLISION ALERT",
@@ -7,7 +20,6 @@
     "when": "Over ground: you hit it in less than this time, or stopping above it needs hard braking. Slow flight, as in a hangar, stays quiet, and with the gear down it takes much more. In space: the PROX lamp turns red while you fly faster than this.",
     "output": "voice",
     "says": [["collision", "collision"]],
-    "suggests": "PROX ASSIST ON, in space",
     "limits": [
       { "id": "collision", "name": "GROUND IN LESS THAN", "unit": "s", "step": 0.5, "min": 1, "max": 5, "start": 2.5 },
       { "id": "collisionGroundSpeed", "name": "OVER GROUND FASTER THAN", "unit": "m/s", "step": 5, "min": 5, "max": 100, "start": 25 },
@@ -34,19 +46,6 @@
     "suggests": "SCM MODE or SHIELDS ON, whichever brings them back",
     "limits": [
       { "id": "shields", "name": "SHIELDS BELOW", "unit": "%", "step": 5, "min": 5, "max": 95, "start": 25 }
-    ]
-  },
-  {
-    "id": "hull",
-    "level": "critical",
-    "name": "HULL",
-    "what": "The ship is about to be lost",
-    "when": "The health of the ship falls below this level.",
-    "output": "voice",
-    "says": [["hullCritical", "eject", "eject"]],
-    "suggests": "EJECT, held for 2 s",
-    "limits": [
-      { "id": "hull", "name": "HULL BELOW", "unit": "%", "step": 5, "min": 5, "max": 95, "start": 20 }
     ]
   },
   {
@@ -77,9 +76,8 @@
     "name": "COLLISION WARNING",
     "what": "Early stage of COLLISION ALERT",
     "when": "Over ground: you sink fast with the gear up and reach it in less than this time. Slow flight stays quiet, as set for COLLISION ALERT. In space: the PROX lamp turns yellow while you fly faster than this. In space it is quiet with the gear down and during a fight.",
-    "output": "tone",
+    "output": "voice",
     "says": [["collisionWarning"]],
-    "suggests": "PROX ASSIST ON, in space",
     "limits": [
       { "id": "collisionWarning", "name": "GROUND IN LESS THAN", "unit": "s", "step": 0.5, "min": 3, "max": 12, "start": 6 },
       { "id": "collisionWarningSpeed", "name": "IN SPACE FASTER THAN", "unit": "m/s", "step": 10, "min": 10, "max": 500, "start": 50 }
@@ -91,7 +89,7 @@
     "name": "PROXIMITY",
     "what": "PROX lamp near a planet",
     "when": "Near a planet the PROX lamp is red while you fly faster than this. Quiet with the gear down and during a fight.",
-    "output": "tone",
+    "output": "voice",
     "says": [["obstacle"]],
     "suggests": "PROX ASSIST ON",
     "limits": [
@@ -104,7 +102,7 @@
     "name": "UNDER FIRE",
     "what": "First hit of a fight, hull damage",
     "when": "The first hit of a fight, and every time the hull takes damage. A fight is over after this time without a hit.",
-    "output": "tone",
+    "output": "voice",
     "says": [["underFire"], ["hullDamage"]],
     "limits": [
       { "id": "fire", "name": "FIGHT IS OVER AFTER", "unit": "s", "step": 10, "min": 10, "max": 300, "start": 60 }
@@ -116,7 +114,7 @@
     "name": "SYSTEM FAULT",
     "what": "PWR, THR, COOL or WPN lamp red",
     "when": "The PWR, THR, COOL or WPN lamp stays red for 2 s. Not during a quantum jump, where THR is always red.",
-    "output": "tone",
+    "output": "voice",
     "says": [["systemFault"]]
   },
   {
@@ -125,7 +123,7 @@
     "name": "LOW FUEL",
     "what": "Hydrogen or quantum fuel is low",
     "when": "Hydrogen or quantum fuel falls below this level while the engines are on.",
-    "output": "tone",
+    "output": "voice",
     "says": [["hydrogenLow"], ["quantumFuelLow"]],
     "limits": [
       { "id": "fuel", "name": "FUEL BELOW", "unit": "%", "step": 5, "min": 5, "max": 95, "start": 20 }

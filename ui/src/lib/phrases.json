@@ -11,14 +11,16 @@
     "healthCritical": "Health critical!",
     "oxygenLow": "Oxygen low!"
   },
-  "calm": {
+  "firm": {
     "collisionWarning": "Collision warning.",
     "obstacle": "Obstacle ahead.",
     "underFire": "Under fire.",
     "hullDamage": "Hull damage.",
     "systemFault": "System fault.",
     "hydrogenLow": "Hydrogen fuel low.",
-    "quantumFuelLow": "Quantum fuel low.",
+    "quantumFuelLow": "Quantum fuel low."
+  },
+  "calm": {
     "gearDown": "Gear down.",
     "gearUp": "Gear up.",
     "quantumReady": "Quantum drive ready.",

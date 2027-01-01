@@ -101,8 +101,9 @@ pub struct Sound {
     pub seq: u64,
     pub tone: String,
     pub clips: Vec<String>,
-    /// The urgent delivery of a critical alert. It interrupts any other sound.
-    pub urgent: bool,
+    /// Sets how it is spoken: calm feedback, a firm caution, an urgent critical alert. A critical one
+    /// interrupts any other sound.
+    pub level: Level,
 }
 
 /// The shortest time between two flashes: fewer than three a second.
@@ -274,7 +275,7 @@ struct Waiting {
     until: Instant,
     tone: String,
     clips: Vec<String>,
-    urgent: bool,
+    level: Level,
 }
 
 /// Follows the panel state frame by frame and says which alerts are open and what is to be heard.
@@ -360,7 +361,7 @@ impl AlertWatch {
                     until: now + FEEDBACK_WAITS,
                     tone: "feedback".to_owned(),
                     clips: if output == Output::Voice { clips.clone() } else { Vec::new() },
-                    urgent: false,
+                    level: Level::Feedback,
                 });
             }
         }
@@ -470,7 +471,7 @@ impl AlertWatch {
             until: now + if case.level == Level::Caution { CAUTION_WAITS } else { CAUTION_SHOWN },
             tone: case.tone.clone(),
             clips: if case.output == Output::Voice { case.clips.clone() } else { Vec::new() },
-            urgent: case.level == Level::Critical,
+            level: case.level,
         });
     }
 
@@ -487,7 +488,7 @@ impl AlertWatch {
             return;
         };
         if let Some((rank, over)) = self.playing {
-            let interrupts = self.waiting[next].urgent && self.waiting[next].rank < rank;
+            let interrupts = self.waiting[next].level == Level::Critical && self.waiting[next].rank < rank;
             if now < over && !interrupts {
                 return;
             }
@@ -495,7 +496,7 @@ impl AlertWatch {
         let next = self.waiting.swap_remove(next);
         self.playing = Some((next.rank, now + length(&next)));
         self.seq += 1;
-        self.sound = Some((Sound { seq: self.seq, tone: next.tone, clips: next.clips, urgent: next.urgent }, now));
+        self.sound = Some((Sound { seq: self.seq, tone: next.tone, clips: next.clips, level: next.level }, now));
     }
 
     /// The built-in rules: the alerts, each true or not, and the feedback that is due now.
@@ -520,6 +521,11 @@ impl AlertWatch {
         let lamp = |code: &str| panel.lamps.iter().any(|lamp| lamp.code == code && lamp.level == "major");
         let gear = panel.controls.gear.as_ref().map(|gear| gear.text);
         let on = |control: &Option<crate::panel::Control>| control.as_ref().is_some_and(|control| control.on);
+
+        // ---- the ship is about to be lost: before everything else, so that EJECT is always in
+        // reach (Martin, 2027-01-01)
+        let hull = panel.hull.unwrap_or(1.0);
+        cases.add("hull", "", 0, ship && hull > 0.0 && hull < share("hull"), [ms(1000), ms(3000), ms(0), ms(0)], Repeat::Slower(ms(8000)), "HULL CRITICAL", format!("Ship health {}", percent(hull)), Some(ControlId::Eject));
 
         // ---- towards the ground
         let sink = -flight.vertical_speed.unwrap_or(0.0);
@@ -548,8 +554,8 @@ impl AlertWatch {
         m.prox = prox;
         let in_space = flies && flight.altitude.is_none() && ground.is_none() && !traveling;
         let ahead = in_space && within(m.prox_red, PROX_NEWS_SECS) && speed > limit("collisionSpeed") && gear != Some("DOWN");
-        let prox_on = panel.controls.prox_assist.is_some().then_some(ControlId::ProxOn);
-        cases.add("collision", "space", 0, ahead, [ms(200), ms(2000), ms(0), ms(10_000)], Repeat::Every(ms(3500)), "COLLISION ALERT", format!("Something is close · {speed:.0} m/s"), prox_on);
+        // No suggested action: there is no time for a tap, only turning away helps (Martin, 2026-12-29).
+        cases.add("collision", "space", 0, ahead, [ms(200), ms(2000), ms(0), ms(10_000)], Repeat::Every(ms(3500)), "COLLISION ALERT", format!("Something is close · {speed:.0} m/s"), None);
         // The lamp turns yellow about two seconds before it turns red (recorded passes, 100 m/s).
         let nears = panel.lamps.iter().any(|lamp| lamp.code == "PROX" && lamp.level == "minor");
         let nears = nears && in_space && speed > limit("collisionWarningSpeed") && gear != Some("DOWN") && !lamp("RADR");
@@ -584,9 +590,6 @@ impl AlertWatch {
         cases.add("shields", "down", 1, falling_shields && down, [ms(200), ms(3000), ms(0), ms(0)], Repeat::Slower(ms(8000)), "SHIELDS DOWN", "The next hit reaches the hull".to_owned(), None);
         cases.add("shields", "low", 0, falling_shields && !m.shields_gone && level < share("shields"), [ms(300), ms(1500), ms(0), ms(0)], Repeat::Slower(ms(8000)), "SHIELDS LOW", format!("Shields {}", percent(level)), None);
 
-        let hull = panel.hull.unwrap_or(1.0);
-        cases.add("hull", "", 0, ship && hull > 0.0 && hull < share("hull"), [ms(1000), ms(3000), ms(0), ms(0)], Repeat::Slower(ms(8000)), "HULL CRITICAL", format!("Ship health {}", percent(hull)), Some(ControlId::Eject));
-
         // ---- pulled out of a jump
         if traveling {
             m.pulled_out = None;
@@ -620,7 +623,8 @@ impl AlertWatch {
         cases.add("collisionWarning", "ground", 0, sinking, [ms(300), ms(2000), ms(0), ms(10_000)], Repeat::Never, "COLLISION WARNING", to_ground, None);
         let close = prox && !in_space && speed > limit("proximity") && gear != Some("DOWN") && !falling && !in_fight && !hit && !traveling;
         let nears = nears && !in_fight && !hit;
-        cases.add("collisionWarning", "space", 0, nears, [ms(200), ms(500), ms(0), ms(10_000)], Repeat::Never, "COLLISION WARNING", format!("Something is ahead · {speed:.0} m/s"), prox_on);
+        cases.add("collisionWarning", "space", 0, nears, [ms(200), ms(500), ms(0), ms(10_000)], Repeat::Never, "COLLISION WARNING", format!("Something is ahead · {speed:.0} m/s"), None);
+        let prox_on = panel.controls.prox_assist.is_some().then_some(ControlId::ProxOn);
         cases.add("proximity", "", 0, close, [ms(500), ms(2000), ms(0), ms(30_000)], Repeat::Never, "PROXIMITY", format!("Something is close · {speed:.0} m/s"), prox_on);
 
         let quiet = Duration::from_secs_f32(fight_over);
@@ -735,9 +739,10 @@ fn percent(value: f32) -> String {
     format!("{:.0} %", value * 100.0)
 }
 
-/// About how long a sound takes: the next one waits for it.
+/// About how long a sound takes: the next one waits for it. A critical sound cuts off what the panel
+/// still plays, so for that level it is rather too long than too short, also for the slowest voice.
 fn length(sound: &Waiting) -> Duration {
     #[allow(clippy::cast_possible_truncation)]
     let clips = sound.clips.len() as u32;
-    if sound.urgent { ms(800) + ms(750) * clips } else { ms(500) + ms(1100) * clips }
+    if sound.level == Level::Critical { ms(900) + ms(1350) * clips } else { ms(500) + ms(1100) * clips }
 }

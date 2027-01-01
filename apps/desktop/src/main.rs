@@ -244,7 +244,7 @@ async fn tap_control(
     if window.label() != "panel" {
         return Err("Only the panel sends actions.".to_owned());
     }
-    let input = if confirmed == Some(true) { PlayerInput::ConfirmedHold } else { PlayerInput::Tap };
+    let input = if confirmed == Some(true) { PlayerInput::Confirmed } else { PlayerInput::Tap };
     Ok(app.link.tap(control, input).await)
 }
 

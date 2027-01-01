@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { nextOutput, outputsOf, RULES, wordsOf } from './alerts';
 import { holds, MAX_NAME, newRule, FIELDS, fieldOf, isState, ruleName, speech, stepped, TEMPLATES, TONES, valueOf, type NumberField, type OwnRule } from './ownRules';
 import { filesOf, schedule } from './sounds';
+import { SAMPLES, voiceOf, VOICES } from './voices';
 import type { PanelState } from './types';
 
 const PANEL = {
@@ -31,13 +32,15 @@ describe('the built-in rules', () => {
 
 describe('the sound files', () => {
   it('are there for every rule', () => {
-    for (const { id, level, says } of RULES) {
-      const urgent = level === 'critical';
-      for (const clips of says) for (const file of filesOf({ tone: urgent ? id : level, clips, urgent })) expect(exists(file), file).toBe(true);
+    for (const voice of VOICES) {
+      for (const { id, level, says } of RULES) {
+        const tone = level === 'critical' ? id : level;
+        for (const clips of says) for (const file of filesOf({ tone, clips, level }, voice.id)) expect(exists(file), file).toBe(true);
+      }
     }
   });
 
-  it('are there for every rule a player can make, calm and urgent', () => {
+  it('are there for every rule a player can make, in every voice and level', () => {
     for (const { id } of TONES) expect(exists(`tone-${id}`), id).toBe(true);
     for (const field of FIELDS) {
       const whens: OwnRule['when'][] = isState(field)
@@ -46,9 +49,17 @@ describe('the sound files', () => {
       for (const when of whens) {
         const clip = speech(rule({ when }))?.clip;
         expect(clip, field.id).toBeDefined();
-        for (const urgent of [false, true]) for (const file of filesOf({ tone: 'caution', clips: [clip!], urgent })) expect(exists(file), file).toBe(true);
+        for (const { id: voice } of VOICES) {
+          for (const { level } of SAMPLES) for (const file of filesOf({ tone: 'caution', clips: [clip!], level }, voice)) expect(exists(file), file).toBe(true);
+        }
       }
     }
+  });
+
+  it('are there for the keys that let a voice speak, and an unknown voice falls back to the first', () => {
+    for (const { id } of VOICES) for (const sample of SAMPLES) for (const file of filesOf(sample, id)) expect(exists(file), file).toBe(true);
+    expect(voiceOf('voiceOfANewerVersion').id).toBe('nova');
+    expect(voiceOf(undefined).id).toBe('nova');
   });
 
   it('play one after the other', () => {

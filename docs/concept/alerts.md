@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Ideas** | I-001 (alert with a suggested action), I-019 (a tone per event), I-020 (spoken warnings), I-021 (levels for sound), I-022 (what the data can tell), I-046 (rule editor) |
+| **Ideas** | I-001 (alert with a suggested action), I-019 (a tone per event), I-020 (spoken warnings), I-021 (levels for sound), I-022 (what the data can tell), I-046 (rule editor), I-053 (several voices, three deliveries) |
 | **Status** | **Built and on main** (2026-12-28, pull requests 35 and 36, merged by Martin after his test). Open: a real interdiction. Martin's decisions the same day: the proposed rules plus the rule editor; tones in the manner of a fighter jet; the voice Nova; COLLISION ALERT instead of PULL UP, with COLLISION WARNING as its early stage; INTERDICTION instead of JUMP INTERRUPTED; no warning about the landing gear; hits in three colours only |
 | **Asked for by** | Martin, 2026-12-28: "Wir können beginnen an den automatischen Rückmeldungen und Warnungen zu arbeiten" |
 | **Basis** | Decision D3 (alert plus one tap), decision U4 (alert only when needed, between the lamp groups), SDK `sc-5.0.4`, the recorded flights of 2026-12-20 (Constellation, 18 min) and 2026-12-22 (Galaxy) |
@@ -21,11 +21,11 @@ The app tells the player what matters while the eyes are on the game: a warning 
 
 | Level | Look | Sound | Meaning |
 |---|---|---|---|
-| Critical | Red strip, the edge of the panel pulses once a second | A tone of its own per rule, then speech, called twice and louder | Act now |
-| Caution | Amber strip, folds away after 30 s | One chime for all | Look at it |
-| Feedback | Nothing extra, the panel shows the new state anyway | One soft tone, two of them spoken | It worked |
+| Critical | Red strip, the edge of the panel pulses once a second | A tone of its own per rule, then speech: urgent, loud, called twice | Act now |
+| Caution | Amber strip, folds away after 30 s | One chime for all, then speech: firm, between calm and urgent | Look at it |
+| Feedback | Nothing extra, the panel shows the new state anyway | One soft tone, two of them spoken: calm | It worked |
 
-The strip opens in the lamp row (decision U4): five lamps on each side, between them the title, the values behind it, the suggested action and DISMISS. With several alerts the worst one shows and `+1` counts the others. On the On foot page, which has no lamps, the strip takes the whole width. DISMISS closes the alert on every device.
+The strip opens in the lamp row (decision U4): five lamps on each side, between them the title, the values behind it, the suggested action and DISMISS. With several alerts the worst one shows and `+1` counts the others. The worst is HULL CRITICAL, before everything else, so that EJECT is always in reach (B-016). There EJECT blinks and goes at the first tap (Martin, 2027-01-01: "In dieser Situation sollte dieser blinken und bei Klick unmittelbar den Eject ausführen"). Against an accident the tap must begin on the key, at least 0.4 s after it appeared, and DISMISS keeps its distance. A rule of the player that suggests EJECT still asks for the 2 s hold. On the On foot page, which has no lamps, the strip takes the whole width. DISMISS closes the alert on every device.
 
 **Hits show in three colours and no other** (Martin, 2026-12-28), the same in every theme:
 
@@ -45,11 +45,11 @@ A condition must hold for the given time before its alert starts. "Again" is the
 
 | Rule | Starts when | Speech | Suggested action |
 |---|---|---|---|
+| HULL | Ship health below 20 %; 1 s | "Hull critical! Eject! Eject!" | EJECT, blinks and goes at the first tap |
 | COLLISION ALERT, over ground | In flight, faster than 25 m/s, not in a quantum jump: the braking needed to stop above the ground is over 8 m/s², or the ground is less than 2.5 s away at more than 10 m/s down; 0.3 s. With the gear down only the braking counts, from 16 m/s² | "Collision alert! Collision alert!" | – |
-| COLLISION ALERT, in space | No radar altitude, faster than 50 m/s, gear not down, and the PROX lamp turned red within the last 8 s while the RADR lamp is not red | the same | PROX ASSIST ON |
+| COLLISION ALERT, in space | No radar altitude, faster than 50 m/s, gear not down, and the PROX lamp turned red within the last 8 s while the RADR lamp is not red | the same | – (no time for a tap, only turning away helps; Martin, 2026-12-29) |
 | MISSILE | MISL lamp is MAJOR; 0.1 s | "Missile! Missile! Countermeasures!" | – (not in the API) |
 | SHIELDS | Hits while the shields are switched off; 0.2 s. Down, or below 25 %, in SCM, once they had been full. Shields that load again after they were down are no alert | "Shields down! Shields down!" / "Shield low! Shield low!" | NAV mode: SCM MODE. Switched off: SHIELDS ON. Else none |
-| HULL | Ship health below 20 %; 1 s | "Hull critical! Eject! Eject!" | EJECT, hold 2 s |
 | INTERDICTION | The quantum state leaves TRAVELING with more than 4 s and 1,000 km left while the ship is still in NAV mode. A jump the player ends must not warn (Martin): that is a change to SCM mode, which the data shows before the jump ends | "Interdiction! Interdiction!" | SCM MODE |
 | VITALS | Health or blood oxygen below 25 %; 1 s | "Oxygen low! Oxygen low!" / "Health critical! Health critical!" | – |
 
@@ -58,7 +58,7 @@ A condition must hold for the given time before its alert starts. "Again" is the
 | Rule | Starts when | Suggested action |
 |---|---|---|
 | COLLISION WARNING, over ground | Early stage of COLLISION ALERT: faster than 25 m/s, braking over 4 m/s², or the ground less than 6 s away at more than 15 m/s down, gear not down; again after 10 s | – |
-| COLLISION WARNING, in space | Early stage of COLLISION ALERT: PROX lamp MINOR over 50 m/s, gear not down, RADR lamp not red, 60 s after the last hit; 0.2 s; again after 10 s | PROX ASSIST ON |
+| COLLISION WARNING, in space | Early stage of COLLISION ALERT: PROX lamp MINOR over 50 m/s, gear not down, RADR lamp not red, 60 s after the last hit; 0.2 s; again after 10 s | – (no time for a tap, only turning away helps; Martin, 2026-12-29) |
 | PROXIMITY, near a planet only | PROX lamp MAJOR over 50 m/s, gear not down, 60 s after the last hit; 0.5 s; again after 30 s | PROX ASSIST ON |
 | UNDER FIRE | HIT lamp MAJOR with shields on, once per fight (again after 60 s without a hit); hull damage. OFF also switches the flashes of the hits off | – |
 | SYSTEM FAULT | PWR, THR, COOL or WPN lamp MAJOR for 2 s, power on, not in a jump | – |
@@ -103,11 +103,13 @@ What the raw lamps would have done, and why the filters are there:
 - **HIT** flashes for 1 to 5 s per hit. Each further loss of a shield face meanwhile counts as another hit. Shields that empty without the lamp were switched off (NAV mode). The hull loses steps of about 0.4 %, also without the lamp.
 - Fuel reads 0 with the engines off and for one frame after sitting down.
 
-**Not confirmed by data:** the health at which a ship is lost (lowest recorded value 97 %), an interdiction and low vitals. These rules follow the API documentation and need a test in the game. The interdiction needs a second player with a snare: if the game itself puts the ship into SCM mode before it ends the jump, the rule stays silent and has to change.
+**Known limit of HULL:** a ship can be lost long before its health reaches 0 %, when a critical component such as the power plant is destroyed first. In a recorded fight a Super Hornet blew up at 55 % (2026-12-29, B-014). The game reports one health value for the whole ship and nothing about single components, and the PWR lamp stayed normal until the loss. So HULL CRITICAL is no promise that there is always time to eject.
+
+**Not confirmed by data:** the rule HULL itself (lowest recorded value 55 %), an interdiction and low vitals. These rules follow the API documentation and need a test in the game. The interdiction needs a second player with a snare: if the game itself puts the ship into SCM mode before it ends the jump, the rule stays silent and has to change.
 
 ## 6. Settings
 
-SETUP › PANEL DISPLAY gets two keys. **SOUND** switches all sounds on or off. **ALERTS** opens the list: three groups (CRITICAL, CAUTION, FEEDBACK), one line per rule with its output, a key that plays it and a key that opens it in the editor, and the volume. A fourth list, OWN, has the player's own rules.
+SETUP › PANEL DISPLAY gets two keys. **SOUND** switches all sounds on or off. **ALERTS** opens the list: three groups (CRITICAL, CAUTION, FEEDBACK), one line per rule with its output, a key that plays it and a key that opens it in the editor. A fourth list, OWN, has the player's own rules. **VOICE** has the voices, the volume and three keys that let the chosen voice speak: CALM (feedback), FIRM (caution) and URGENT (critical). A tap on a voice takes it at once. A tablet speaks with the voice chosen on the PC.
 
 | Output | Strip | Tone | Speech |
 |---|---|---|---|
@@ -120,17 +122,19 @@ Feedback has no strip, so its outputs are VOICE, TONE and OFF.
 
 ## 7. Sound
 
-- **Finished files** instead of the speech of the operating system: the same voice on the PC and on every tablet, no delay, no network. 356 files, 3.3 MB, for the built-in rules and everything a rule of the player can say.
-- **Generator:** `design/alerts/make_sounds.py`. The tones are synthesised (`tones.py`): hard square pulses as through a headset, no glides, no melodies. The phrases are spoken by Kokoro-82M (model and voices Apache 2.0; the app does not ship the model), voice `af_nova`. Critical phrases then get an urgent delivery: higher, livelier, pressed and louder. It is no copy of any real speaker.
-- **Turns:** the core decides what is heard and when, `ui/src/lib/sounds.ts` only plays. Every sound has a number, so each device plays it once. An urgent one interrupts.
+- **Finished files** instead of the speech of the operating system: the same voice on the PC and on every tablet, no delay, no network. About 500 files and 4 MB per voice, for the built-in rules and everything a rule of the player can say in all three levels.
+- **Generator:** `design/alerts/make_sounds.py`. The tones are synthesised (`tones.py`): hard square pulses as through a headset, no glides, no melodies. The phrases are spoken by Kokoro-82M (model and voices Apache 2.0; the app does not ship the model), in the voices Martin chose out of seven on 2027-01-01: Nova (`af_nova`, as delivered), Heart (`af_heart`) and Michael (`am_michael`).
+- **Two ship's computers** (`computers.py`), chosen by Martin on 2027-01-01 after three robot variants did not convince him: **Dave**, soft, even and close to the microphone, in the manner of HAL 9000, and **Mother**, cool and slow with the echo of a corridor, in the manner of the ship's computer in "Alien". Both are mixes of free Kokoro voices. They copy no real speaker, and no film sound was used. They become firmer and louder with the level, but never lose their calm.
+- **Three deliveries** (Martin, 2027-01-01: "Feedback (ruhig), Warnung (energischer) und Alarm"): `calm` as spoken, `firm` a little higher, livelier and louder, `urgent` clearly higher, pressed and loudest. A man's voice has pitch limits of its own. No delivery copies a real speaker.
+- **Turns:** the core decides what is heard and when, `ui/src/lib/sounds.ts` only plays. Every sound has a number, so each device plays it once. A critical one interrupts.
 - **Where it plays:** on the PC while its panel shows. A tablet stays silent unless the panel on the PC is hidden, otherwise two devices speak at once. Every tablet can choose for itself (SETUP › ALERTS there).
 - **Permission:** WebView2 plays without a click because the app framework starts it that way (`--autoplay-policy=no-user-gesture-required`). A tablet is unlocked by the START tap.
 
 ## 8. Where it lives
 
 - `crates/hub-core/src/alerts.rs`: the engine. It reads the state of every frame and names the open alerts, the sound and the hit. It has no handle to the action gateway. `own_rules.rs`: the player's rules. `tests/alerts.rs`: every rule, frame by frame. The recordings run on the developer's machine only, they hold player data and stay out of the repository.
-- New controls in the gateway: gear down, gear up, shields on (set actions), eject (needs the 2 s hold).
-- `ui/src/lib`: `alertRules.json` (the built-in rules, their words and limits), `ruleFields.json` (the values a rule can look at) and `phrases.json` are read by the panel, the core and the sound generator. `suggestions.ts` has the actions a rule can offer.
+- New controls in the gateway: gear down, gear up, shields on (set actions), eject (needs the 2 s hold, except on the strip HULL CRITICAL).
+- `ui/src/lib`: `alertRules.json` (the built-in rules, their words and limits), `voices.ts` (the voices to choose from), `ruleFields.json` (the values a rule can look at) and `phrases.json` are read by the panel, the core and the sound generator. `suggestions.ts` has the actions a rule can offer.
 - `ui/src/panel`: `AlertStrip.svelte`, `RuleEditor.svelte`, the lists in `SetupPage.svelte`.
 - The demo flight has a short fight with all three kinds of hits.
 

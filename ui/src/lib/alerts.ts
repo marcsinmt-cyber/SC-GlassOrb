@@ -40,8 +40,8 @@ export interface Hit {
 export interface AlertSound {
   tone: string;
   clips: string[];
-  /** The urgent delivery of a critical alert. */
-  urgent: boolean;
+  /** Sets how it is spoken, see `filesOf` in sounds.ts. */
+  level: AlertLevel;
 }
 
 /** How a rule makes itself known. `show`: on the panel only. */
@@ -79,7 +79,7 @@ export const RULES = rules as AlertRule[];
 
 /** The words of some clips: "Missile! Missile! Countermeasures!" */
 export function wordsOf(level: AlertLevel, clips: string[]): string {
-  const words: Record<string, string> = level === 'critical' ? phrases.urgent : phrases.calm;
+  const words: Record<string, string> = { critical: phrases.urgent, caution: phrases.firm, feedback: phrases.calm }[level];
   return clips.map((clip) => words[clip]).join(' ');
 }
 

@@ -5,7 +5,7 @@ const IDS = ['RSI_Constellation_Mk5_Centaurus', 'RSI_Constellation_Andromeda', '
 
 describe('ship models', () => {
   it('has the ships of all manufacturers, each with three masks', () => {
-    expect(Object.keys(MODELS).filter((id) => id.startsWith('RSI_'))).toHaveLength(15);
+    expect(Object.keys(MODELS).filter((id) => id.startsWith('RSI_'))).toHaveLength(16);
     expect(Object.keys(MODELS).filter((id) => id.startsWith('ANVL_'))).toHaveLength(17);
     expect(Object.keys(MODELS).filter((id) => id.startsWith('DRAK_'))).toHaveLength(15);
     expect(Object.keys(MODELS).filter((id) => id.startsWith('ORIG_'))).toHaveLength(10);
@@ -23,6 +23,11 @@ describe('ship models', () => {
   it('finds the ship of the recording by its exact class name', () => {
     expect(matchModel('RSI_Constellation_Mk5_Centaurus', IDS)).toBe('RSI_Constellation_Mk5_Centaurus');
     expect(modelFor('RSI_Constellation_Mk5_Centaurus')?.id).toBe('RSI_Constellation_Mk5_Centaurus');
+  });
+
+  it('tells the two Auroras apart', () => {
+    expect(modelFor('RSI_Aurora_Mk2')?.id).toBe('RSI_Aurora_Mk2');
+    expect(modelFor('RSI_Aurora_Mk1_CL')?.id).toBe('RSI_Aurora_CL');
   });
 
   it('covers variants whose class name has more words', () => {

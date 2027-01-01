@@ -20,6 +20,7 @@
   import { modelFor } from '../lib/shipModels';
   import { feedbackFor, FLASH_MS, WORD_MS, type Feedback } from '../lib/taps';
   import * as sounds from '../lib/sounds';
+  import { voiceOf } from '../lib/voices';
   import { shardText, topNumbers } from '../lib/topBar';
   import { applyTheme, baseTheme, DEFAULT_THEME, themeFor } from '../lib/theme';
   import type { ControlId, LinkState, Settings, ThemeName, TopValue } from '../lib/types';
@@ -191,9 +192,9 @@
   let testing: ReturnType<typeof setTimeout>;
   function showTest(event: Event) {
     clearTimeout(testing);
-    const { alert, sound } = (event as CustomEvent<AlertTest>).detail;
+    const { alert, sound, voice } = (event as CustomEvent<AlertTest>).detail;
     tested = alert;
-    if (sound) void sounds.play(sound, volume);
+    if (sound) void sounds.play(sound, volume, voice);
     testing = setTimeout(() => (tested = null), TEST_MS);
   }
   const dismiss = (id: string) => {
@@ -204,6 +205,7 @@
   // What is heard: on the PC while its panel shows, on a tablet as its own setting says.
   let heard = $derived((settings?.alertSound ?? false) && (tablet || (settings?.showPanel ?? true)));
   let volume = $derived(settings?.alertVolume ?? 80);
+  let voice = $derived(voiceOf(settings?.alertVoice).id);
   let played: number | null = null;
   $effect(() => {
     const sound = link.sound ?? null;
@@ -213,7 +215,7 @@
     untrack(() => {
       if (sound === null || sound.seq === played) return;
       played = sound.seq;
-      if (on) void sounds.play(sound, volume);
+      if (on) void sounds.play(sound, volume, voice);
     });
   });
   $effect(() => {
