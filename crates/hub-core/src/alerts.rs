@@ -522,6 +522,11 @@ impl AlertWatch {
         let gear = panel.controls.gear.as_ref().map(|gear| gear.text);
         let on = |control: &Option<crate::panel::Control>| control.as_ref().is_some_and(|control| control.on);
 
+        // ---- the ship is about to be lost: before everything else, so that EJECT is always in
+        // reach (Martin, 2027-01-01)
+        let hull = panel.hull.unwrap_or(1.0);
+        cases.add("hull", "", 0, ship && hull > 0.0 && hull < share("hull"), [ms(1000), ms(3000), ms(0), ms(0)], Repeat::Slower(ms(8000)), "HULL CRITICAL", format!("Ship health {}", percent(hull)), Some(ControlId::Eject));
+
         // ---- towards the ground
         let sink = -flight.vertical_speed.unwrap_or(0.0);
         let ground = flight.radar_altitude.filter(|_| flies && !traveling && flight.landed != Some(true));
@@ -584,9 +589,6 @@ impl AlertWatch {
         );
         cases.add("shields", "down", 1, falling_shields && down, [ms(200), ms(3000), ms(0), ms(0)], Repeat::Slower(ms(8000)), "SHIELDS DOWN", "The next hit reaches the hull".to_owned(), None);
         cases.add("shields", "low", 0, falling_shields && !m.shields_gone && level < share("shields"), [ms(300), ms(1500), ms(0), ms(0)], Repeat::Slower(ms(8000)), "SHIELDS LOW", format!("Shields {}", percent(level)), None);
-
-        let hull = panel.hull.unwrap_or(1.0);
-        cases.add("hull", "", 0, ship && hull > 0.0 && hull < share("hull"), [ms(1000), ms(3000), ms(0), ms(0)], Repeat::Slower(ms(8000)), "HULL CRITICAL", format!("Ship health {}", percent(hull)), Some(ControlId::Eject));
 
         // ---- pulled out of a jump
         if traveling {

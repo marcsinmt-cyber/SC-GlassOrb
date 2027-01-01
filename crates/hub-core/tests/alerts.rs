@@ -361,6 +361,23 @@ fn eject_is_suggested_only_for_a_ship_about_to_be_lost() {
 }
 
 #[test]
+fn a_ship_about_to_be_lost_comes_before_everything_else() {
+    // In a fight the shields are down and a missile is on its way: EJECT must still be in reach (B-016).
+    let mut run = Run::normal();
+    run.fly(1.0);
+    run.panel.shields.level = Some(0.0);
+    lamp(&mut run.panel, "HIT", "major");
+    lamp(&mut run.panel, "MISL", "major");
+    run.fly(1.0);
+    assert_eq!(run.open()[0], "missile");
+    run.panel.hull = Some(0.15);
+    run.fly(1.5);
+    assert!(run.open().contains(&"shields.down"), "{:?}", run.open());
+    assert_eq!(run.open()[0], "hull");
+    assert_eq!(run.heard.last().map(|(tone, ..)| tone.as_str()), Some("hull"));
+}
+
+#[test]
 fn only_a_jump_the_player_did_not_end_is_an_interdiction() {
     let jump = |left_secs: f32, left_metres: f64, own: bool| {
         let mut run = Run::normal();

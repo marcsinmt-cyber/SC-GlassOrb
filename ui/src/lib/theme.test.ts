@@ -11,6 +11,8 @@ describe('theme', () => {
   it('finds the theme by the manufacturer text or the class prefix', () => {
     expect(shipTheme(hornet)).toBe('anvil');
     expect(shipTheme({ manufacturer: '', className: 'ANVL_Liberator' })).toBe('anvil');
+    // Until Aegis has a theme of its own (I-052).
+    expect(shipTheme({ manufacturer: 'Aegis Dynamics', className: 'AEGS_Gladius' })).toBe('anvil');
     expect(shipTheme(cutlass)).toBe('drake');
     expect(shipTheme({ manufacturer: '', className: 'DRAK_Corsair' })).toBe('drake');
     expect(shipTheme(shiv)).toBe('greys');

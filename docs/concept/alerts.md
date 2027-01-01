@@ -25,7 +25,7 @@ The app tells the player what matters while the eyes are on the game: a warning 
 | Caution | Amber strip, folds away after 30 s | One chime for all, then speech: firm, between calm and urgent | Look at it |
 | Feedback | Nothing extra, the panel shows the new state anyway | One soft tone, two of them spoken: calm | It worked |
 
-The strip opens in the lamp row (decision U4): five lamps on each side, between them the title, the values behind it, the suggested action and DISMISS. With several alerts the worst one shows and `+1` counts the others. On the On foot page, which has no lamps, the strip takes the whole width. DISMISS closes the alert on every device.
+The strip opens in the lamp row (decision U4): five lamps on each side, between them the title, the values behind it, the suggested action and DISMISS. With several alerts the worst one shows and `+1` counts the others. The worst is HULL CRITICAL, before everything else, so that EJECT is always in reach (B-016). There EJECT blinks and goes at the first tap (Martin, 2027-01-01: "In dieser Situation sollte dieser blinken und bei Klick unmittelbar den Eject ausführen"). Against an accident the tap must begin on the key, at least 0.4 s after it appeared, and DISMISS keeps its distance. A rule of the player that suggests EJECT still asks for the 2 s hold. On the On foot page, which has no lamps, the strip takes the whole width. DISMISS closes the alert on every device.
 
 **Hits show in three colours and no other** (Martin, 2026-12-28), the same in every theme:
 
@@ -45,11 +45,11 @@ A condition must hold for the given time before its alert starts. "Again" is the
 
 | Rule | Starts when | Speech | Suggested action |
 |---|---|---|---|
+| HULL | Ship health below 20 %; 1 s | "Hull critical! Eject! Eject!" | EJECT, blinks and goes at the first tap |
 | COLLISION ALERT, over ground | In flight, faster than 25 m/s, not in a quantum jump: the braking needed to stop above the ground is over 8 m/s², or the ground is less than 2.5 s away at more than 10 m/s down; 0.3 s. With the gear down only the braking counts, from 16 m/s² | "Collision alert! Collision alert!" | – |
 | COLLISION ALERT, in space | No radar altitude, faster than 50 m/s, gear not down, and the PROX lamp turned red within the last 8 s while the RADR lamp is not red | the same | – (no time for a tap, only turning away helps; Martin, 2026-12-29) |
 | MISSILE | MISL lamp is MAJOR; 0.1 s | "Missile! Missile! Countermeasures!" | – (not in the API) |
 | SHIELDS | Hits while the shields are switched off; 0.2 s. Down, or below 25 %, in SCM, once they had been full. Shields that load again after they were down are no alert | "Shields down! Shields down!" / "Shield low! Shield low!" | NAV mode: SCM MODE. Switched off: SHIELDS ON. Else none |
-| HULL | Ship health below 20 %; 1 s | "Hull critical! Eject! Eject!" | EJECT, hold 2 s |
 | INTERDICTION | The quantum state leaves TRAVELING with more than 4 s and 1,000 km left while the ship is still in NAV mode. A jump the player ends must not warn (Martin): that is a change to SCM mode, which the data shows before the jump ends | "Interdiction! Interdiction!" | SCM MODE |
 | VITALS | Health or blood oxygen below 25 %; 1 s | "Oxygen low! Oxygen low!" / "Health critical! Health critical!" | – |
 
@@ -132,7 +132,7 @@ Feedback has no strip, so its outputs are VOICE, TONE and OFF.
 ## 8. Where it lives
 
 - `crates/hub-core/src/alerts.rs`: the engine. It reads the state of every frame and names the open alerts, the sound and the hit. It has no handle to the action gateway. `own_rules.rs`: the player's rules. `tests/alerts.rs`: every rule, frame by frame. The recordings run on the developer's machine only, they hold player data and stay out of the repository.
-- New controls in the gateway: gear down, gear up, shields on (set actions), eject (needs the 2 s hold).
+- New controls in the gateway: gear down, gear up, shields on (set actions), eject (needs the 2 s hold, except on the strip HULL CRITICAL).
 - `ui/src/lib`: `alertRules.json` (the built-in rules, their words and limits), `voices.ts` (the voices to choose from), `ruleFields.json` (the values a rule can look at) and `phrases.json` are read by the panel, the core and the sound generator. `suggestions.ts` has the actions a rule can offer.
 - `ui/src/panel`: `AlertStrip.svelte`, `RuleEditor.svelte`, the lists in `SetupPage.svelte`.
 - The demo flight has a short fight with all three kinds of hits.

@@ -13,8 +13,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **EJECT at once:** when HULL CRITICAL shows, EJECT blinks and ejects at the first tap instead of after a 2 s hold.
+- **Aegis ships** show the Anvil theme when the theme is on AUTO, until Aegis has one of its own.
 - **Three ways to speak:** feedback is calm, a caution is firmer and louder, a critical alert is urgent. The cautions now speak as delivered, after their chime. Who set a caution's output before keeps it.
 - COLLISION ALERT and COLLISION WARNING in space no longer suggest PROX ASSIST ON. There is no time for a tap in that moment, so they only warn.
+
+### Fixed
+
+- HULL CRITICAL and its EJECT key no longer hide behind the shield alerts: it comes before every other alert.
 
 ## [0.2.0] - 2026-12-28
 

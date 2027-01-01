@@ -10,8 +10,9 @@
 //! - Nothing is sent while "send actions to the game" is off, without a connection, for an action
 //!   the game does not list, or for a control the game reports no state for.
 //! - An action that cannot be taken back (jettisoning the cargo, ejecting) is only sent after the player
-//!   held its tile for the confirm time ([`PlayerInput::ConfirmedHold`]); a plain tap sends
-//!   nothing.
+//!   held its tile for the confirm time ([`PlayerInput::Confirmed`]); a plain tap sends nothing.
+//!   One exception: EJECT on the strip HULL CRITICAL blinks and takes the first tap, because there
+//!   is no time to hold it (Martin, 2027-01-01). The panel then sends the tap as confirmed.
 //!
 //! The tests in `tests/actions.rs` guard these rules, including that this file holds the only
 //! call of the SDK's send function.
@@ -471,8 +472,9 @@ pub enum PlayerInput {
     /// A tap or click on a control of the panel.
     Tap,
     /// The player held the tile of an action that cannot be taken back until the confirm time
-    /// was up ([`ControlId::needs_confirm`]). Still one request.
-    ConfirmedHold,
+    /// was up ([`ControlId::needs_confirm`]), or tapped the blinking EJECT of the strip HULL
+    /// CRITICAL. Still one request.
+    Confirmed,
 }
 
 /// What became of a tap.
@@ -617,7 +619,7 @@ impl Link {
         // Both inputs are deliberate acts of the player. A new kind of input must be one too.
         let confirmed = match input {
             PlayerInput::Tap => false,
-            PlayerInput::ConfirmedHold => true,
+            PlayerInput::Confirmed => true,
         };
         // Take what is needed and let go of the lock before waiting for the game.
         let (channel, offered, frame): (_, _, Option<TelemetryStreamResponse>) = {

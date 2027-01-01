@@ -18,8 +18,25 @@
 
   let action = $derived(suggestion(alert.action));
   let feedback = $derived(action ? deck.feedback[action.control] : undefined);
+  /** The ship is about to be lost: no time to hold a key. EJECT blinks and goes at the first tap. */
+  let now = $derived(alert.id === 'hull' && action?.control === 'eject');
   const hold = new Hold(HOLD_TO_CONFIRM_MS, () => action && deck.tap(action.control, true));
   onDestroy(hold.cancel);
+
+  // The strip can change under the finger, from SHIELDS ON to EJECT for example. So EJECT takes only
+  // a tap that began on it, and not in the first moment after it appeared.
+  const ARMED_MS = 400;
+  let since = 0;
+  let began = false;
+  $effect(() => {
+    if (now) since = performance.now();
+    began = false;
+  });
+  const press = () => (began = performance.now() - since > ARMED_MS);
+  function eject() {
+    if (began && action) deck.tap(action.control, true);
+    began = false;
+  }
 </script>
 
 <div class={['alert', alert.level, { [`hit-${alert.hit}`]: alert.hit }]} role="alert">
@@ -35,11 +52,11 @@
   {#if action}
     <button
       type="button"
-      class={['act cut', { hold: action.hold, sent: feedback?.word === null }]}
+      class={['act cut', { hold: action.hold, now, sent: feedback?.word === null }]}
       disabled={!test && !deck.tappable.has(action.control)}
       title={feedback?.message}
-      onclick={action.hold ? undefined : () => deck.tap(action.control)}
-      onpointerdown={action.hold ? hold.start : undefined}
+      onclick={now ? eject : action.hold ? undefined : () => deck.tap(action.control)}
+      onpointerdown={now ? press : action.hold ? hold.start : undefined}
       onpointerup={hold.cancel}
       onpointercancel={hold.cancel}
       onlostpointercapture={hold.cancel}
@@ -47,12 +64,12 @@
       {#if hold.progress > 0}<span class="fill" aria-hidden="true" style:width="{hold.progress * 100}%"></span>{/if}
       <Icon name={action.icon} size={30} />
       <span class="words">
-        <span class="hint">{action.hold ? `HOLD ${HOLD_TO_CONFIRM_MS / 1000} s` : 'SUGGESTED ACTION'}</span>
+        <span class="hint">{now ? 'TAP NOW' : action.hold ? `HOLD ${HOLD_TO_CONFIRM_MS / 1000} s` : 'SUGGESTED ACTION'}</span>
         <span class="label2">{feedback?.word ?? action.label}</span>
       </span>
     </button>
   {/if}
-  <button type="button" class="dismiss cut" onclick={ondismiss}>DISMISS</button>
+  <button type="button" class={['dismiss cut', { apart: now }]} onclick={ondismiss}>DISMISS</button>
 </div>
 
 <style>
@@ -186,6 +203,36 @@
   }
   .act.hold > :global(svg) {
     position: relative;
+  }
+  /* White on dark and back: the strip beside it is red already. Blinks about 1.4 times a second: clearly seen, and far from the three flashes that can harm. */
+  .act.now:enabled {
+    animation: blink 0.7s linear infinite;
+  }
+  @keyframes blink {
+    0%,
+    49.9% {
+      --bg-fill: var(--txt);
+      --bc: var(--txt);
+      color: #a30f05;
+    }
+    50%,
+    100% {
+      --bg-fill: var(--panel);
+      --bc: var(--txt);
+      color: var(--txt);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .act.now:enabled {
+      --bg-fill: var(--txt);
+      --bc: var(--txt);
+      color: #a30f05;
+      animation: none;
+    }
+  }
+  /* Not beside a key that goes at the first tap. */
+  .apart {
+    margin-left: 24px;
   }
   .words {
     position: relative;
